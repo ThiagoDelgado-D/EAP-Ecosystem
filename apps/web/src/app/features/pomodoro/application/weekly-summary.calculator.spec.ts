@@ -1,4 +1,5 @@
-import type { Break, HistorySnapshot, Session } from '@features/pomodoro/domain/pomodoro.model';
+import type { HistorySnapshot } from '@features/pomodoro/domain/pomodoro.model';
+import { buildBreak, buildSession, emptyHistory } from './mocks/pomodoro-history.fixtures';
 import { buildWeekDayLog, computeWeeklySummary, startOfWeek, summaryWindowSince } from './weekly-summary.calculator';
 
 const now = new Date('2026-09-16T18:00:00'); // a Wednesday
@@ -7,30 +8,6 @@ function daysBefore(reference: Date, days: number): Date {
   const result = new Date(reference);
   result.setDate(result.getDate() - days);
   return result;
-}
-
-function buildSession(startedAt: Date, plannedMin = 25): Session {
-  return {
-    id: crypto.randomUUID(),
-    userId: 'user-1',
-    startedAt,
-    completedAt: new Date(startedAt.getTime() + plannedMin * 60_000),
-    plannedMin,
-  };
-}
-
-function buildBreak(startedAt: Date, durationSec: number): Break {
-  return {
-    id: crypto.randomUUID(),
-    userId: 'user-1',
-    startedAt,
-    durationSec,
-    endedAt: new Date(startedAt.getTime() + durationSec * 1000),
-  };
-}
-
-function emptyHistory(): HistorySnapshot {
-  return { sessions: [], segments: [], breaks: [] };
 }
 
 describe('startOfWeek', () => {
