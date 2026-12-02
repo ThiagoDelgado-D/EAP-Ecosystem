@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthStore } from '@features/auth/application/auth.store';
 import { CAPABILITY_KEY } from '@features/auth/domain/auth.model';
@@ -50,7 +50,7 @@ function formatMinutesClock(minutes: number): string {
 @Component({
   selector: 'app-pomodoro-start',
   standalone: true,
-  imports: [FormsModule, PomodoroRingComponent, CounterComponent, RevealDirective],
+  imports: [FormsModule, RouterLink, PomodoroRingComponent, CounterComponent, RevealDirective],
   templateUrl: './start.component.html',
 })
 export class StartComponent implements OnInit {

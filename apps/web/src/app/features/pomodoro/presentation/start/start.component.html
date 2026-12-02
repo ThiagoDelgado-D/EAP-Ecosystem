@@ -301,6 +301,15 @@
               <p class="truncate text-[0.84rem] font-medium text-ink-strong">{{ row.title }}</p>
               <p class="text-[0.7rem] text-ink-dim">{{ row.subtitle }}</p>
             </div>
+            @if (row.resourceId) {
+              <a
+                [routerLink]="['/resources', row.resourceId]"
+                class="link-underline shrink-0 text-[0.7rem] font-semibold"
+                style="color: var(--tone-pine)"
+              >
+                Details
+              </a>
+            }
             <span
               class="h-1.5 w-1.5 shrink-0 rounded-full"
               [style.background]="statusDotColor(row.status)"
