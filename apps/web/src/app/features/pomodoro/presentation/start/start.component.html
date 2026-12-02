@@ -314,9 +314,9 @@
               class="h-1.5 w-1.5 shrink-0 rounded-full"
               [style.background]="statusDotColor(row.status)"
               [title]="row.statusLabel"
-              [attr.aria-label]="row.statusLabel"
-              role="img"
+              aria-hidden="true"
             ></span>
+            <span class="sr-only">{{ row.statusLabel }}</span>
           </li>
         }
       </ol>
