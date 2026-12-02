@@ -119,6 +119,11 @@ export class StartComponent implements OnInit {
   readonly todayBreakCount = computed(
     () => this.todayLog().filter((entry) => entry.kind === TODAY_LOG_KIND.BREAK).length,
   );
+  readonly todaySummaryLabel = computed(() => {
+    const blocks = this.todayBlockCount();
+    const breaks = this.todayBreakCount();
+    return `${blocks} ${blocks === 1 ? 'block' : 'blocks'} · ${breaks} ${breaks === 1 ? 'break' : 'breaks'}`;
+  });
   readonly todayMinutes = computed(() =>
     this.todayLog()
       .filter((entry) => entry.kind === TODAY_LOG_KIND.FOCUS)
