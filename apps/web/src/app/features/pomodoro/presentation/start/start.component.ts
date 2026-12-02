@@ -116,6 +116,9 @@ export class StartComponent implements OnInit {
   readonly todayBlockCount = computed(
     () => this.todayLog().filter((entry) => entry.kind === TODAY_LOG_KIND.FOCUS).length,
   );
+  readonly todayBreakCount = computed(
+    () => this.todayLog().filter((entry) => entry.kind === TODAY_LOG_KIND.BREAK).length,
+  );
   readonly todayMinutes = computed(() =>
     this.todayLog()
       .filter((entry) => entry.kind === TODAY_LOG_KIND.FOCUS)
