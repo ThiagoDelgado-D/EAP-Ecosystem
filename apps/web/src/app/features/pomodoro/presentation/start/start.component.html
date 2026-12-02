@@ -14,7 +14,7 @@
       <p class="display tnum text-[2rem] leading-none font-semibold">
         <app-counter [value]="todayMinutes()" suffix="m" />
       </p>
-      <p class="mt-1 text-[0.68rem] text-ink-dim">{{ todaySessions().length }} blocks</p>
+      <p class="mt-1 text-[0.68rem] text-ink-dim">{{ todayBlockCount() }} blocks</p>
     </div>
   </header>
 
@@ -270,33 +270,43 @@
       <p class="eyebrow">Today's log</p>
       <span class="tnum text-[0.72rem] text-ink-faint">{{ todayMinutes() }}m</span>
     </div>
-    @if (todaySessions().length) {
+    @if (todayRows().length) {
       <ol class="mt-3 grid gap-x-8 md:grid-cols-2">
-        @for (session of todaySessions(); track session.id) {
-          <li class="flex items-center gap-3 border-b border-line-soft py-2.5">
-            <span
-              class="grid h-7 w-7 shrink-0 place-items-center rounded-full"
-              style="background: var(--tone-ember-soft, color-mix(in oklab, var(--color-accent) 12%, transparent)); color: var(--tone-ember, var(--color-accent))"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="9" />
-                <polyline points="12 7 12 12 15 14" />
-              </svg>
-            </span>
+        @for (row of todayRows(); track row.id) {
+          <li class="flex items-center gap-3 border-b border-line-soft py-2.5" [attr.data-kind]="row.kind">
+            @if (row.kind === TODAY_LOG_KIND.FOCUS) {
+              <span
+                class="grid h-7 w-7 shrink-0 place-items-center rounded-full"
+                style="background: var(--tone-ember-soft); color: var(--tone-ember)"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <polyline points="12 7 12 12 15 14" />
+                </svg>
+              </span>
+            } @else {
+              <span
+                class="grid h-7 w-7 shrink-0 place-items-center rounded-full"
+                style="background: var(--tone-info-soft); color: var(--tone-info)"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 2v2" />
+                  <path d="M14 2v2" />
+                  <path d="M6 2v2" />
+                  <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+                </svg>
+              </span>
+            }
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[0.84rem] font-medium text-ink-strong">
-                {{ sessionTime(session.startedAt) }} &middot; {{ session.plannedMin }}m planned
-              </p>
-              <p class="text-[0.7rem] text-ink-dim">{{ session.focusMin }}m focused</p>
+              <p class="truncate text-[0.84rem] font-medium text-ink-strong">{{ row.title }}</p>
+              <p class="text-[0.7rem] text-ink-dim">{{ row.subtitle }}</p>
             </div>
             <span
               class="h-1.5 w-1.5 shrink-0 rounded-full"
-              [style.background]="
-                session.active
-                  ? 'var(--tone-ember, var(--color-accent))'
-                  : 'var(--color-accent)'
-              "
-              [title]="session.active ? 'in progress' : 'done'"
+              [style.background]="statusDotColor(row.status)"
+              [title]="row.statusLabel"
+              [attr.aria-label]="row.statusLabel"
+              role="img"
             ></span>
           </li>
         }

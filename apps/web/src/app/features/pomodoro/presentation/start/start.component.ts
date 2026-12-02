@@ -40,6 +40,8 @@ import {
 import { describeTargetLabel, type TargetLabel } from './target-description';
 import { estimatedMinutesFor, recommendedDurationMin, resolveRecommendedTarget } from './recommended-entry';
 import { toSuggestionCalibration } from './suggestion-calibration';
+import { TODAY_LOG_KIND, TODAY_LOG_STATUS, buildTodayLog, type TodayLogEntry, type TodayLogStatus } from './today-log';
+import { toTodayLogRow, type TodayLogRow } from './today-log-row';
 
 function formatMinutesClock(minutes: number): string {
   return `${String(minutes).padStart(2, '0')}:00`;
@@ -64,6 +66,7 @@ export class StartComponent implements OnInit {
   private readonly historyRepository = inject(PomodoroRepository);
 
   readonly Math = Math;
+  readonly TODAY_LOG_KIND = TODAY_LOG_KIND;
 
   readonly DURATION_PRESETS = DURATION_PRESETS;
   readonly MAX_PLANNED_DURATION_MIN = MAX_PLANNED_DURATION_MIN;
@@ -104,10 +107,20 @@ export class StartComponent implements OnInit {
   >([]);
   readonly weekTotalMinutes = signal(0);
   readonly weekDeltaPct = signal<number | null>(null);
-  readonly todaySessions = signal<
-    { id: string; startedAt: Date; plannedMin: number; focusMin: number; done: boolean; active: boolean }[]
-  >([]);
-  readonly todayMinutes = signal(0);
+  private readonly todayLog = signal<TodayLogEntry[]>([]);
+  readonly todayRows = computed<TodayLogRow[]>(() => {
+    const groups = this.picker.allPaths();
+    const library = this.picker.library();
+    return this.todayLog().map((entry) => toTodayLogRow(entry, groups, library));
+  });
+  readonly todayBlockCount = computed(
+    () => this.todayLog().filter((entry) => entry.kind === TODAY_LOG_KIND.FOCUS).length,
+  );
+  readonly todayMinutes = computed(() =>
+    this.todayLog()
+      .filter((entry) => entry.kind === TODAY_LOG_KIND.FOCUS)
+      .reduce((sum, entry) => sum + entry.actualMin, 0),
+  );
 
   readonly maxWeekDay = computed(() =>
     Math.max(this.goalMinutes() / 5, ...this.weekDays().map((d) => d.focusMinutes), 30),
@@ -176,24 +189,7 @@ export class StartComponent implements OnInit {
         })),
       );
 
-      const segmentsBySession = new Map<string, number>();
-      for (const segment of history.segments) {
-        const duration = Math.max(0, (segment.endSec ?? segment.startSec) - segment.startSec);
-        segmentsBySession.set(segment.sessionId, (segmentsBySession.get(segment.sessionId) ?? 0) + duration);
-      }
-      const todayRows = history.sessions
-        .filter((s) => s.startedAt.toDateString() === now.toDateString())
-        .map((s) => ({
-          id: s.id,
-          startedAt: s.startedAt,
-          plannedMin: s.plannedMin,
-          focusMin: Math.round((segmentsBySession.get(s.id) ?? 0) / 60),
-          done: !!s.completedAt,
-          active: !s.completedAt,
-        }))
-        .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
-      this.todaySessions.set(todayRows);
-      this.todayMinutes.set(todayRows.reduce((sum, r) => sum + r.focusMin, 0));
+      this.todayLog.set(buildTodayLog(history, now));
     } catch {
       // context panels stay empty — the timer flow is unaffected
     }
@@ -206,8 +202,10 @@ export class StartComponent implements OnInit {
       : 'var(--tone-ochre, var(--color-accent))';
   }
 
-  sessionTime(date: Date): string {
-    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  statusDotColor(status: TodayLogStatus): string {
+    if (status === TODAY_LOG_STATUS.COMPLETED) return 'var(--tone-pine)';
+    if (status === TODAY_LOG_STATUS.ENDED_EARLY) return 'var(--tone-ochre)';
+    return 'var(--tone-ember)';
   }
 
   @HostListener('window:keydown', ['$event'])
