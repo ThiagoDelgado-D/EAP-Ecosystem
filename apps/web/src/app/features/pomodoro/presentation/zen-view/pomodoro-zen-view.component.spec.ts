@@ -5,6 +5,7 @@ import { PomodoroOverlayHostService } from '@features/pomodoro/application/pomod
 import { createPomodoroComponentTestProviders } from '@features/pomodoro/application/mocks/pomodoro-component-test-providers';
 import { expectExtendBreakFlash } from '@features/pomodoro/application/mocks/expect-extend-break-flash';
 import { expectFailedFinishBreakToStay } from '@features/pomodoro/application/mocks/expect-failed-finish-break';
+import { expectBreakRunningOutToReturnToStart } from '@features/pomodoro/application/mocks/expect-break-end-returns-to-start';
 import { PomodoroZenViewComponent, POMODORO_ZEN_KEY } from './pomodoro-zen-view.component';
 
 function setup() {
@@ -21,6 +22,10 @@ function setup() {
 }
 
 describe('PomodoroZenViewComponent', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('should show the remaining time once a session starts', async () => {
     const { component, store } = setup();
     await store.start({ plannedMin: 25, target: { kind: 'free' } });
@@ -105,12 +110,23 @@ describe('PomodoroZenViewComponent', () => {
     const { component, store, hide, navigateByUrl } = setup();
     await store.start({ plannedMin: 25, target: { kind: 'free' } });
     await store.startBreak();
+    TestBed.tick();
 
     await component.finishBreak();
+    TestBed.tick();
 
     expect(hide).toHaveBeenCalledWith(POMODORO_ZEN_KEY);
     expect(store.phase()).toBe('focus');
     expect(navigateByUrl).toHaveBeenCalledWith('/pomodoro');
+  });
+
+  test('should hide the overlay and navigate back to start when the break runs out', async () => {
+    vi.useFakeTimers();
+    const { store, hide, navigateByUrl } = setup();
+
+    await expectBreakRunningOutToReturnToStart(store, navigateByUrl);
+
+    expect(hide).toHaveBeenCalledWith(POMODORO_ZEN_KEY);
   });
 
   test('should keep the overlay open and report why when ending the break fails', async () => {

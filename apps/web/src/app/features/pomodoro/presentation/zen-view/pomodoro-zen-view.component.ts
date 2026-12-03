@@ -6,6 +6,7 @@ import { PomodoroSessionStore } from '@features/pomodoro/application/pomodoro-se
 import { PomodoroPickerService } from '@features/pomodoro/application/pomodoro-picker.service';
 import { PomodoroOverlayHostService } from '@features/pomodoro/application/pomodoro-overlay-host.service';
 import { createPomodoroRingDisplay } from '@features/pomodoro/presentation/active/pomodoro-ring-display';
+import { whenBreakEnds } from '@features/pomodoro/presentation/active/when-break-ends';
 import { createTransientFlag } from '@shared/utils/transient-flag';
 
 export const POMODORO_ZEN_KEY = 'pomodoro-zen';
@@ -40,6 +41,10 @@ export class PomodoroZenViewComponent implements OnInit {
   readonly currentTarget = this.ringDisplay.currentTarget;
   readonly contextDisplay = this.ringDisplay.contextDisplay;
 
+  constructor() {
+    whenBreakEnds(this.store, () => this.returnToStart());
+  }
+
   ngOnInit(): void {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -72,8 +77,10 @@ export class PomodoroZenViewComponent implements OnInit {
   }
 
   async finishBreak(): Promise<void> {
-    const ended = await this.store.endBreak();
-    if (!ended) return;
+    await this.store.endBreak();
+  }
+
+  private returnToStart(): void {
     this.overlayHost.hide(POMODORO_ZEN_KEY);
     void this.router.navigateByUrl('/pomodoro');
   }
