@@ -178,7 +178,8 @@ stopped doing it ([#342]).
 A break stayed at 00:00 until the learner pressed "Start next session",
 which actually closed it, so a forgotten break could still show the next
 day. The web client now ends a break when its time runs out and returns to
-the start screen, and "End break" ends it early with its real duration.
+the start screen, and "End break" ends it early with its real duration
+([#432]).
 
 ## Known limits and deferred
 
@@ -233,3 +234,4 @@ the start screen, and "End break" ends it early with its real duration.
 [#340]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/340
 [#341]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/341
 [#342]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/342
+[#432]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/432
