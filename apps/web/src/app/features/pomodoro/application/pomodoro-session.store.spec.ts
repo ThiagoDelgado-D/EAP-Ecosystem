@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { messageOf } from '@core/errors/error-messages';
 import { ErrorNotifier } from '@core/errors/error-notifier.service';
 import { offlineError } from '@core/errors/mocks/offline-error.fixture';
+import { ToastService } from '@core/toast/toast.service';
 import { PomodoroRepository } from '@features/pomodoro/domain/pomodoro.repository';
 import { mockPomodoroRepository } from './mocks/mock-pomodoro.repository';
 import { mockAudio } from './mocks/mock-audio-element';
@@ -581,6 +582,70 @@ describe('PomodoroSessionStore', () => {
       expect(store.activeSession()).toBeNull();
       expect(store.elapsedSec()).toBe(0);
       expect(store.breakRemainingSec()).toBe(0);
+    });
+
+    test('should end the break by itself once its time runs out', async () => {
+      await store.start({ plannedMin: 25, target: { kind: 'free' } });
+      await store.startBreak();
+      const endBreak = vi.spyOn(repository, 'endBreak');
+
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      TestBed.tick();
+
+      await vi.waitFor(() => expect(store.activeBreak()).toBeNull());
+      expect(endBreak).toHaveBeenCalledTimes(1);
+      expect(store.phase()).toBe('focus');
+    });
+
+    test('should keep the break open while time remains', async () => {
+      await store.start({ plannedMin: 25, target: { kind: 'free' } });
+      await store.startBreak();
+      const endBreak = vi.spyOn(repository, 'endBreak');
+
+      vi.advanceTimersByTime(4 * 60 * 1000);
+      TestBed.tick();
+
+      expect(endBreak).not.toHaveBeenCalled();
+      expect(store.phase()).toBe('break');
+    });
+
+    test('should tell the learner the break is over when it ends on time', async () => {
+      const showToast = vi.spyOn(TestBed.inject(ToastService), 'show');
+      await store.start({ plannedMin: 25, target: { kind: 'free' } });
+      await store.startBreak();
+
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      TestBed.tick();
+
+      await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('Break over', 'info'));
+    });
+
+    test('should not announce the break as over when ending it early', async () => {
+      const showToast = vi.spyOn(TestBed.inject(ToastService), 'show');
+      await store.start({ plannedMin: 25, target: { kind: 'free' } });
+      await store.startBreak();
+      vi.advanceTimersByTime(60 * 1000);
+
+      await store.endBreak();
+      TestBed.tick();
+
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
+    test('should end a break whose time ran out while the app was closed', async () => {
+      const breakDurationSec = 300;
+      repository.breaks.push({
+        id: crypto.randomUUID(),
+        userId: crypto.randomUUID(),
+        startedAt: new Date(Date.now() - (breakDurationSec + 60) * 1000),
+        durationSec: breakDurationSec,
+      });
+
+      await store.rehydrate();
+      TestBed.tick();
+
+      await vi.waitFor(() => expect(store.activeBreak()).toBeNull());
+      expect(store.phase()).toBe('focus');
     });
   });
 
