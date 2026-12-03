@@ -90,6 +90,11 @@ request in flight. A session the server auto-closed is shown as such instead
 of resuming. The full, mini and zen views and the mini widget all read the
 same store.
 
+When a break's time runs out, the store ends it through `endBreak`, plays
+the boundary chime and shows "Break over", including a break that ran out
+while the app was closed. The full and zen views return to the start screen
+whenever the break ends, on time or early.
+
 ### Invariants
 
 - At most one active session and one active break per learner.
@@ -97,8 +102,9 @@ same store.
   session was ended, continued or auto-closed.
 - A session under a minute leaves no record.
 - Starting a break ends the focus session first.
-- The server decides when something is over. The client never closes a
-  session on its own timer.
+- The server decides when a focus session is over. The client never closes
+  one on its own timer. A break is the exception: the client ends it when its
+  time runs out, and the server records the end from its own clock.
 
 ### Key files
 
@@ -167,11 +173,18 @@ could leave the learner with neither. ADR-0022 was revised so the server
 ends the session when a break starts ([#340], [#341]), and the client
 stopped doing it ([#342]).
 
+### 2026-12-03 — A break ends on time
+
+A break stayed at 00:00 until the learner pressed "Start next session",
+which actually closed it, so a forgotten break could still show the next
+day. The web client now ends a break when its time runs out and returns to
+the start screen, and "End break" ends it early with its real duration.
+
 ## Known limits and deferred
 
-- **A break never ends by itself.** It stays active past its duration until
-  the learner ends it, so the widget can show a break from the day before at
-  00:00.
+- **A break that runs out while the app is closed ends late.** It ends when
+  the app opens again, and the server records that moment as its end, so
+  the break counts the whole time away.
 - **A session is auto-closed only when something reads it.** Until the web
   client restores the state, a finished session still looks active in the
   database.
