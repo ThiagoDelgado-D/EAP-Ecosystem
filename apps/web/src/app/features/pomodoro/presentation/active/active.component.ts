@@ -33,6 +33,7 @@ import {
 } from './segment-display';
 import { createTransientFlag } from '@shared/utils/transient-flag';
 import { TodayPanelComponent } from './today-panel.component';
+import { whenBreakEnds } from './when-break-ends';
 
 type RailTab = 'session' | 'segments' | 'today';
 
@@ -70,6 +71,7 @@ export class ActiveComponent {
 
   constructor() {
     void this.picker.load();
+    whenBreakEnds(this.store, () => this.backToStart());
   }
 
   readonly ringDashOffset = computed(() => POMODORO_RING_CIRCUMFERENCE * this.progressFraction());
@@ -217,9 +219,7 @@ export class ActiveComponent {
   }
 
   async finishBreak(): Promise<void> {
-    const ended = await this.store.endBreak();
-    if (!ended) return;
-    void this.router.navigateByUrl('/pomodoro');
+    await this.store.endBreak();
   }
 
   minimize(): void {

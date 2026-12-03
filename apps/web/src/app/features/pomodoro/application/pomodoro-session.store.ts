@@ -1,6 +1,7 @@
 import { EnvironmentInjector, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ErrorNotifier } from '@core/errors/error-notifier.service';
 import { messageOf } from '@core/errors/error-messages';
+import { ToastService } from '@core/toast/toast.service';
 import { PomodoroRepository } from '@features/pomodoro/domain/pomodoro.repository';
 import type {
   Break,
@@ -55,6 +56,7 @@ function syntheticInitialSegment(sessionId: string, target: SegmentTarget): Segm
 export class PomodoroSessionStore {
   private readonly repository = inject(PomodoroRepository);
   private readonly errorNotifier = inject(ErrorNotifier);
+  private readonly toast = inject(ToastService);
   private readonly injector = inject(EnvironmentInjector);
   private miniWidgetOrchestratorLoaded = false;
 
@@ -127,6 +129,12 @@ export class PomodoroSessionStore {
     () => this.phase() === 'focus' && !this.paused() && this.remainingSec() === 0,
   );
 
+  private readonly hasReachedBreakEnd = computed(
+    () => this.phase() === 'break' && this.breakRemainingSec() === 0,
+  );
+
+  private breakEndHandledForBreakId: string | null = null;
+
   constructor() {
     effect(() => {
       const session = this.activeSession();
@@ -137,6 +145,22 @@ export class PomodoroSessionStore {
       this.plannedTimeReached.set(true);
       if (this.soundEnabled()) playBoundaryChime(this.soundId(), this.volume());
     });
+
+    effect(() => {
+      const activeBreak = this.activeBreak();
+      if (!activeBreak || !this.hasReachedBreakEnd()) return;
+      if (this.breakEndHandledForBreakId === activeBreak.id) return;
+
+      this.breakEndHandledForBreakId = activeBreak.id;
+      void this.endBreakOnTime();
+    });
+  }
+
+  private async endBreakOnTime(): Promise<void> {
+    const ended = await this.endBreak();
+    if (!ended) return;
+    if (this.soundEnabled()) playBoundaryChime(this.soundId(), this.volume());
+    this.toast.show('Break over', 'info');
   }
 
   togglePause(): void {

@@ -7,6 +7,7 @@ import { mockLocalStorage } from '@features/pomodoro/application/mocks/mock-loca
 import { createPomodoroComponentTestProviders } from '@features/pomodoro/application/mocks/pomodoro-component-test-providers';
 import { expectPlannedTimeReachedFlow } from '@features/pomodoro/application/mocks/expect-planned-time-reached-flow';
 import { expectFailedFinishBreakToStay } from '@features/pomodoro/application/mocks/expect-failed-finish-break';
+import { expectBreakRunningOutToReturnToStart } from '@features/pomodoro/application/mocks/expect-break-end-returns-to-start';
 import { ActiveComponent } from './active.component';
 
 function setup() {
@@ -297,12 +298,20 @@ describe('ActiveComponent', () => {
     const { component, store, navigateByUrl } = setup();
     await store.start({ plannedMin: 25, target: { kind: 'free' } });
     await component.takeBreak();
+    TestBed.tick();
 
     await component.finishBreak();
+    TestBed.tick();
 
     expect(component.phase()).toBe('focus');
     expect(store.activeSession()).toBeNull();
     expect(navigateByUrl).toHaveBeenCalledWith('/pomodoro');
+  });
+
+  test('should navigate back to start when the break runs out', async () => {
+    const { store, navigateByUrl } = setup();
+
+    await expectBreakRunningOutToReturnToStart(store, navigateByUrl);
   });
 
   test('should stay in the break and report why when ending it fails', async () => {
