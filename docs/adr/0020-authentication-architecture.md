@@ -456,7 +456,7 @@ records the fingerprint of the recovery key it needs. Regenerating covers a
 lost recovery key, and the screen says so: it does not protect against a
 leaked one, which needs a new database key, a new backup, pruning the old
 copies, and a word about the cloud's version history. That rekey flow is
-planned after v1.0.0.
+deferred, below.
 
 #### Backups
 
@@ -513,10 +513,12 @@ the app also takes a backup; this closes that open question in ADR-0034.
   can be decrypted. During onboarding the app warns when the account has no
   password and recommends device encryption (BitLocker or Windows device
   encryption).
-- The installers are unsigned and the app has no automatic updates in
-  v1.0.0, so a tampered installer can't be told apart and the bundled
-  Chromium ages between releases. Electron's run-as-Node and debugging fuses
-  are turned off, which narrows what another program can inject.
+- The installers are unsigned in v1.0.0, so a tampered installer downloaded by
+  hand can't be told apart, and an update is trusted as far as the account
+  that publishes releases (ADR-0018, revision 2026-12-04). The app updates
+  itself, so the bundled Chromium doesn't age between releases on a learner's
+  computer. Electron's run-as-Node and debugging fuses are turned off, which
+  narrows what another program can inject.
 - Losing the recovery key and the keystore at the same time, with no new
   recovery key generated in between, loses the data. No one, Cauce included,
   can recover it.
@@ -564,6 +566,18 @@ the app also takes a backup; this closes that open question in ADR-0034.
 - **A recovery key in Spanish words:** accents and spelling variants make
   typing it back error-prone.
 
+### Deferred
+
+- **Replacing a leaked recovery key.** Generating a new recovery key covers a
+  lost one, not a leaked one: older backups still open with the leaked key.
+  Closing that needs a new database key, a new full backup, pruning every
+  older copy and a warning about the cloud's version history. Tracked as a
+  `stretch` issue on the Cauce project.
+- **An optional PIN** that wraps the database key on top of the keystore, for
+  learners who share an operating system account. Its wrapped copy never goes
+  into backups, and it needs a slow, memory-hard derivation because a PIN is
+  short. Tracked as a `stretch` issue on the Cauce project.
+
 ## References
 
 - ADR-0010: Auth integrated within user module
@@ -584,3 +598,6 @@ Revision 2026-11-17 — local access mode for the desktop app:
 - ADR-0018: Desktop client strategy (revision 2026-11-16, the app bundles the
   API and the database)
 - ADR-0034: Database engine per deployment (encrypted SQLite on the desktop)
+- ADR-0018: Desktop client strategy (revision 2026-12-04, the app updates
+  itself and trusts updates as far as the publishing account) — what stays
+  exposed while installers are unsigned
