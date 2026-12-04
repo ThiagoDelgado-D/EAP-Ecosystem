@@ -306,7 +306,7 @@ session's chain or every session the user has, is decided then.
 
 ## Revision 2026-11-17 — Local access mode for the desktop app
 
-**Status of this revision:** Proposed
+**Status of this revision:** Accepted
 
 ### What prompted this revision
 
