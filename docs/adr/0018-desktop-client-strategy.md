@@ -339,6 +339,189 @@ where the time actually goes.
   costs before anyone can use Cauce, which is what the desktop app avoids for
   v1.0.0.
 
+## Revision 2026-12-04 — The desktop app updates itself
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+The previous revision publishes installers on GitHub Releases and stops
+there: to get a new version, a learner has to notice it exists, download the
+installer and run it. Its own consequences show why that falls short. Electron
+ships its own Chromium, so a browser security fix reaches a learner only when
+they install a newer Cauce, and the learners of v1.0.0 are not technical
+people who check a releases page. Planning v1.0.0 therefore added updates in
+place (issue #411).
+
+Working out how an update would reach a learner uncovered three things the
+previous revision did not have to answer:
+
+- The updater rejects an update on Windows unless it is signed by the same
+  publisher as the installed app. Installers are unsigned in v1.0.0, so
+  without an explicit decision no update would ever install.
+- Both installers replace the running version. The Windows installer
+  uninstalls the previous version before installing; the AppImage is renamed
+  over the previous file. Neither keeps the version that was running.
+- The first launch of a new version runs its migrations before the window
+  opens (ADR-0034). If they fail, the new version can't open the database and
+  the old version is no longer on the computer.
+
+```mermaid
+%%{init: {'theme': 'dark'}}%%
+sequenceDiagram
+    participant S as Shell (installed version)
+    participant R as GitHub Releases
+    participant N as New version, first launch
+    participant D as Database
+
+    rect rgb(30, 30, 30)
+        S->>R: Is there a newer version?
+        R-->>S: Manifest with the new version and its hash
+        S->>R: Download the installer in the background
+        Note over S: Hash checked after download and again before installing
+        Note over S: Learner accepts the restart, or the app installs on quit
+        S->>N: Installer replaces the app and starts it
+        N->>D: Back up, then run migrations in one transaction
+        D--xN: A migration fails, the transaction rolls back
+        Note over N: Cannot open the database, and the previous version is gone
+    end
+```
+
+### What the previous revision left open
+
+- How an installed app learns about and gets a new version: only manual
+  downloads were described.
+- Whether an unsigned update can be trusted, since signing was "a cost
+  decided later".
+- What happens to a learner whose update fails after it has replaced the
+  previous version.
+
+### Why it changed
+
+Learners who never update keep an ageing Chromium and never get fixes, which
+undoes the point of a desktop app meant to work without technical help. The
+answers to the three open questions decide whether updates can work
+at all with unsigned installers, and whether a failed update leaves a learner
+with no app.
+
+### New decision
+
+#### The app looks for updates on GitHub Releases
+
+- It checks at launch and once a day while it stays open, on the stable
+  channel only.
+- The check is on by default. Settings has a switch to turn it off and a
+  "Check for updates" button. This check is the only connection the desktop
+  app makes to the internet; without a connection it fails quietly and tries
+  again at the next check.
+- On Linux, updates work when the app runs as an AppImage; an extracted
+  AppImage doesn't update itself.
+
+#### It downloads on its own and asks only to restart
+
+A new version is downloaded in the background. When it is ready, the app
+offers to restart now; if the learner declines, it installs when the app is
+closed. The updater never installs a version older than the running one.
+
+#### What makes the app trust an update
+
+- The release manifest carries the SHA-512 hash of each installer. The
+  updater checks it once the download finishes and again right before it
+  starts the installer, and discards a file that doesn't match.
+- While installers are unsigned, the configuration turns the updater's code
+  signature check off explicitly, so it is a visible setting to switch back on
+  once releases are signed, not a default nobody chose.
+- The root of trust is therefore the account that publishes releases. It
+  requires two-factor authentication, and release tags are protected so only
+  the repository's maintainers can create them. This protects against a corrupted or tampered
+  download, not against someone who controls that account: they can publish
+  an installer and its hash together.
+
+#### A failed update goes back to the previous version on its own
+
+- **The previous version is kept.** The app keeps the installer of every
+  version it installs, in its data folder. For the version a learner installed
+  by hand, it downloads that version's installer once, from its own release,
+  and checks it against that release's hash. On Linux the app copies the
+  running AppImage before replacing it. Only the version that was running
+  before the current one is kept; the next successful update replaces it.
+- **Migrations fail safely.** The first launch of a new version takes the
+  backup that ADR-0020 requires and runs every pending migration in a single
+  transaction, so a failure leaves the database as it was. If the database
+  doesn't pass an integrity check afterwards, the backup is restored.
+- **The shell goes back.** It records the new version as failed on this
+  computer and starts the kept version: on Windows it runs the previous
+  installer silently, which removes the newer version and keeps the learner's
+  data; on Linux it puts the previous AppImage back. The previous version opens
+  with a notice naming the version that failed and a way to copy the error
+  details.
+- **A failed version isn't offered again.** The updater skips any version
+  recorded as failed on this computer; a newer release clears the record.
+- **If going back fails too,** because the kept version is missing or the
+  installer doesn't finish, the shell shows an error screen saying the data is
+  safe and linking to the previous version's release to install it by hand.
+
+#### What isn't supported
+
+- Going back after a migration has succeeded. The previous version can't open
+  a database migrated by a newer one, so the only way back is restoring the
+  backup taken before the update and losing what was recorded since. The app
+  doesn't offer this on its own.
+- A beta channel, deferred below.
+
+### Consequences of the revision
+
+#### Positive
+
+- Learners get security fixes and new versions without checking for releases.
+- A corrupted or altered download never installs.
+- A failed migration leaves the learner on the version they had, with their
+  data intact, without having to do anything.
+- The code signature check is one setting away from being enforced once
+  releases are signed.
+
+#### Negative
+
+- Anyone who controls the account that publishes releases can push an update
+  to every learner until releases are signed.
+- Keeping the previous installer costs about the size of one installer on
+  disk, plus one extra download for the version installed by hand.
+- Going back to a previous version is a path that rarely runs, so it is
+  rehearsed automatically in CI on Windows and Linux on every change to the
+  migrations and before every release.
+- The app now makes a connection to the internet, which a learner who wants
+  none has to turn off.
+
+### Alternatives rejected in this revision
+
+- **Manual downloads only:** what the previous revision described; learners
+  stay on old versions and an ageing Chromium.
+- **Asking before downloading as well as before restarting:** two
+  interruptions for one update, and many learners would keep postponing it.
+- **Checking always, with no switch:** leaves no way to use the app with no
+  connection to the internet at all.
+- **Checking off by default:** learners who never turn it on stay on old
+  versions.
+- **Restoring and asking the learner to reinstall the previous version by
+  hand:** the simplest to build, but it leaves a learner who isn't technical
+  stuck and needing help. It remains the fallback when going back fails.
+- **Restoring and offering to go back with one click:** the same mechanism as
+  going back on its own, started by the learner instead. Rejected so that a
+  failed update asks nothing of the learner.
+- **Buying a code signing certificate:** a yearly cost, and it only covers
+  Windows.
+
+### Deferred
+
+- **Signed releases.** Free code signing for open source projects requires a
+  project that is already released, so it can only start after v1.0.0. An
+  alternative that needs no certificate is signing the release manifest with a
+  key kept off the publishing account, with the public key inside the app.
+  Either one closes the gap left by trusting the publishing account; tracked
+  in #434.
+- **A beta channel** for learners who want new versions early, with its own
+  switch in Settings and a way back to stable; tracked in #435.
+
 ## References
 
 - ADR-0012: Modular Application System (featureConfig is the same on desktop
@@ -351,3 +534,23 @@ where the time actually goes.
 - Roadmap: v0.13.0 — Tauri desktop client (superseded by the 2026-11-16 revision)
 - ADR-0020: Authentication architecture (local access mode for the desktop app, revision pending)
 - ADR-0034: Database engine per deployment
+
+Revision 2026-12-04 — updates in place:
+
+- ADR-0020: Authentication architecture — its 2026-11-17 revision requires a
+  backup before every migration, which a failed update restores
+- ADR-0034: Database engine per deployment — migrations run before the window
+  opens, which is where a failed update shows up
+- electron-builder, `electron-updater` source
+  (https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater/src)
+  — rejects unsigned Windows updates unless the signature check is turned off,
+  checks the SHA-512 hash after download and before install, never downgrades
+  by default, and updates an AppImage only when it runs as one
+- electron-builder NSIS templates
+  (https://github.com/electron-userland/electron-builder/tree/master/packages/app-builder-lib/templates/nsis)
+  — an installer removes the installed version before installing, with no
+  version check, which is what makes going back possible on Windows
+- SignPath Foundation conditions for open source projects
+  (https://signpath.org/terms.html) — free code signing that requires an
+  already released project, behind the "Signed releases" deferral
+- Issue #411: Update the desktop app in place
