@@ -571,12 +571,12 @@ the app also takes a backup; this closes that open question in ADR-0034.
 - **Replacing a leaked recovery key.** Generating a new recovery key covers a
   lost one, not a leaked one: older backups still open with the leaked key.
   Closing that needs a new database key, a new full backup, pruning every
-  older copy and a warning about the cloud's version history. Tracked as a
-  `stretch` issue on the Cauce project.
+  older copy and a warning about the cloud's version history. Tracked in
+  #436.
 - **An optional PIN** that wraps the database key on top of the keystore, for
   learners who share an operating system account. Its wrapped copy never goes
   into backups, and it needs a slow, memory-hard derivation because a PIN is
-  short. Tracked as a `stretch` issue on the Cauce project.
+  short. Tracked in #437.
 
 ## References
 
