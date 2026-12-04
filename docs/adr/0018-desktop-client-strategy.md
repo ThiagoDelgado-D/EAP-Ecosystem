@@ -518,10 +518,9 @@ closed. The updater never installs a version older than the running one.
   alternative that needs no certificate is signing the release manifest with a
   key kept off the publishing account, with the public key inside the app.
   Either one closes the gap left by trusting the publishing account; tracked
-  as a `stretch` issue on the Cauce project.
+  in #434.
 - **A beta channel** for learners who want new versions early, with its own
-  switch in Settings and a way back to stable; tracked as a `stretch` issue on
-  the Cauce project.
+  switch in Settings and a way back to stable; tracked in #435.
 
 ## References
 
