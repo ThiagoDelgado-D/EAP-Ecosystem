@@ -12682,7 +12682,7 @@ __metadata:
     d3-force: "npm:^3.0.0"
     d3-selection: "npm:^3.0.0"
     d3-zoom: "npm:^3.0.0"
-    dompurify: "npm:^3.4.16"
+    dompurify: "npm:^3.5.0"
     eslint: "npm:^10.12.0"
     jsdom: "npm:^27.1.0"
     marked: "npm:^18.0.2"
