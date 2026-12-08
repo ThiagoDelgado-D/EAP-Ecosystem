@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ── Stage 1: build ────────────────────────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 RUN corepack enable
 
@@ -28,7 +28,7 @@ RUN yarn workspaces foreach -Rt --from api run build
 RUN yarn workspaces focus api --production
 
 # ── Stage 2: production ────────────────────────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 WORKDIR /app
 

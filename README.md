@@ -74,7 +74,7 @@ See the [Roadmap](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/wiki) for the
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 24+
 - Yarn 4.x
 
 ### Installation
@@ -190,7 +190,7 @@ Base URL: `http://localhost:3000/api/v1`
 
 | Area          | Technology                |
 | ------------- | ------------------------- |
-| Runtime       | Node.js 20 + ESM          |
+| Runtime       | Node.js 24 + ESM          |
 | Language      | TypeScript 5.7            |
 | API Framework | NestJS 11                 |
 | Frontend      | Angular 21                |
