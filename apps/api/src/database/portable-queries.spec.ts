@@ -2,21 +2,29 @@ import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
 import type { UUID } from "domain-lib";
 import {
+  LearningResourceEntity,
   TopicEntity,
+  TypeOrmLearningResourceRepository,
   TypeOrmTopicRepository,
 } from "@learning-resource/infrastructure";
 import { createDbMock } from "./testing/create-db-mock.js";
 
 type TopicEntities = ConstructorParameters<typeof TypeOrmTopicRepository>[0];
+type LearningResourceEntities = ConstructorParameters<typeof TypeOrmLearningResourceRepository>[0];
 
 describe("portable queries on SQLite", () => {
   let db: DataSource;
   let topics: TypeOrmTopicRepository;
+  let resources: TypeOrmLearningResourceRepository;
 
   beforeAll(async () => {
     db = await createDbMock();
     const topicEntities = db.getRepository(TopicEntity) as unknown as TopicEntities;
+    const resourceEntities = db.getRepository(
+      LearningResourceEntity,
+    ) as unknown as LearningResourceEntities;
     topics = new TypeOrmTopicRepository(topicEntities);
+    resources = new TypeOrmLearningResourceRepository(resourceEntities, topicEntities);
   });
 
   afterAll(async () => {
@@ -114,6 +122,40 @@ describe("portable queries on SQLite", () => {
       await createTopic(learnerId, "Álgebra");
 
       await expect(createTopic(learnerId, "ÁLGEBRA")).rejects.toThrow("UNIQUE constraint failed");
+    });
+  });
+
+  describe("similar titles", () => {
+    test("should return the learner's titles similar enough to the query, closest first", async () => {
+      const learnerId = await createLearner();
+      await createResource(learnerId, "Intro to SQL");
+      await createResource(learnerId, "Introduction to SQL");
+      await createResource(learnerId, "Kubernetes in Action");
+
+      const similarTitles = await resources.findSimilarTitles(learnerId, "intro to sql");
+
+      expect(similarTitles).toEqual(["Intro to SQL", "Introduction to SQL"]);
+    });
+
+    test("should keep to the limit and to the learner's own resources", async () => {
+      const learnerId = await createLearner();
+      const otherLearnerId = await createLearner();
+      await createResource(learnerId, "Intro to SQL");
+      await createResource(learnerId, "Introduction to SQL");
+      await createResource(otherLearnerId, "Intro to SQL");
+
+      const similarTitles = await resources.findSimilarTitles(learnerId, "intro to sql", 1);
+
+      expect(similarTitles).toEqual(["Intro to SQL"]);
+    });
+
+    test("should match accented titles regardless of case", async () => {
+      const learnerId = await createLearner();
+      await createResource(learnerId, "Álgebra lineal");
+
+      expect(await resources.findSimilarTitles(learnerId, "ÁLGEBRA LINEAL")).toEqual([
+        "Álgebra lineal",
+      ]);
     });
   });
 });
