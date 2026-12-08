@@ -3,25 +3,6 @@ import type { MigrationInterface, QueryRunner } from "typeorm";
 const CREATED_AT = `"createdAt" datetime NOT NULL DEFAULT (datetime('now'))`;
 const UPDATED_AT = `"updatedAt" datetime NOT NULL DEFAULT (datetime('now'))`;
 
-const TABLES_IN_DEPENDENCY_ORDER = [
-  "users",
-  "identities",
-  "sessions",
-  "sign_in_challenges",
-  "resource_types",
-  "topics",
-  "learning_resources",
-  "learning_resource_topics",
-  "resource_relations",
-  "learning_paths",
-  "learning_path_nodes",
-  "learning_path_edges",
-  "pomodoro_sessions",
-  "pomodoro_segments",
-  "pomodoro_breaks",
-  "recommendation_contexts",
-];
-
 export class SqliteBaseline1780400000000 implements MigrationInterface {
   name = "SqliteBaseline1780400000000";
 
@@ -342,8 +323,21 @@ export class SqliteBaseline1780400000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    for (const table of [...TABLES_IN_DEPENDENCY_ORDER].reverse()) {
-      await queryRunner.query(`DROP TABLE "${table}"`);
-    }
+    await queryRunner.query(`DROP TABLE "recommendation_contexts"`);
+    await queryRunner.query(`DROP TABLE "pomodoro_breaks"`);
+    await queryRunner.query(`DROP TABLE "pomodoro_segments"`);
+    await queryRunner.query(`DROP TABLE "pomodoro_sessions"`);
+    await queryRunner.query(`DROP TABLE "learning_path_edges"`);
+    await queryRunner.query(`DROP TABLE "learning_path_nodes"`);
+    await queryRunner.query(`DROP TABLE "learning_paths"`);
+    await queryRunner.query(`DROP TABLE "resource_relations"`);
+    await queryRunner.query(`DROP TABLE "learning_resource_topics"`);
+    await queryRunner.query(`DROP TABLE "learning_resources"`);
+    await queryRunner.query(`DROP TABLE "topics"`);
+    await queryRunner.query(`DROP TABLE "resource_types"`);
+    await queryRunner.query(`DROP TABLE "sign_in_challenges"`);
+    await queryRunner.query(`DROP TABLE "sessions"`);
+    await queryRunner.query(`DROP TABLE "identities"`);
+    await queryRunner.query(`DROP TABLE "users"`);
   }
 }
