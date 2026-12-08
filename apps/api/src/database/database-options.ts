@@ -23,7 +23,7 @@ import {
 } from "@pomodoro/infrastructure";
 import { RecommendationContextEntity } from "@recommendation/infrastructure";
 
-const entities = [
+export const databaseEntities = [
   LearningResourceEntity,
   TopicEntity,
   ResourceTypeEntity,
@@ -69,7 +69,7 @@ const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
     database: configService.getOrThrow<string>("DB_PATH"),
     prepareDatabase: unlockWithKey(key),
     enableWAL: true,
-    entities,
+    entities: databaseEntities,
     synchronize: false,
   };
 };
@@ -81,7 +81,7 @@ const postgresOptions = (configService: ConfigService): TypeOrmModuleOptions => 
   username: configService.getOrThrow<string>("DB_USER"),
   password: configService.getOrThrow<string>("DB_PASSWORD"),
   database: configService.getOrThrow<string>("DB_NAME"),
-  entities,
+  entities: databaseEntities,
   synchronize: false,
 });
 
