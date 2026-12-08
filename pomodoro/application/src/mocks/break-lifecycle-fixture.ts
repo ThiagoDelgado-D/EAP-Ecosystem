@@ -13,6 +13,7 @@ export interface BreakLifecycleFixture {
   currentUser: CurrentUser;
   requestingUserId: UUID;
   startActiveBreak: () => Promise<Break>;
+  startBreakPlannedToEndIn: (seconds: number) => Promise<Break>;
 }
 
 export async function createBreakLifecycleFixture(): Promise<BreakLifecycleFixture> {
@@ -31,6 +32,14 @@ export async function createBreakLifecycleFixture(): Promise<BreakLifecycleFixtu
     return activeBreak;
   };
 
+  const startBreakPlannedToEndIn = async (seconds: number): Promise<Break> => {
+    const activeBreak = await startActiveBreak();
+    const storedBreak = breakRepository.breaks.find((b) => b.id === activeBreak.id);
+    if (!storedBreak) throw new Error("expected the started break to be stored");
+    storedBreak.startedAt = new Date(Date.now() + (seconds - storedBreak.durationSec) * 1000);
+    return storedBreak;
+  };
+
   return {
     cryptoService,
     breakRepository,
@@ -39,5 +48,6 @@ export async function createBreakLifecycleFixture(): Promise<BreakLifecycleFixtu
     currentUser,
     requestingUserId,
     startActiveBreak,
+    startBreakPlannedToEndIn,
   };
 }
