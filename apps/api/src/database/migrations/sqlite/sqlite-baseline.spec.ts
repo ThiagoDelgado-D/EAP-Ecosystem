@@ -250,4 +250,13 @@ describe("SQLite baseline migration", () => {
       ),
     ).rejects.toThrow("UNIQUE constraint failed");
   });
+
+  test("should drop every table when reverted", async () => {
+    await db.undoLastMigration();
+
+    const tables: { name: string }[] = await db.query(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('migrations', 'sqlite_sequence')`,
+    );
+    expect(tables).toEqual([]);
+  });
 });
