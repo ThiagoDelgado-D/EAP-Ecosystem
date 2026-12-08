@@ -8,14 +8,9 @@ import { type Repository } from "typeorm";
 import { TopicEntity } from "../entities/topic.entity.js";
 import type { UUID } from "domain-lib";
 
-interface TopicWithUsageRow {
-  id: string;
-  userId: string;
-  name: string;
-  color: string;
-  createdAt: Date;
-  updatedAt: Date;
-  resourceCount: number;
+interface ResourceCountRow {
+  t_id: string;
+  resourceCount: number | string;
 }
 
 export class TypeOrmTopicRepository implements ITopicRepository {
@@ -42,24 +37,26 @@ export class TypeOrmTopicRepository implements ITopicRepository {
   }
 
   async findAllByUserId(userId: UUID): Promise<TopicWithUsage[]> {
-    const rows: TopicWithUsageRow[] = await this.repository.query(
-      `SELECT t.id, t."userId", t.name, t.color, t."createdAt", t."updatedAt",
-              COUNT(lrt."learningResourceId")::int AS "resourceCount"
-       FROM topics t
-       LEFT JOIN learning_resource_topics lrt ON lrt."topicId" = t.id
-       WHERE t."userId" = $1
-       GROUP BY t.id
-       ORDER BY LOWER(t.name)`,
-      [userId],
+    const { entities, raw } = await this.repository
+      .createQueryBuilder("t")
+      .leftJoin("learning_resource_topics", "lrt", 'lrt."topicId" = t.id')
+      .addSelect('COUNT(lrt."learningResourceId")', "resourceCount")
+      .where("t.userId = :userId", { userId })
+      .groupBy("t.id")
+      .orderBy("LOWER(t.name)")
+      .getRawAndEntities<ResourceCountRow>();
+
+    const resourceCountByTopic = new Map(
+      raw.map((row) => [row.t_id, Number(row.resourceCount)]),
     );
-    return rows.map((row) => ({
-      id: row.id as UUID,
-      userId: row.userId as UUID,
-      name: row.name,
-      color: row.color as TopicTone,
-      resourceCount: row.resourceCount,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
+    return entities.map((entity) => ({
+      id: entity.id as UUID,
+      userId: entity.userId as UUID,
+      name: entity.name,
+      color: entity.color as TopicTone,
+      resourceCount: resourceCountByTopic.get(entity.id) ?? 0,
+      createdAt: entity.createdAt,
+      updatedAt: entity.updatedAt,
     }));
   }
 

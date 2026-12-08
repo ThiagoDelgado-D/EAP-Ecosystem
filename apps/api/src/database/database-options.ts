@@ -1,6 +1,7 @@
 import type { ConfigService } from "@nestjs/config";
 import type { TypeOrmModuleOptions } from "@nestjs/typeorm";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
+import { trigramSimilarity, unicodeLower } from "infrastructure-lib";
 import {
   LearningResourceEntity,
   TopicEntity,
@@ -51,12 +52,18 @@ export class InvalidDatabaseKeyError extends Error {
   }
 }
 
+export const registerSqlFunctions = (database: EncryptedSqlite.Database): void => {
+  database.function("lower", { deterministic: true }, unicodeLower);
+  database.function("similarity", { deterministic: true }, trigramSimilarity);
+};
+
 const prepareEncryptedDatabase =
   (key: string) =>
   (database: EncryptedSqlite.Database): void => {
     database.pragma("cipher = 'sqlcipher'");
     database.pragma(`key = "x'${key}'"`);
     database.pragma("temp_store = MEMORY");
+    registerSqlFunctions(database);
   };
 
 const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
