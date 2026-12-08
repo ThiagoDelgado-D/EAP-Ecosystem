@@ -1,6 +1,6 @@
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { DataSource } from "typeorm";
-import { databaseEntities } from "../database-options.js";
+import { databaseEntities, registerSqlFunctions } from "../database-options.js";
 import { sqliteMigrations } from "../migrations/sqlite/index.js";
 
 export const createDbMock = async (): Promise<DataSource> => {
@@ -8,6 +8,7 @@ export const createDbMock = async (): Promise<DataSource> => {
     type: "better-sqlite3",
     driver: EncryptedSqlite,
     database: ":memory:",
+    prepareDatabase: registerSqlFunctions,
     entities: databaseEntities,
     migrations: sqliteMigrations,
     migrationsRun: true,
