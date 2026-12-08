@@ -54,6 +54,7 @@ export const AppDataSource = new DataSource({
     join(
       import.meta.dirname,
       "migrations",
+      "postgres",
       `*${extname(import.meta.filename)}`,
     ),
   ],
