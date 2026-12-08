@@ -4692,6 +4692,7 @@ __metadata:
     "@user/domain": "workspace:^"
     "@vitest/coverage-v8": "npm:4.0.13"
     domain-lib: "workspace:^"
+    infrastructure-lib: "workspace:^"
     typeorm: "npm:^0.3.31"
     typescript: "npm:^5.9.3"
     vitest: "npm:^4.1.11"
