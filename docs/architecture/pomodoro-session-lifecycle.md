@@ -67,8 +67,10 @@ stateDiagram-v2
 
 - `startBreak` refuses when a break is running, closes the active session
   through `closeSession` if there is one, and saves a five-minute break.
-- `extendBreak` adds seconds, `endBreak` sets `endedAt`, and
-  `getActiveBreak` returns the running one.
+- `extendBreak` adds seconds, and `getActiveBreak` returns the running one.
+- `endBreak` sets `endedAt` from the server's clock, capped at the planned
+  end (`startedAt + durationSec`), so a break that ran out while the app
+  was closed is recorded as ending on time.
 
 ### Ownership
 
@@ -104,7 +106,8 @@ whenever the break ends, on time or early.
 - Starting a break ends the focus session first.
 - The server decides when a focus session is over. The client never closes
   one on its own timer. A break is the exception: the client ends it when its
-  time runs out, and the server records the end from its own clock.
+  time runs out, and the server records the end from its own clock, never
+  past the planned end.
 
 ### Key files
 
@@ -181,11 +184,15 @@ day. The web client now ends a break when its time runs out and returns to
 the start screen, and "End break" ends it early with its real duration
 ([#432]).
 
+### 2026-12-08 — A late break is recorded on time
+
+A break that ran out while the app was closed ended when the app opened
+again, and the server recorded that moment as its end, so the break counted
+the whole time away. `endBreak` now caps the end at the break's planned end,
+the same rule `closeSession` applies to focus time.
+
 ## Known limits and deferred
 
-- **A break that runs out while the app is closed ends late.** It ends when
-  the app opens again, and the server records that moment as its end, so
-  the break counts the whole time away.
 - **A session is auto-closed only when something reads it.** Until the web
   client restores the state, a finished session still looks active in the
   database.
