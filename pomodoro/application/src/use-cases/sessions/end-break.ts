@@ -58,7 +58,13 @@ export const endBreak = async (
     return new BreakNotActiveError(activeBreak.id);
   }
 
-  const endedBreak: Break = { ...activeBreak, endedAt: new Date() };
+  const now = new Date();
+  const plannedEndAt = new Date(
+    activeBreak.startedAt.getTime() + activeBreak.durationSec * 1000,
+  );
+  const endedAt = now > plannedEndAt ? plannedEndAt : now;
+
+  const endedBreak: Break = { ...activeBreak, endedAt };
   await breakRepository.update(endedBreak);
 
   return endedBreak;
