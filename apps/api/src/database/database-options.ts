@@ -1,5 +1,6 @@
 import type { ConfigService } from "@nestjs/config";
 import type { TypeOrmModuleOptions } from "@nestjs/typeorm";
+import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import {
   LearningResourceEntity,
   TopicEntity,
@@ -40,6 +41,39 @@ const entities = [
   RecommendationContextEntity,
 ];
 
+const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/i;
+
+export class InvalidDatabaseKeyError extends Error {
+  constructor() {
+    super("DB_KEY must be a 256-bit key written as 64 hexadecimal characters");
+    this.name = "InvalidDatabaseKeyError";
+  }
+}
+
+const unlockWithKey =
+  (key: string) =>
+  (database: EncryptedSqlite.Database): void => {
+    database.pragma("cipher = 'sqlcipher'");
+    database.pragma(`key = "x'${key}'"`);
+  };
+
+const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
+  const key = configService.getOrThrow<string>("DB_KEY");
+  if (!DATABASE_KEY_PATTERN.test(key)) {
+    throw new InvalidDatabaseKeyError();
+  }
+
+  return {
+    type: "better-sqlite3",
+    driver: EncryptedSqlite,
+    database: configService.getOrThrow<string>("DB_PATH"),
+    prepareDatabase: unlockWithKey(key),
+    enableWAL: true,
+    entities,
+    synchronize: false,
+  };
+};
+
 const postgresOptions = (configService: ConfigService): TypeOrmModuleOptions => ({
   type: "postgres",
   host: configService.getOrThrow<string>("DB_HOST"),
@@ -54,5 +88,8 @@ const postgresOptions = (configService: ConfigService): TypeOrmModuleOptions => 
 export const databaseOptions = (
   configService: ConfigService,
 ): TypeOrmModuleOptions => {
+  if (configService.get<string>("DB_TYPE") === "sqlite") {
+    return sqliteOptions(configService);
+  }
   return postgresOptions(configService);
 };
