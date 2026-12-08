@@ -1,14 +1,18 @@
 import { createHash, randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ConfigService } from "@nestjs/config";
+import { Test } from "@nestjs/testing";
+import { TypeOrmModule, type TypeOrmModuleOptions } from "@nestjs/typeorm";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
+import { DataSource } from "typeorm";
 import { databaseOptions, InvalidDatabaseKeyError } from "./database-options.js";
 
 type PrepareDatabase = (database: EncryptedSqlite.Database) => void;
 
 const PLAIN_SQLITE_HEADER = Buffer.from("SQLite format 3\0");
+const MEMORY_TEMP_STORE = 2;
 
 const generateDatabaseKey = () => randomBytes(32).toString("hex");
 const generateNote = () => randomBytes(16).toString("hex");
@@ -217,6 +221,40 @@ describe("databaseOptions", () => {
       const reader = openWithOptions(databaseKey);
 
       expect(() => readNotes(reader)).toThrow();
+      reader.close();
+    });
+
+    test("should keep temporary data in memory so it never reaches the disk unencrypted", () => {
+      const database = openWithOptions(databaseKey);
+
+      expect(database.pragma("temp_store", { simple: true })).toBe(MEMORY_TEMP_STORE);
+      database.close();
+    });
+  });
+
+  describe("shutdown", () => {
+    test("should close the database and fold the write-ahead log into the file when the app closes", async () => {
+      const storedNote = generateNote();
+      const options: TypeOrmModuleOptions = {
+        ...databaseOptions(sqliteConfig(databaseKey)),
+        entities: [],
+      };
+      const testingModule = await Test.createTestingModule({
+        imports: [TypeOrmModule.forRoot(options)],
+      }).compile();
+      const app = testingModule.createNestApplication();
+      await app.init();
+      const dataSource = app.get(DataSource);
+      await dataSource.query("CREATE TABLE notes (body TEXT)");
+      await dataSource.query("INSERT INTO notes VALUES (?)", [storedNote]);
+      expect(existsSync(`${databasePath}-wal`)).toBe(true);
+
+      await app.close();
+
+      expect(dataSource.isInitialized).toBe(false);
+      expect(existsSync(`${databasePath}-wal`)).toBe(false);
+      const reader = openWithOptions(databaseKey);
+      expect(readNotes(reader)).toEqual([{ body: storedNote }]);
       reader.close();
     });
   });
