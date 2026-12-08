@@ -1,0 +1,3 @@
+import { SqliteBaseline1780400000000 } from "./1780400000000-sqlite-baseline.js";
+
+export const sqliteMigrations = [SqliteBaseline1780400000000];

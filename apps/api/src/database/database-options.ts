@@ -22,6 +22,7 @@ import {
   BreakEntity as PomodoroBreakEntity,
 } from "@pomodoro/infrastructure";
 import { RecommendationContextEntity } from "@recommendation/infrastructure";
+import { sqliteMigrations } from "./migrations/sqlite/index.js";
 
 export const databaseEntities = [
   LearningResourceEntity,
@@ -71,6 +72,7 @@ const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
     prepareDatabase: prepareEncryptedDatabase(key),
     enableWAL: true,
     entities: databaseEntities,
+    migrations: sqliteMigrations,
     synchronize: false,
   };
 };
