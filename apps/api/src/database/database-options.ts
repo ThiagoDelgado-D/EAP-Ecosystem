@@ -50,11 +50,12 @@ export class InvalidDatabaseKeyError extends Error {
   }
 }
 
-const unlockWithKey =
+const prepareEncryptedDatabase =
   (key: string) =>
   (database: EncryptedSqlite.Database): void => {
     database.pragma("cipher = 'sqlcipher'");
     database.pragma(`key = "x'${key}'"`);
+    database.pragma("temp_store = MEMORY");
   };
 
 const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
@@ -67,7 +68,7 @@ const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
     type: "better-sqlite3",
     driver: EncryptedSqlite,
     database: configService.getOrThrow<string>("DB_PATH"),
-    prepareDatabase: unlockWithKey(key),
+    prepareDatabase: prepareEncryptedDatabase(key),
     enableWAL: true,
     entities,
     synchronize: false,

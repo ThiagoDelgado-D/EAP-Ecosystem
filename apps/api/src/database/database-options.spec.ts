@@ -9,6 +9,7 @@ import { databaseOptions, InvalidDatabaseKeyError } from "./database-options.js"
 type PrepareDatabase = (database: EncryptedSqlite.Database) => void;
 
 const PLAIN_SQLITE_HEADER = Buffer.from("SQLite format 3\0");
+const MEMORY_TEMP_STORE = 2;
 
 const generateDatabaseKey = () => randomBytes(32).toString("hex");
 const generateNote = () => randomBytes(16).toString("hex");
@@ -218,6 +219,13 @@ describe("databaseOptions", () => {
 
       expect(() => readNotes(reader)).toThrow();
       reader.close();
+    });
+
+    test("should keep temporary data in memory so it never reaches the disk unencrypted", () => {
+      const database = openWithOptions(databaseKey);
+
+      expect(database.pragma("temp_store", { simple: true })).toBe(MEMORY_TEMP_STORE);
+      database.close();
     });
   });
 });
