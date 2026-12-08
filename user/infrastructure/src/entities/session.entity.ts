@@ -8,6 +8,7 @@ import {
   PrimaryColumn,
 } from "typeorm";
 import { UserEntity } from "./user.entity.js";
+import { columnTypes } from "infrastructure-lib";
 
 @Entity("sessions")
 export class SessionEntity {
@@ -25,13 +26,13 @@ export class SessionEntity {
   @Column({ unique: true })
   refreshTokenHash!: string;
 
-  @Column("timestamp")
+  @Column({ type: columnTypes.dateTime })
   expiresAt!: Date;
 
-  @Column({ type: "timestamp", nullable: true })
+  @Column({ type: columnTypes.dateTime, nullable: true })
   revokedAt!: Date | null;
 
-  @Column({ type: "timestamp", nullable: true })
+  @Column({ type: columnTypes.dateTime, nullable: true })
   rotatedAt!: Date | null;
 
   @Column({ type: "uuid", nullable: true })
