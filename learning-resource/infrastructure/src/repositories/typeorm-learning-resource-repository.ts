@@ -57,6 +57,8 @@ const ORDER_BY_DIRECTION: Record<SortDirection, "ASC" | "DESC"> = {
   [SortDirection.DESC]: "DESC",
 };
 
+const SIMILAR_TITLE_MINIMUM = 0.15;
+
 export class TypeOrmLearningResourceRepository implements ILearningResourceRepository {
   constructor(
     private readonly repository: Repository<LearningResourceEntity>,
@@ -193,15 +195,19 @@ export class TypeOrmLearningResourceRepository implements ILearningResourceRepos
   }
 
   async findSimilarTitles(userId: UUID, q: string, limit = 5): Promise<string[]> {
-    const results = await this.repository.query(
-      `SELECT title, similarity(lower(title), lower($2)) AS sim
-       FROM learning_resources
-       WHERE "userId" = $1 AND similarity(lower(title), lower($2)) > 0.15
-       ORDER BY sim DESC
-       LIMIT $3`,
-      [userId, q, limit],
-    );
-    return results.map((r: { title: string }) => r.title);
+    const rows = await this.repository
+      .createQueryBuilder("lr")
+      .select("lr.title", "title")
+      .addSelect("similarity(lower(lr.title), lower(:q))", "sim")
+      .where("lr.userId = :userId", { userId })
+      .andWhere("similarity(lower(lr.title), lower(:q)) > :minimumSimilarity", {
+        minimumSimilarity: SIMILAR_TITLE_MINIMUM,
+      })
+      .setParameter("q", q)
+      .orderBy("sim", "DESC")
+      .limit(limit)
+      .getRawMany<{ title: string }>();
+    return rows.map((row) => row.title);
   }
 
   private toDomain(entity: LearningResourceEntity): LearningResource {
