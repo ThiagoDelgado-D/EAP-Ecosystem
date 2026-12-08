@@ -68,9 +68,9 @@ describe("databaseOptions", () => {
         new ConfigService({
           DB_HOST: "localhost",
           DB_PORT: "5432",
-          DB_USER: "cauce",
-          DB_PASSWORD: "cauce",
-          DB_NAME: "cauce",
+          DB_USER: `user-${generateNote()}`,
+          DB_PASSWORD: generateNote(),
+          DB_NAME: `db-${generateNote()}`,
         }),
       );
 
