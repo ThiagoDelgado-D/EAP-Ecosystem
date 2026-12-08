@@ -189,7 +189,7 @@ the start screen, and "End break" ends it early with its real duration
 A break that ran out while the app was closed ended when the app opened
 again, and the server recorded that moment as its end, so the break counted
 the whole time away. `endBreak` now caps the end at the break's planned end,
-the same rule `closeSession` applies to focus time.
+the same rule `closeSession` applies to focus time ([#444]).
 
 ## Known limits and deferred
 
@@ -242,3 +242,4 @@ the same rule `closeSession` applies to focus time.
 [#341]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/341
 [#342]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/342
 [#432]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/432
+[#444]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/444
