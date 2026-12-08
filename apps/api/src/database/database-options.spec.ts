@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ConfigService } from "@nestjs/config";
@@ -8,8 +8,12 @@ import { databaseOptions, InvalidDatabaseKeyError } from "./database-options.js"
 
 type PrepareDatabase = (database: EncryptedSqlite.Database) => void;
 
+const PLAIN_SQLITE_HEADER = Buffer.from("SQLite format 3\0");
+
 const generateDatabaseKey = () => randomBytes(32).toString("hex");
 const generateNote = () => randomBytes(16).toString("hex");
+const fingerprint = (path: string) =>
+  createHash("sha256").update(readFileSync(path)).digest("hex");
 
 describe("databaseOptions", () => {
   let databaseFolder: string;
@@ -154,6 +158,65 @@ describe("databaseOptions", () => {
 
       const reader = openWithOptions(databaseKey);
       expect(readNotes(reader)).toEqual([{ body: storedNote }]);
+      reader.close();
+    });
+
+    test("should not look like a SQLite file or carry the key", () => {
+      createDatabaseWith([generateNote()]);
+      const file = readFileSync(databasePath);
+
+      expect(file.subarray(0, PLAIN_SQLITE_HEADER.length).equals(PLAIN_SQLITE_HEADER)).toBe(false);
+      expect(file.includes(databaseKey)).toBe(false);
+      expect(file.includes(Buffer.from(databaseKey, "hex"))).toBe(false);
+    });
+
+    test("should use SQLCipher, so the library's default cipher can't open it with the same key", () => {
+      createDatabaseWith([generateNote()]);
+
+      const defaultCipher = new EncryptedSqlite(databasePath);
+      defaultCipher.pragma(`key = "x'${databaseKey}'"`);
+
+      expect(() => readNotes(defaultCipher)).toThrow("file is not a database");
+      defaultCipher.close();
+    });
+
+    test("should encrypt the write-ahead log before it is checkpointed", () => {
+      const pendingNote = generateNote();
+      const writer = openWithOptions(databaseKey);
+      writer.pragma("journal_mode = WAL");
+      writeNotes(writer, [pendingNote]);
+
+      const writeAheadLog = readFileSync(`${databasePath}-wal`);
+
+      expect(writeAheadLog.length).toBeGreaterThan(0);
+      expect(writeAheadLog.includes(pendingNote)).toBe(false);
+      writer.close();
+    });
+
+    test("should leave the file untouched when it is opened with the wrong key", () => {
+      createDatabaseWith([generateNote()]);
+      const before = fingerprint(databasePath);
+
+      const withAnotherKey = openWithOptions(generateDatabaseKey());
+      expect(() => readNotes(withAnotherKey)).toThrow();
+      withAnotherKey.close();
+
+      expect(fingerprint(databasePath)).toBe(before);
+    });
+
+    test("should refuse to read a page that was tampered with", () => {
+      const manyNotes = Array.from({ length: 200 }, generateNote);
+      createDatabaseWith(manyNotes);
+      const file = readFileSync(databasePath);
+      const tamperedOffset = file.length - 512;
+      const originalByte = file[tamperedOffset];
+      if (originalByte === undefined) throw new Error("expected the file to span several pages");
+      file[tamperedOffset] = originalByte ^ 0xff;
+      writeFileSync(databasePath, file);
+
+      const reader = openWithOptions(databaseKey);
+
+      expect(() => readNotes(reader)).toThrow();
       reader.close();
     });
   });
