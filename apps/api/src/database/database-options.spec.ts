@@ -94,10 +94,44 @@ describe("databaseOptions", () => {
       expect(() => databaseOptions(sqliteConfig())).toThrow("DB_KEY");
     });
 
-    test("should reject a key that is not 64 hexadecimal characters", () => {
-      const passphraseKey = "a passphrase typed by someone";
+    test("should accept the key in uppercase as the same key", () => {
+      const storedNote = generateNote();
+      createDatabaseWith([storedNote]);
 
-      expect(() => databaseOptions(sqliteConfig(passphraseKey))).toThrow(
+      const reader = openWithOptions(databaseKey.toUpperCase());
+
+      expect(readNotes(reader)).toEqual([{ body: storedNote }]);
+      reader.close();
+    });
+
+    test("should not echo the rejected key in its error", () => {
+      const leakedPassphrase = `passphrase-${generateNote()}`;
+
+      expect(() => databaseOptions(sqliteConfig(leakedPassphrase))).toThrow(
+        expect.objectContaining({
+          name: new InvalidDatabaseKeyError().name,
+          message: expect.not.stringContaining(leakedPassphrase),
+        }),
+      );
+    });
+
+    const malformedKeys: [string, (key: string) => string][] = [
+      ["a passphrase typed by someone", () => "a passphrase typed by someone"],
+      ["an empty key", () => ""],
+      ["one character short", (key) => key.slice(1)],
+      ["one character long", (key) => `${key}0`],
+      ["non-hexadecimal characters", (key) => "g".repeat(key.length)],
+      ["surrounding whitespace", (key) => ` ${key} `],
+      ["a trailing newline", (key) => `${key}\n`],
+      ["a quote that closes the key literal", (key) => `${key.slice(1)}'`],
+      ["a second statement after the key", (key) => `${key}"; PRAGMA rekey = "`],
+      ["a key already wrapped as a raw literal", (key) => `x'${key}'`],
+      ["a SQL comment", (key) => `${key.slice(2)}--`],
+      ["a null byte", (key) => `${key.slice(1)}\0`],
+    ];
+
+    test.each(malformedKeys)("should reject %s before it reaches SQL", (_, malform) => {
+      expect(() => databaseOptions(sqliteConfig(malform(databaseKey)))).toThrow(
         new InvalidDatabaseKeyError().message,
       );
     });
