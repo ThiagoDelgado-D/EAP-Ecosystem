@@ -175,4 +175,79 @@ describe("SQLite baseline migration", () => {
     );
     expect(node).toEqual({ learningResourceId: null });
   });
+
+  test("should reject a step progress outside pending, in progress and done", async () => {
+    const pathId = await createPath(await createLearner());
+
+    await expect(
+      db.query(
+        `INSERT INTO learning_path_nodes (id, "pathId", title, progress) VALUES (?, ?, 'Joins', 'skipped')`,
+        [randomUUID(), pathId],
+      ),
+    ).rejects.toThrow("CHECK constraint failed");
+  });
+
+  test("should reject an edge from a step to itself", async () => {
+    const pathId = await createPath(await createLearner());
+    const nodeId = await createNode(pathId);
+
+    await expect(
+      db.query(
+        `INSERT INTO learning_path_edges (id, "pathId", "sourceNodeId", "targetNodeId") VALUES (?, ?, ?, ?)`,
+        [randomUUID(), pathId, nodeId, nodeId],
+      ),
+    ).rejects.toThrow("CHECK constraint failed");
+  });
+
+  test("should reject an edge to a step of another path", async () => {
+    const learnerId = await createLearner();
+    const pathId = await createPath(learnerId);
+    const ownStep = await createNode(pathId);
+    const otherPathStep = await createNode(await createPath(learnerId));
+
+    await expect(
+      db.query(
+        `INSERT INTO learning_path_edges (id, "pathId", "sourceNodeId", "targetNodeId") VALUES (?, ?, ?, ?)`,
+        [randomUUID(), pathId, ownStep, otherPathStep],
+      ),
+    ).rejects.toThrow("FOREIGN KEY constraint failed");
+  });
+
+  test("should reject a relation from a resource to itself", async () => {
+    const learnerId = await createLearner();
+    const resourceId = await createResource(learnerId);
+
+    await expect(
+      db.query(
+        `INSERT INTO resource_relations (id, "userId", "sourceResourceId", "targetResourceId", type) VALUES (?, ?, ?, ?, 'related')`,
+        [randomUUID(), learnerId, resourceId, resourceId],
+      ),
+    ).rejects.toThrow("CHECK constraint failed");
+  });
+
+  test("should reject a topic name the learner already has, whatever its case", async () => {
+    const learnerId = await createLearner();
+    await db.query(`INSERT INTO topics (id, "userId", name, color) VALUES (?, ?, 'Databases', 'pine')`, [
+      randomUUID(),
+      learnerId,
+    ]);
+
+    await expect(
+      db.query(`INSERT INTO topics (id, "userId", name, color) VALUES (?, ?, 'DATABASES', 'ember')`, [
+        randomUUID(),
+        learnerId,
+      ]),
+    ).rejects.toThrow("UNIQUE constraint failed");
+  });
+
+  test("should reject a second account with the same email", async () => {
+    const learnerId = await createLearner();
+
+    await expect(
+      db.query(
+        `INSERT INTO users (id, email, "firstName", "lastName") VALUES (?, ?, 'Learner', 'Copy')`,
+        [randomUUID(), `${learnerId}@example.test`],
+      ),
+    ).rejects.toThrow("UNIQUE constraint failed");
+  });
 });
