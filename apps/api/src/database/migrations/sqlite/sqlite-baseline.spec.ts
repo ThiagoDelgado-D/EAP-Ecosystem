@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
 import { createDbMock } from "../../testing/create-db-mock.js";
 
@@ -23,6 +24,17 @@ const POSTGRES_INDEXES_WITHOUT_TRIGRAM = [
   "idx_topics_user_lower_name",
 ];
 
+const LEARNER_OWNED_TABLES = [
+  "identities",
+  "sessions",
+  "topics",
+  "learning_resources",
+  "learning_paths",
+  "pomodoro_sessions",
+  "pomodoro_breaks",
+  "recommendation_contexts",
+];
+
 describe("SQLite baseline migration", () => {
   let db: DataSource;
 
@@ -34,6 +46,55 @@ describe("SQLite baseline migration", () => {
     await db.destroy();
   });
 
+  const createLearner = async () => {
+    const learnerId = randomUUID();
+    await db.query(
+      `INSERT INTO users (id, email, "firstName", "lastName") VALUES (?, ?, 'Learner', 'Local')`,
+      [learnerId, `${learnerId}@example.test`],
+    );
+    return learnerId;
+  };
+
+  const createResource = async (learnerId: string) => {
+    const resourceTypeId = randomUUID();
+    await db.query(
+      `INSERT INTO resource_types (id, code, "displayName") VALUES (?, ?, 'Article')`,
+      [resourceTypeId, `article-${resourceTypeId}`],
+    );
+    const resourceId = randomUUID();
+    await db.query(
+      `INSERT INTO learning_resources (id, "userId", title, difficulty, "energyLevel", status, "resourceTypeId")
+       VALUES (?, ?, 'Intro to SQL', 'easy', 'low', 'pending', ?)`,
+      [resourceId, learnerId, resourceTypeId],
+    );
+    return resourceId;
+  };
+
+  const createPath = async (learnerId: string) => {
+    const pathId = randomUUID();
+    await db.query(
+      `INSERT INTO learning_paths (id, "userId", title, mode) VALUES (?, ?, 'Databases', 'graph')`,
+      [pathId, learnerId],
+    );
+    return pathId;
+  };
+
+  const createNode = async (pathId: string, learningResourceId: string | null = null) => {
+    const nodeId = randomUUID();
+    await db.query(
+      `INSERT INTO learning_path_nodes (id, "pathId", title, "learningResourceId") VALUES (?, ?, 'Joins', ?)`,
+      [nodeId, pathId, learningResourceId],
+    );
+    return nodeId;
+  };
+
+  const countRows = async (table: string, learnerId: string) => {
+    const [row] = await db.query(`SELECT count(*) AS total FROM "${table}" WHERE "userId" = ?`, [
+      learnerId,
+    ]);
+    return Number(row.total);
+  };
+
   test("should create the same indexes as PostgreSQL except the trigram one", async () => {
     const indexes: { name: string }[] = await db.query(
       `SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'`,
@@ -42,5 +103,76 @@ describe("SQLite baseline migration", () => {
     expect(indexes.map((index) => index.name).sort()).toEqual(
       [...POSTGRES_INDEXES_WITHOUT_TRIGRAM].sort(),
     );
+  });
+
+  test("should enforce foreign keys", async () => {
+    const missingLearnerId = randomUUID();
+
+    await expect(
+      db.query(
+        `INSERT INTO topics (id, "userId", name, color) VALUES (?, ?, 'SQL', 'pine')`,
+        [randomUUID(), missingLearnerId],
+      ),
+    ).rejects.toThrow("FOREIGN KEY constraint failed");
+  });
+
+  test("should delete everything a learner owns along with the learner", async () => {
+    const learnerId = await createLearner();
+    await db.query(
+      `INSERT INTO identities (id, "userId", provider, "providerSubject") VALUES (?, ?, 'local', ?)`,
+      [randomUUID(), learnerId, learnerId],
+    );
+    await db.query(
+      `INSERT INTO sessions (id, "userId", "refreshTokenHash", "expiresAt") VALUES (?, ?, ?, datetime('now'))`,
+      [randomUUID(), learnerId, randomUUID()],
+    );
+    await db.query(`INSERT INTO topics (id, "userId", name, color) VALUES (?, ?, 'SQL', 'pine')`, [
+      randomUUID(),
+      learnerId,
+    ]);
+    await createResource(learnerId);
+    await createNode(await createPath(learnerId));
+    const focusSessionId = randomUUID();
+    await db.query(
+      `INSERT INTO pomodoro_sessions (id, "userId", "startedAt", "plannedMin") VALUES (?, ?, datetime('now'), 25)`,
+      [focusSessionId, learnerId],
+    );
+    await db.query(
+      `INSERT INTO pomodoro_segments (id, "sessionId", "startSec", "targetKind") VALUES (?, ?, 0, 'free')`,
+      [randomUUID(), focusSessionId],
+    );
+    await db.query(
+      `INSERT INTO pomodoro_breaks (id, "userId", "startedAt", "durationSec") VALUES (?, ?, datetime('now'), 300)`,
+      [randomUUID(), learnerId],
+    );
+    await db.query(
+      `INSERT INTO recommendation_contexts ("userId", "energyLevel") VALUES (?, 'medium')`,
+      [learnerId],
+    );
+
+    await db.query(`DELETE FROM users WHERE id = ?`, [learnerId]);
+
+    for (const table of LEARNER_OWNED_TABLES) {
+      expect({ table, rows: await countRows(table, learnerId) }).toEqual({ table, rows: 0 });
+    }
+    const [segments] = await db.query(
+      `SELECT count(*) AS total FROM pomodoro_segments WHERE "sessionId" = ?`,
+      [focusSessionId],
+    );
+    expect(Number(segments.total)).toBe(0);
+  });
+
+  test("should keep a path step without its link when its resource is deleted", async () => {
+    const learnerId = await createLearner();
+    const resourceId = await createResource(learnerId);
+    const nodeId = await createNode(await createPath(learnerId), resourceId);
+
+    await db.query(`DELETE FROM learning_resources WHERE id = ?`, [resourceId]);
+
+    const [node] = await db.query(
+      `SELECT "learningResourceId" FROM learning_path_nodes WHERE id = ?`,
+      [nodeId],
+    );
+    expect(node).toEqual({ learningResourceId: null });
   });
 });
