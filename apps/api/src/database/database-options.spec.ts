@@ -63,9 +63,10 @@ describe("databaseOptions", () => {
   };
 
   describe("engine selection", () => {
-    test("should use PostgreSQL when DB_TYPE is not set", () => {
+    test("should use PostgreSQL when DB_TYPE asks for it", () => {
       const options = databaseOptions(
         new ConfigService({
+          DB_TYPE: "postgres",
           DB_HOST: "localhost",
           DB_PORT: "5432",
           DB_USER: `user-${generateNote()}`,

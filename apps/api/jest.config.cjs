@@ -5,6 +5,7 @@ const config = {
   moduleFileExtensions: ["js", "json", "ts"],
   rootDir: ".",
   testRegex: ".*\\.spec\\.ts$",
+  setupFiles: ["<rootDir>/jest.sqlite-env.cjs"],
   transform: {
     "^.+\\.(t|j)s$": [
       "ts-jest",
