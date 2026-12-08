@@ -7,6 +7,7 @@ export * from "./services/jwt-service-impl.js";
 // ============= PERSISTENCE =============
 
 export * from "./persistence/column-types.js";
+export * from "./persistence/sql-functions.js";
 
 // ============= STORAGE =============
 
