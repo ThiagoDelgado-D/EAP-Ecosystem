@@ -8070,6 +8070,7 @@ __metadata:
     handlebars: "npm:^4.7.10"
     jsonwebtoken: "npm:^9.0.2"
     nodemailer: "npm:^10.0.9"
+    typeorm: "npm:^0.3.31"
     typescript: "npm:^5.9.3"
     vitest: "npm:^4.1.11"
   languageName: unknown
