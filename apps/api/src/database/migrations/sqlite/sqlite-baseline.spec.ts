@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
 import { createDbMock } from "../../testing/create-db-mock.js";
+import { insertLearner } from "../../testing/insert-learner.js";
+import { sqliteMigrations } from "./index.js";
 
 const POSTGRES_INDEXES_WITHOUT_TRIGRAM = [
   "IDX_01b182afc0b78e428f7bf18b8c",
@@ -46,14 +48,7 @@ describe("SQLite baseline migration", () => {
     await db.destroy();
   });
 
-  const createLearner = async () => {
-    const learnerId = randomUUID();
-    await db.query(
-      `INSERT INTO users (id, email, "firstName", "lastName") VALUES (?, ?, 'Learner', 'Local')`,
-      [learnerId, `${learnerId}@example.test`],
-    );
-    return learnerId;
-  };
+  const createLearner = () => insertLearner(db);
 
   const createResource = async (learnerId: string) => {
     const resourceTypeId = randomUUID();
@@ -251,8 +246,10 @@ describe("SQLite baseline migration", () => {
     ).rejects.toThrow("UNIQUE constraint failed");
   });
 
-  test("should drop every table when reverted", async () => {
-    await db.undoLastMigration();
+  test("should drop every table when every migration is reverted", async () => {
+    for (let reverted = 0; reverted < sqliteMigrations.length; reverted++) {
+      await db.undoLastMigration();
+    }
 
     const tables: { name: string }[] = await db.query(
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('migrations', 'sqlite_sequence')`,
