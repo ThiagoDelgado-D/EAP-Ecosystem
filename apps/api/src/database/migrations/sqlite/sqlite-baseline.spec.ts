@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
 import { createDbMock } from "../../testing/create-db-mock.js";
+import { insertLearner } from "../../testing/insert-learner.js";
 
 const POSTGRES_INDEXES_WITHOUT_TRIGRAM = [
   "IDX_01b182afc0b78e428f7bf18b8c",
@@ -46,14 +47,7 @@ describe("SQLite baseline migration", () => {
     await db.destroy();
   });
 
-  const createLearner = async () => {
-    const learnerId = randomUUID();
-    await db.query(
-      `INSERT INTO users (id, email, "firstName", "lastName") VALUES (?, ?, 'Learner', 'Local')`,
-      [learnerId, `${learnerId}@example.test`],
-    );
-    return learnerId;
-  };
+  const createLearner = () => insertLearner(db);
 
   const createResource = async (learnerId: string) => {
     const resourceTypeId = randomUUID();
