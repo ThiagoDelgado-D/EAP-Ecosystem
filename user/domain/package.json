@@ -12,9 +12,9 @@
     "./entities": "./dist/entities/index.js"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "4.0.13",
+    "@vitest/coverage-v8": "4.1.12",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "scripts": {
     "test": "vitest --run",
