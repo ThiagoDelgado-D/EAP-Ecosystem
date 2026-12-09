@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Changed
+
+- Dependency bumps closing the open Dependabot alerts: `@angular/cli` and
+  `@angular/build` 21.2.32 (`zod` 4.6.6, `@modelcontextprotocol/sdk` 1.32.1,
+  `vite` 7.3.8), `vitest` 4.1.12 with `vite` 8.1.7, `node-gyp` 13 with `tar`
+  8, `nodemailer` 10.6.6, `dompurify` 3.5.1, `multer` 2.5.0, `body-parser`
+  2.4.0, `ws` 8.23.1, `undici` 7.30.5
+
 ## [0.11.0] - 2026-12-09
 
 ### Cauce, Capabilities + Desktop Groundwork
