@@ -8072,7 +8072,7 @@ __metadata:
     domain-lib: "workspace:^"
     handlebars: "npm:^4.7.10"
     jsonwebtoken: "npm:^9.0.2"
-    nodemailer: "npm:^10.0.9"
+    nodemailer: "npm:^10.6.6"
     typeorm: "npm:^0.3.31"
     typescript: "npm:^5.9.3"
     vitest: "npm:^4.1.11"
@@ -9882,10 +9882,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:^10.0.9":
-  version: 10.0.9
-  resolution: "nodemailer@npm:10.0.9"
-  checksum: 10c0/4ab2a9e1441df0864923aefccdbbe365996534a75028f926afefc43941fdec6af4b026568103746e7c7ba6f1afa578cca391e485db05e8aed0c308eadfcacf95
+"nodemailer@npm:^10.6.6":
+  version: 10.6.6
+  resolution: "nodemailer@npm:10.6.6"
+  checksum: 10c0/431d7b5eb30eb26da923e43bb94a9e7b0dad719ef81db5a71e3a57366757646c23bfad777c6e3d628ef095b187902389fea16102533e092a544345b9d26dd4df
   languageName: node
   linkType: hard
 
