@@ -1,5 +1,155 @@
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-09
+
+### Cauce, Capabilities + Desktop Groundwork
+
+The product got its name in this release: Cauce, with EAP kept as the
+technical name (ADR-0028). Most of the work after that went into making the
+app fit each learner. Topics now belong to each learner (ADR-0029), modules
+come from one catalog and resolve into capabilities that decide what every
+screen shows (ADR-0015), and onboarding asks what the learner is here for and
+composes their first setup from the answers. Errors became one contract from
+the API to the web client (ADR-0030), so every screen can say what actually
+went wrong, and the API gained rate limiting. Pomodoro's loop got tighter:
+starting a break ends the focus session, a break ends on time, and the
+today's log shows breaks next to each block. The last stretch is groundwork
+for the 1.0.0 desktop app: its decisions (ADR-0018, ADR-0020, ADR-0034) and
+an encrypted SQLite engine the API can already run on.
+
+---
+
+### Added
+
+#### Backend
+
+- Topics owned by each learner (ADR-0029): an owner and a tone per topic,
+  and creating, renaming, recoloring and deleting them on the API
+- Sorting the resources library and filtering it by topic
+- Account stats and a weekly focus goal (`weeklyGoalMinutes`) for Settings
+- Rate limiting across the API, with stricter limits on sign-in and URL
+  preview, and a backoff on repeated sign-in code requests per email
+- One error format for every error response (ADR-0030): each error keeps its
+  name and a typed context, and only that context reaches clients
+- Modules from a domain catalog: `enabledModules` replaces `featureConfig`
+  (ADR-0015)
+- Capabilities resolved per learner and returned with the session and the
+  module preferences; Recommendations and Pomodoro stop proposing path steps
+  the learner can't use
+- Onboarding intake (ADR-0015, revised 2026-10-13): `composeSetup` turns the
+  learner's goals and study style into modules and a weekly goal, each with
+  the answers behind it, stored next to those answers; the intake can be
+  retaken from Settings
+- Starting a break ends the active focus session (ADR-0022, revised
+  2026-10-16)
+- An encrypted SQLite engine for the desktop app (ADR-0034), chosen with
+  `DB_TYPE=sqlite`: a SQLCipher-compatible file opened with a raw 256-bit
+  key, portable column types shared with PostgreSQL, its own migrations
+  folder starting from a baseline, temporary data kept in memory, and
+  `lower()` and `similarity()` registered on every connection
+- `HOST` to listen on a single interface, and the database closed cleanly on
+  shutdown
+
+#### Frontend
+
+- Cauce rebrand (ADR-0028): name, brand mark, favicon and link previews,
+  and the product name in the API's emails
+- The theme follows the system until the learner picks one
+- Resources library: a sort control and a topic filter
+- Topic picker: choose, create, rename, recolor and delete topics wherever
+  they're picked, including when promoting a stub
+- Settings: account stats and an editable weekly focus goal
+- Every API error read by name, with a message for each: sign-in,
+  onboarding, the library, recommendations, capture, the resource page,
+  Learning Paths, Pomodoro and Settings all say why loading or saving failed
+- Screens decide what to show from the learner's capabilities: Learning
+  Paths, Pomodoro and its sub-capabilities, Recommendations and calibration,
+  and the dashboard's ways into Pomodoro
+- Onboarding composes the first setup from an intake, shows the reason behind
+  each choice before confirming, and can be retaken from Settings
+- Pomodoro mini widget: drag it anywhere, and it remembers where and how it
+  was left; a running session is restored after a reload on any page
+- Today's log on Pomodoro Start shows breaks next to focus blocks, names each
+  block after its material, and marks blocks that ended early
+- A break ends on time and returns to the start screen; "End break" ends one
+  early with its real duration
+- Learning Paths fully in English
+
+### Fixed
+
+- Sign-in: Pomodoro's session entity no longer shadows the auth session
+  repository
+- A rotated refresh token stays usable for a short grace window (ADR-0020,
+  revised 2026-10-23); the web client refreshes once and signs out only when
+  the server rejects the session
+- A missing sign-in session is reported under its own error name
+- A break that ran past its time is recorded as ending at its planned end
+- Pomodoro no longer carries the planned-time prompt into the next session,
+  and rejects continuing a session before its planned time
+- Resuming a resource from the dashboard attaches it to the session
+- A failed calibration load no longer overwrites the saved calibration
+- The guided form shows its save error as soon as it happens
+- The sidebar's New Entry opens the capture sheet; the material picker is
+  titled for the screen that opens it; Pomodoro Start's menus close each
+  other; resetting preferences describes what it actually does; onboarding's
+  module cards are readable
+- Docker builds both images and serves the API behind the web's `/api` path
+- Production finds its migrations from the compiled data source
+- Every new database starts with the resource type catalog, on both engines
+
+### Changed
+
+- Node 24 across CI, the Docker images and `engines`
+- PostgreSQL migrations moved to `migrations/postgres/`
+- Rate-limit messages say how long to wait in minutes
+- `@angular/animations` kept out of the initial bundle
+- Web test doubles reject with the API's own errors; the dashboard's minutes
+  go through one shared helper; user application specs are type-checked
+- Dependency bumps: `piscina` 5.3.2 (critical advisory), resolution bumps
+  closing the open high Dependabot alerts, `proxy-addr` 2.0.8,
+  `source-map-js` 1.2.2, `handlebars` 4.7.10, `@angular/router` 21.2.25,
+  `hono` 4.13.13, `fast-uri` 3.1.9
+
+### Documentation
+
+- `ARCHITECTURE.md` rewritten as a map of the system as it is today, with a
+  document per mechanism (authentication, capabilities, the error contract,
+  rate limiting, the Pomodoro session lifecycle and the recommendation
+  engine), each with how it works today and an append-only history
+
+### Architecture Decision Records
+
+- ADR-0028 (Product Name and Technical Name) — Accepted
+- ADR-0029 (Topics Owned by Each Learner) — Accepted
+- ADR-0030 (Web Client Shares the Domain's Error Types) — Proposed
+- ADR-0032 (Loading, Error and Empty States) — Proposed
+- ADR-0034 (Database Engine per Deployment) — Accepted
+- ADR-0015 (Modular Application System) — revised 2026-10-13 (an intake
+  replaces choosing modules) and 2026-10-21 (capability tree, entitlements
+  and a beta channel)
+- ADR-0018 (Desktop Client Strategy) — revised to an Electron shell that
+  bundles the API and the database, and again so the desktop app updates
+  itself
+- ADR-0019 (Self-Hosting with Docker) — revised so Google sign-in, not
+  passwords, is the alternative to SMTP, and corrected on starting the API
+  without SMTP
+- ADR-0020 (Authentication Architecture) — revised with a grace window for
+  rotated refresh tokens, and with a local access mode for the desktop app
+- ADR-0022 (Pomodoro Focus Sessions) — revised 2026-10-16 (starting a break
+  ends the active session)
+
+### Known Limitations (intentional)
+
+- The desktop app isn't installable yet. The API can run on SQLite, but the
+  shell, local access, backups and installers are 1.0.0's work.
+- ADR-0032's loading, error and empty states are proposed, not built.
+- Pausing a focus session or a break is client-only, so paused time still
+  counts as focus.
+- On SQLite, names with accents sort differently than on PostgreSQL.
+- A full reload on `/pomodoro/active` during a break lands on the dashboard.
+
+---
+
 ## [0.10.0] - 2026-10-07
 
 ### Recommendation Engine + Product UX Rebuild
