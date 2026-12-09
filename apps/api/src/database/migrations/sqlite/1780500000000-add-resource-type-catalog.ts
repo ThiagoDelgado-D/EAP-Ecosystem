@@ -6,12 +6,15 @@ export class AddResourceTypeCatalog1780500000000 implements MigrationInterface {
   name = "AddResourceTypeCatalog1780500000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    for (const resourceType of RESOURCE_TYPE_CATALOG) {
-      await queryRunner.query(
-        `INSERT INTO "resource_types" ("id", "code", "displayName") VALUES (?, ?, ?)`,
-        [randomUUID(), resourceType.code, resourceType.displayName],
-      );
-    }
+    const rows = RESOURCE_TYPE_CATALOG.map(() => "(?, ?, ?)").join(", ");
+    await queryRunner.query(
+      `INSERT INTO "resource_types" ("id", "code", "displayName") VALUES ${rows}`,
+      RESOURCE_TYPE_CATALOG.flatMap((resourceType) => [
+        randomUUID(),
+        resourceType.code,
+        resourceType.displayName,
+      ]),
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
