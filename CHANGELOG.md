@@ -5,6 +5,10 @@
 - The desktop shell (`apps/desktop/electron`): Electron starts the API in its
   own process on `127.0.0.1`, on a port the system assigns, and opens the web
   client, which the API now serves from the same origin
+- The database key: the desktop shell creates it on first launch, keeps it
+  protected by the operating system keystore and hands it to the API over the
+  channel between the two processes, never the environment. Without a
+  keystore it refuses to start instead of storing the key unprotected
 
 ### Changed
 
