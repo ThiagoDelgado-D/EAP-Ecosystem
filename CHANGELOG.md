@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Added
+
+- The desktop shell (`apps/desktop/electron`): Electron starts the API in its
+  own process on `127.0.0.1`, on a port the system assigns, and opens the web
+  client, which the API now serves from the same origin
+
 ### Changed
 
 - Dependency bumps closing the open Dependabot alerts: `@angular/cli` and
