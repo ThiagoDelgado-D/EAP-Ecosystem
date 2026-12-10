@@ -7,7 +7,11 @@ import { Test } from "@nestjs/testing";
 import { TypeOrmModule, type TypeOrmModuleOptions } from "@nestjs/typeorm";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { DataSource } from "typeorm";
-import { databaseOptions, InvalidDatabaseKeyError } from "./database-options.js";
+import {
+  databaseOptions,
+  InvalidDatabaseKeyError,
+  useDatabaseKeyFromShell,
+} from "./database-options.js";
 
 type PrepareDatabase = (database: EncryptedSqlite.Database) => void;
 
@@ -31,6 +35,7 @@ describe("databaseOptions", () => {
   });
 
   afterEach(() => {
+    useDatabaseKeyFromShell(undefined);
     rmSync(databaseFolder, { recursive: true, force: true });
   });
 
@@ -101,6 +106,30 @@ describe("databaseOptions", () => {
   describe("the database key", () => {
     test("should refuse to start without a key instead of opening an unencrypted file", () => {
       expect(() => databaseOptions(sqliteConfig())).toThrow("DB_KEY");
+    });
+
+    test("should open the database with the key the desktop shell handed over", () => {
+      const storedNote = generateNote();
+      createDatabaseWith([storedNote]);
+      useDatabaseKeyFromShell(databaseKey);
+
+      const options = databaseOptions(sqliteConfig());
+      const reader = new EncryptedSqlite(databasePath);
+      (options as { prepareDatabase: PrepareDatabase }).prepareDatabase(reader);
+
+      expect(readNotes(reader)).toEqual([{ body: storedNote }]);
+      reader.close();
+    });
+
+    test("should prefer the shell's key over DB_KEY", () => {
+      const storedNote = generateNote();
+      createDatabaseWith([storedNote]);
+      useDatabaseKeyFromShell(databaseKey);
+
+      const reader = openWithOptions(generateDatabaseKey());
+
+      expect(readNotes(reader)).toEqual([{ body: storedNote }]);
+      reader.close();
     });
 
     test("should accept the key in uppercase as the same key", () => {

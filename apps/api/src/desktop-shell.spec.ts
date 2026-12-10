@@ -1,9 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { jest } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import {
   connectToShell,
+  requestDatabaseKey,
   type ApiMessage,
   type ShellMessage,
   type ShellPort,
@@ -69,5 +71,22 @@ describe("connectToShell", () => {
 
   it("should do nothing when the API runs without a shell", () => {
     expect(() => connectToShell(app, undefined)).not.toThrow();
+  });
+});
+
+describe("requestDatabaseKey", () => {
+  it("should ask the shell for the key and resolve with the one it hands over", async () => {
+    const shell = new FakeShellPort();
+    const handedOverKey = randomBytes(32).toString("hex");
+
+    const requesting = requestDatabaseKey(shell);
+    shell.send({ type: "database-key", key: handedOverKey });
+
+    expect(shell.received).toEqual([{ type: "database-key-request" }]);
+    await expect(requesting).resolves.toBe(handedOverKey);
+  });
+
+  it("should resolve without a key when the API runs without a shell", async () => {
+    await expect(requestDatabaseKey(undefined)).resolves.toBeUndefined();
   });
 });
