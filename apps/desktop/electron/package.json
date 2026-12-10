@@ -1,0 +1,19 @@
+{
+  "name": "desktop",
+  "productName": "Cauce",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "type-check": "tsc --noEmit",
+    "test": "vitest --run",
+    "start": "install-electron && yarn build && electron ."
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
