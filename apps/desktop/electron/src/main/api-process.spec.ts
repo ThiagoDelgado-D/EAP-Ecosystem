@@ -1,0 +1,111 @@
+import { EventEmitter } from "node:events";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ApiLaunch, ApiMessage, ShellMessage } from "./api-process.js";
+
+class FakeApiProcess extends EventEmitter {
+  readonly received: ShellMessage[] = [];
+
+  postMessage(message: ShellMessage): void {
+    this.received.push(message);
+  }
+}
+
+const electron = vi.hoisted(() => ({ fork: vi.fn() }));
+
+vi.mock("electron", () => ({ utilityProcess: { fork: electron.fork } }));
+
+const { apiEnvironment, ApiExitedError, startApi, stopApi } = await import(
+  "./api-process.js"
+);
+
+const launch: ApiLaunch = {
+  entry: "/cauce/api/main.js",
+  workingDirectory: "/cauce/api",
+  webDist: "/cauce/web",
+  databasePath: "/home/learner/.config/Cauce/cauce.db",
+};
+
+const assignedPort = 49_152 + Math.floor(Math.random() * 16_000);
+
+describe("apiEnvironment", () => {
+  it("should keep the shell's variables, such as the ones Windows needs", () => {
+    const shellEnvironment = { SystemRoot: "C:\\Windows", PATH: "/usr/bin" };
+
+    const environment = apiEnvironment(shellEnvironment, launch);
+
+    expect(environment.SystemRoot).toBe(shellEnvironment.SystemRoot);
+    expect(environment.PATH).toBe(shellEnvironment.PATH);
+  });
+
+  it("should have the API listen on loopback, on a port the system assigns", () => {
+    const environment = apiEnvironment({}, launch);
+
+    expect(environment.HOST).toBe("127.0.0.1");
+    expect(environment.PORT).toBe("0");
+  });
+
+  it("should point the API at the encrypted database and the web client", () => {
+    const environment = apiEnvironment({}, launch);
+
+    expect(environment.DB_TYPE).toBe("sqlite");
+    expect(environment.DB_PATH).toBe(launch.databasePath);
+    expect(environment.WEB_DIST).toBe(launch.webDist);
+  });
+
+  it("should override a variable the shell already had", () => {
+    const environment = apiEnvironment({ HOST: "0.0.0.0", DB_TYPE: "postgres" }, launch);
+
+    expect(environment.HOST).toBe("127.0.0.1");
+    expect(environment.DB_TYPE).toBe("sqlite");
+  });
+});
+
+describe("startApi", () => {
+  let api: FakeApiProcess;
+
+  beforeEach(() => {
+    api = new FakeApiProcess();
+    electron.fork.mockReset().mockReturnValue(api);
+  });
+
+  it("should start the API from its entry in its working directory", () => {
+    void startApi(launch);
+
+    expect(electron.fork).toHaveBeenCalledWith(
+      launch.entry,
+      [],
+      expect.objectContaining({ cwd: launch.workingDirectory }),
+    );
+  });
+
+  it("should resolve with the origin of the port the API reports", async () => {
+    const starting = startApi(launch);
+
+    const listening: ApiMessage = { type: "listening", port: assignedPort };
+    api.emit("message", listening);
+
+    await expect(starting).resolves.toMatchObject({
+      origin: `http://127.0.0.1:${assignedPort}`,
+    });
+  });
+
+  it("should reject when the API exits before it listens", async () => {
+    const starting = startApi(launch);
+
+    api.emit("exit", 1);
+
+    await expect(starting).rejects.toBeInstanceOf(ApiExitedError);
+  });
+});
+
+describe("stopApi", () => {
+  it("should ask the API to shut down and wait until it exits", async () => {
+    const api = new FakeApiProcess();
+
+    const stopping = stopApi(api as never);
+    api.emit("exit", 0);
+    await stopping;
+
+    expect(api.received).toEqual([{ type: "shutdown" }]);
+  });
+});
