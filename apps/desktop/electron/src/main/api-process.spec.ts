@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiLaunch, ApiMessage, ShellMessage } from "./api-process.js";
@@ -24,6 +25,8 @@ const launch: ApiLaunch = {
   webDist: "/cauce/web",
   databasePath: "/home/learner/.config/Cauce/cauce.db",
 };
+
+const databaseKey = randomBytes(32).toString("hex");
 
 const assignedPort = 49_152 + Math.floor(Math.random() * 16_000);
 
@@ -52,6 +55,12 @@ describe("apiEnvironment", () => {
     expect(environment.WEB_DIST).toBe(launch.webDist);
   });
 
+  it("should never pass a database key through the environment", () => {
+    const environment = apiEnvironment({ DB_KEY: databaseKey }, launch);
+
+    expect(environment).not.toHaveProperty("DB_KEY");
+  });
+
   it("should override a variable the shell already had", () => {
     const environment = apiEnvironment({ HOST: "0.0.0.0", DB_TYPE: "postgres" }, launch);
 
@@ -69,7 +78,7 @@ describe("startApi", () => {
   });
 
   it("should start the API from its entry in its working directory", () => {
-    void startApi(launch);
+    void startApi(launch, databaseKey);
 
     expect(electron.fork).toHaveBeenCalledWith(
       launch.entry,
@@ -79,7 +88,7 @@ describe("startApi", () => {
   });
 
   it("should resolve with the origin of the port the API reports", async () => {
-    const starting = startApi(launch);
+    const starting = startApi(launch, databaseKey);
 
     const listening: ApiMessage = { type: "listening", port: assignedPort };
     api.emit("message", listening);
@@ -89,8 +98,17 @@ describe("startApi", () => {
     });
   });
 
+  it("should hand the database key over the channel when the API asks for it", () => {
+    void startApi(launch, databaseKey);
+
+    const request: ApiMessage = { type: "database-key-request" };
+    api.emit("message", request);
+
+    expect(api.received).toEqual([{ type: "database-key", key: databaseKey }]);
+  });
+
   it("should reject when the API exits before it listens", async () => {
-    const starting = startApi(launch);
+    const starting = startApi(launch, databaseKey);
 
     api.emit("exit", 1);
 

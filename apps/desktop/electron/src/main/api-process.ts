@@ -1,8 +1,8 @@
 import { utilityProcess, type UtilityProcess } from "electron";
 
-export type ApiMessage = { type: "listening"; port: number };
+export type ApiMessage = { type: "listening"; port: number } | { type: "database-key-request" };
 
-export type ShellMessage = { type: "shutdown" };
+export type ShellMessage = { type: "shutdown" } | { type: "database-key"; key: string };
 
 export interface ApiLaunch {
   entry: string;
@@ -28,16 +28,20 @@ const LOOPBACK_HOST = "127.0.0.1";
 export const apiEnvironment = (
   shellEnvironment: NodeJS.ProcessEnv,
   launch: ApiLaunch,
-): NodeJS.ProcessEnv => ({
-  ...shellEnvironment,
-  HOST: LOOPBACK_HOST,
-  PORT: "0",
-  DB_TYPE: "sqlite",
-  DB_PATH: launch.databasePath,
-  WEB_DIST: launch.webDist,
-});
+): NodeJS.ProcessEnv => {
+  const environment: NodeJS.ProcessEnv = {
+    ...shellEnvironment,
+    HOST: LOOPBACK_HOST,
+    PORT: "0",
+    DB_TYPE: "sqlite",
+    DB_PATH: launch.databasePath,
+    WEB_DIST: launch.webDist,
+  };
+  delete environment.DB_KEY;
+  return environment;
+};
 
-export const startApi = (launch: ApiLaunch): Promise<RunningApi> =>
+export const startApi = (launch: ApiLaunch, databaseKey: string): Promise<RunningApi> =>
   new Promise((resolve, reject) => {
     const api = utilityProcess.fork(launch.entry, [], {
       serviceName: "Cauce API",
@@ -49,7 +53,11 @@ export const startApi = (launch: ApiLaunch): Promise<RunningApi> =>
     const rejectOnExit = (code: number) => reject(new ApiExitedError(code));
     api.once("exit", rejectOnExit);
     api.on("message", (message: ApiMessage) => {
-      if (message.type !== "listening") return;
+      if (message.type === "database-key-request") {
+        const handover: ShellMessage = { type: "database-key", key: databaseKey };
+        api.postMessage(handover);
+        return;
+      }
       api.off("exit", rejectOnExit);
       resolve({ process: api, origin: `http://${LOOPBACK_HOST}:${message.port}` });
     });
