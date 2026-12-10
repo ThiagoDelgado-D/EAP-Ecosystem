@@ -9,6 +9,10 @@
   protected by the operating system keystore and hands it to the API over the
   channel between the two processes, never the environment. Without a
   keystore it refuses to start instead of storing the key unprotected
+- Starting the desktop app fails closed: the API gives up if its key doesn't
+  arrive, the shell gives up on a keystore or an API that doesn't answer in
+  time, and the reason is shown. Pending migrations run before the window
+  opens
 
 ### Changed
 
