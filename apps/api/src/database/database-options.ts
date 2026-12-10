@@ -43,6 +43,12 @@ export const databaseEntities = [
   RecommendationContextEntity,
 ];
 
+let databaseKeyFromShell: string | undefined;
+
+export const useDatabaseKeyFromShell = (key: string | undefined): void => {
+  databaseKeyFromShell = key;
+};
+
 const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/i;
 
 export class InvalidDatabaseKeyError extends Error {
@@ -67,7 +73,7 @@ const prepareEncryptedDatabase =
   };
 
 const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
-  const key = configService.getOrThrow<string>("DB_KEY");
+  const key = databaseKeyFromShell ?? configService.getOrThrow<string>("DB_KEY");
   if (!DATABASE_KEY_PATTERN.test(key)) {
     throw new InvalidDatabaseKeyError();
   }
