@@ -262,6 +262,30 @@ describe("databaseOptions", () => {
     });
   });
 
+  describe("startup", () => {
+    test("should fail at once instead of retrying a local file that won't open", () => {
+      const options = databaseOptions(sqliteConfig(databaseKey));
+
+      expect(options).toMatchObject({ retryAttempts: 0 });
+    });
+  });
+
+  describe("migrations", () => {
+    test("should run every pending migration when the API opens the database", async () => {
+      const testingModule = await Test.createTestingModule({
+        imports: [TypeOrmModule.forRoot(databaseOptions(sqliteConfig(databaseKey)))],
+      }).compile();
+      const app = testingModule.createNestApplication();
+      await app.init();
+      const dataSource = app.get(DataSource);
+
+      await expect(dataSource.showMigrations()).resolves.toBe(false);
+      expect(dataSource.migrations.length).toBeGreaterThan(0);
+
+      await app.close();
+    });
+  });
+
   describe("shutdown", () => {
     test("should close the database and fold the write-ahead log into the file when the app closes", async () => {
       const storedNote = generateNote();
