@@ -3,12 +3,14 @@ import { AppModule } from "./app.module.js";
 import { configureRequestHandling } from "./app-setup.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { serveWebClient } from "./web-client.js";
-import { connectToShell, requestDatabaseKey } from "./desktop-shell.js";
+import { connectToShell, reportStartupFailure, requestDatabaseKey } from "./desktop-shell.js";
 import { useDatabaseKeyFromShell } from "./database/database-options.js";
 
 async function bootstrap() {
   useDatabaseKeyFromShell(await requestDatabaseKey());
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    abortOnError: false,
+  });
   app.enableShutdownHooks();
   app.set("trust proxy", 1);
   configureRequestHandling(app);
@@ -27,4 +29,7 @@ async function bootstrap() {
   }
   connectToShell(app);
 }
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  console.error(error);
+  reportStartupFailure(error);
+});
