@@ -1,13 +1,20 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiLaunch, ApiMessage, ShellMessage } from "./api-process.js";
 
 class FakeApiProcess extends EventEmitter {
   readonly received: ShellMessage[] = [];
 
+  killed = false;
+
   postMessage(message: ShellMessage): void {
     this.received.push(message);
+  }
+
+  kill(): boolean {
+    this.killed = true;
+    return true;
   }
 }
 
@@ -15,9 +22,15 @@ const electron = vi.hoisted(() => ({ fork: vi.fn() }));
 
 vi.mock("electron", () => ({ utilityProcess: { fork: electron.fork } }));
 
-const { apiEnvironment, ApiExitedError, startApi, stopApi } = await import(
-  "./api-process.js"
-);
+const {
+  API_START_TIMEOUT_MS,
+  apiEnvironment,
+  ApiExitedError,
+  ApiStartTimeoutError,
+  ApiStartupFailedError,
+  startApi,
+  stopApi,
+} = await import("./api-process.js");
 
 const launch: ApiLaunch = {
   entry: "/cauce/api/main.js",
@@ -73,9 +86,19 @@ describe("startApi", () => {
   let api: FakeApiProcess;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     api = new FakeApiProcess();
     electron.fork.mockReset().mockReturnValue(api);
   });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const reportListening = () => {
+    const listening: ApiMessage = { type: "listening", port: assignedPort };
+    api.emit("message", listening);
+  };
 
   it("should start the API from its entry in its working directory", () => {
     void startApi(launch, databaseKey);
@@ -90,8 +113,7 @@ describe("startApi", () => {
   it("should resolve with the origin of the port the API reports", async () => {
     const starting = startApi(launch, databaseKey);
 
-    const listening: ApiMessage = { type: "listening", port: assignedPort };
-    api.emit("message", listening);
+    reportListening();
 
     await expect(starting).resolves.toMatchObject({
       origin: `http://127.0.0.1:${assignedPort}`,
@@ -113,6 +135,36 @@ describe("startApi", () => {
     api.emit("exit", 1);
 
     await expect(starting).rejects.toBeInstanceOf(ApiExitedError);
+  });
+
+  it("should reject with the reason the API gives when it can't start, and stop it", async () => {
+    const starting = startApi(launch, databaseKey);
+
+    const failure: ApiMessage = { type: "startup-failed", reason: "a migration failed" };
+    api.emit("message", failure);
+
+    await expect(starting).rejects.toThrow(new ApiStartupFailedError(failure.reason).message);
+    expect(api.killed).toBe(true);
+  });
+
+  it("should stop waiting for an API that doesn't start in time", async () => {
+    const starting = startApi(launch, databaseKey);
+    const rejection = expect(starting).rejects.toBeInstanceOf(ApiStartTimeoutError);
+
+    vi.advanceTimersByTime(API_START_TIMEOUT_MS);
+
+    await rejection;
+    expect(api.killed).toBe(true);
+  });
+
+  it("should leave a started API running once the wait is over", async () => {
+    const starting = startApi(launch, databaseKey);
+    reportListening();
+    await starting;
+
+    vi.advanceTimersByTime(API_START_TIMEOUT_MS);
+
+    expect(api.killed).toBe(false);
   });
 });
 

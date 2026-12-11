@@ -86,6 +86,8 @@ const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
     enableWAL: true,
     entities: databaseEntities,
     migrations: sqliteMigrations,
+    migrationsRun: true,
+    retryAttempts: 0,
     synchronize: false,
   };
 };

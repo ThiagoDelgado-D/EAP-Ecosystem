@@ -1,11 +1,13 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DatabaseKeyMissingError,
   DatabaseKeyUnreadableError,
+  KEYSTORE_TIMEOUT_MS,
   KeystoreChangedError,
+  KeystoreTimeoutError,
   KeystoreUnavailableError,
   loadDatabaseKey,
   type DatabaseKeyLocation,
@@ -76,6 +78,7 @@ describe("loadDatabaseKey", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     rmSync(dataFolder, { recursive: true, force: true });
   });
 
@@ -188,6 +191,18 @@ describe("loadDatabaseKey", () => {
     await expect(loadDatabaseKey(new FakeKeystore(), location)).rejects.toThrow(
       DatabaseKeyUnreadableError,
     );
+  });
+
+  it("should give up on a keystore that never answers, such as an unanswered unlock prompt", async () => {
+    vi.useFakeTimers();
+    const unansweredKeystore = new FakeKeystore();
+    unansweredKeystore.isAvailable = () => new Promise<boolean>(() => undefined);
+
+    const loading = loadDatabaseKey(unansweredKeystore, location);
+    const rejection = expect(loading).rejects.toBeInstanceOf(KeystoreTimeoutError);
+    vi.advanceTimersByTime(KEYSTORE_TIMEOUT_MS);
+
+    await rejection;
   });
 
   it("should fail when the key file is damaged", async () => {

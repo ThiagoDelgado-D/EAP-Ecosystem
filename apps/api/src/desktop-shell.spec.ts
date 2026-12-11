@@ -5,6 +5,8 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import {
   connectToShell,
+  DatabaseKeyTimeoutError,
+  reportStartupFailure,
   requestDatabaseKey,
   type ApiMessage,
   type ShellMessage,
@@ -88,5 +90,39 @@ describe("requestDatabaseKey", () => {
 
   it("should resolve without a key when the API runs without a shell", async () => {
     await expect(requestDatabaseKey(undefined)).resolves.toBeUndefined();
+  });
+
+  it("should give up when the shell doesn't hand the key over in time", async () => {
+    const silentShell = new FakeShellPort();
+    const shortWaitMs = 5;
+
+    await expect(requestDatabaseKey(silentShell, shortWaitMs)).rejects.toBeInstanceOf(
+      DatabaseKeyTimeoutError,
+    );
+  });
+});
+
+describe("reportStartupFailure", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("should tell the shell why the API couldn't start", () => {
+    const shell = new FakeShellPort();
+    const migrationFailure = new Error(`migration ${randomBytes(4).toString("hex")} failed`);
+
+    reportStartupFailure(migrationFailure, shell);
+
+    expect(shell.received).toEqual([
+      { type: "startup-failed", reason: migrationFailure.message },
+    ]);
+  });
+
+  it("should exit with an error when the API runs without a shell", () => {
+    const exit = jest.spyOn(process, "exit").mockImplementation(() => undefined as never);
+
+    reportStartupFailure(new Error("no database"), undefined);
+
+    expect(exit).toHaveBeenCalledWith(1);
   });
 });

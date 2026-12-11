@@ -57,6 +57,17 @@ export class DatabaseKeyMissingError extends Error {
   }
 }
 
+export class KeystoreTimeoutError extends Error {
+  constructor() {
+    super(
+      "The keystore didn't answer. If your system asked for a keyring password, unlock it and open Cauce again.",
+    );
+    this.name = "KeystoreTimeoutError";
+  }
+}
+
+export const KEYSTORE_TIMEOUT_MS = 120_000;
+
 const DATABASE_KEY_BYTES = 32;
 const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/;
 const UNPROTECTED_BACKENDS = new Set(["basic_text", "unknown"]);
@@ -130,7 +141,7 @@ const createDatabaseKey = async (keystore: Keystore, keyFile: string): Promise<s
   return key;
 };
 
-export const loadDatabaseKey = async (
+const readOrCreateDatabaseKey = async (
   keystore: Keystore,
   { keyFile, databasePath }: DatabaseKeyLocation,
 ): Promise<string> => {
@@ -143,4 +154,19 @@ export const loadDatabaseKey = async (
   }
 
   return createDatabaseKey(keystore, keyFile);
+};
+
+export const loadDatabaseKey = (
+  keystore: Keystore,
+  location: DatabaseKeyLocation,
+  timeoutMs = KEYSTORE_TIMEOUT_MS,
+): Promise<string> => {
+  let timeout: NodeJS.Timeout | undefined;
+  const keystoreSilence = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => reject(new KeystoreTimeoutError()), timeoutMs);
+  });
+
+  return Promise.race([readOrCreateDatabaseKey(keystore, location), keystoreSilence]).finally(
+    () => clearTimeout(timeout),
+  );
 };
