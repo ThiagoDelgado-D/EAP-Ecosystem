@@ -24,6 +24,7 @@ import {
 } from "@pomodoro/infrastructure";
 import { RecommendationContextEntity } from "@recommendation/infrastructure";
 import { sqliteMigrations } from "./migrations/sqlite/index.js";
+import { shellSecrets } from "../shell-secrets.js";
 
 export const databaseEntities = [
   LearningResourceEntity,
@@ -42,12 +43,6 @@ export const databaseEntities = [
   PomodoroBreakEntity,
   RecommendationContextEntity,
 ];
-
-let databaseKeyFromShell: string | undefined;
-
-export const useDatabaseKeyFromShell = (key: string | undefined): void => {
-  databaseKeyFromShell = key;
-};
 
 const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/i;
 
@@ -73,7 +68,7 @@ const prepareEncryptedDatabase =
   };
 
 const sqliteOptions = (configService: ConfigService): TypeOrmModuleOptions => {
-  const key = databaseKeyFromShell ?? configService.getOrThrow<string>("DB_KEY");
+  const key = shellSecrets()?.databaseKey ?? configService.getOrThrow<string>("DB_KEY");
   if (!DATABASE_KEY_PATTERN.test(key)) {
     throw new InvalidDatabaseKeyError();
   }

@@ -5,9 +5,9 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import {
   connectToShell,
-  DatabaseKeyTimeoutError,
   reportStartupFailure,
-  requestDatabaseKey,
+  requestSecrets,
+  SecretsTimeoutError,
   type ApiMessage,
   type ShellMessage,
   type ShellPort,
@@ -76,28 +76,32 @@ describe("connectToShell", () => {
   });
 });
 
-describe("requestDatabaseKey", () => {
-  it("should ask the shell for the key and resolve with the one it hands over", async () => {
+describe("requestSecrets", () => {
+  it("should ask the shell for its secrets and resolve with the ones it hands over", async () => {
     const shell = new FakeShellPort();
-    const handedOverKey = randomBytes(32).toString("hex");
+    const handedOverSecrets = {
+      databaseKey: randomBytes(32).toString("hex"),
+      accessTokenSecret: randomBytes(32).toString("hex"),
+      refreshTokenSecret: randomBytes(32).toString("hex"),
+    };
 
-    const requesting = requestDatabaseKey(shell);
-    shell.send({ type: "database-key", key: handedOverKey });
+    const requesting = requestSecrets(shell);
+    shell.send({ type: "secrets", secrets: handedOverSecrets });
 
-    expect(shell.received).toEqual([{ type: "database-key-request" }]);
-    await expect(requesting).resolves.toBe(handedOverKey);
+    expect(shell.received).toEqual([{ type: "secrets-request" }]);
+    await expect(requesting).resolves.toEqual(handedOverSecrets);
   });
 
-  it("should resolve without a key when the API runs without a shell", async () => {
-    await expect(requestDatabaseKey(undefined)).resolves.toBeUndefined();
+  it("should resolve without secrets when the API runs without a shell", async () => {
+    await expect(requestSecrets(undefined)).resolves.toBeUndefined();
   });
 
-  it("should give up when the shell doesn't hand the key over in time", async () => {
+  it("should give up when the shell doesn't hand its secrets over in time", async () => {
     const silentShell = new FakeShellPort();
     const shortWaitMs = 5;
 
-    await expect(requestDatabaseKey(silentShell, shortWaitMs)).rejects.toBeInstanceOf(
-      DatabaseKeyTimeoutError,
+    await expect(requestSecrets(silentShell, shortWaitMs)).rejects.toBeInstanceOf(
+      SecretsTimeoutError,
     );
   });
 });

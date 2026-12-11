@@ -3,11 +3,11 @@ import { AppModule } from "./app.module.js";
 import { configureRequestHandling } from "./app-setup.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { serveWebClient } from "./web-client.js";
-import { connectToShell, reportStartupFailure, requestDatabaseKey } from "./desktop-shell.js";
-import { useDatabaseKeyFromShell } from "./database/database-options.js";
+import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-shell.js";
+import { useShellSecrets } from "./shell-secrets.js";
 
 async function bootstrap() {
-  useDatabaseKeyFromShell(await requestDatabaseKey());
+  useShellSecrets(await requestSecrets());
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
   });
