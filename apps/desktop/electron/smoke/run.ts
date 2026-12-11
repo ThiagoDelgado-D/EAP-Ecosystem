@@ -1,4 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -42,7 +43,7 @@ const openedLog = join(runRoot, "opened.log");
 
 const writeRandomBytes = (file: string, size: number): void => {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, Buffer.from(Array.from({ length: size }, () => Math.floor(Math.random() * 256))));
+  writeFileSync(file, randomBytes(size));
 };
 
 const scenarios: Scenario[] = [
