@@ -177,15 +177,30 @@ const stop = (child: ChildProcess, sandbox: string): void => {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const waitForOutcome = async (child: ChildProcess, waitSeconds: number): Promise<Outcome> => {
+interface DebuggingTarget {
+  type: string;
+  url: string;
+  webSocketDebuggerUrl: string;
+}
+
+const appPage = async (port: number): Promise<DebuggingTarget | undefined> => {
+  try {
+    const targets = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as DebuggingTarget[];
+    return targets.find((target) => target.type === "page" && target.url.startsWith("http://127.0.0.1"));
+  } catch {
+    return undefined;
+  }
+};
+
+const waitForOutcome = async (child: ChildProcess, port: number, waitSeconds: number): Promise<Outcome> => {
   let log = "";
   child.stdout?.on("data", (chunk) => (log += chunk));
   child.stderr?.on("data", (chunk) => (log += chunk));
   const deadline = Date.now() + waitSeconds * 1000;
   while (Date.now() < deadline) {
-    if (/auth\/refresh/.test(log)) return { started: true, log };
     const error = /^((?:Keystore|DatabaseKey|Api)\w*Error): /m.exec(log);
     if (error) return { started: false, error: error[1], log };
+    if (await appPage(port)) return { started: true, log };
     await sleep(500);
   }
   return { started: false, error: "no outcome before the deadline", log };
@@ -194,8 +209,7 @@ const waitForOutcome = async (child: ChildProcess, waitSeconds: number): Promise
 const evaluateInWindow = async (port: number): Promise<(expression: string) => Promise<unknown>> => {
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
-      const targets = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as { type: string; url: string; webSocketDebuggerUrl: string }[];
-      const page = targets.find((target) => target.type === "page" && target.url.startsWith("http://127.0.0.1"));
+      const page = await appPage(port);
       if (page) {
         const socket = new WebSocket(page.webSocketDebuggerUrl);
         await new Promise((resolve) => socket.addEventListener("open", resolve));
@@ -260,7 +274,7 @@ const run = async (scenario: Scenario): Promise<string[]> => {
   const port = await freePort();
   const child = launch(scenario, sandbox, port);
   try {
-    const outcome = await waitForOutcome(child, scenario.waitSeconds ?? 60);
+    const outcome = await waitForOutcome(child, port, scenario.waitSeconds ?? 60);
     const failures: string[] = [];
     if (outcome.started !== scenario.expect.starts) {
       failures.push(`expected the app ${scenario.expect.starts ? "to start" : "to refuse"}, got ${outcome.error ?? "a start"}`);
