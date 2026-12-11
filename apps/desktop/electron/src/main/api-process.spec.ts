@@ -68,11 +68,18 @@ describe("apiEnvironment", () => {
     expect(environment.WEB_DIST).toBe(launch.webDist);
   });
 
-  it("should never pass a database key through the environment", () => {
-    const environment = apiEnvironment({ DB_KEY: databaseKey }, launch);
-
-    expect(environment).not.toHaveProperty("DB_KEY");
+  it("should run the API in the desktop deployment", () => {
+    expect(apiEnvironment({}, launch).DEPLOYMENT).toBe("desktop");
   });
+
+  it.each(["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET"])(
+    "should never pass %s through the environment",
+    (secretVariable) => {
+      const environment = apiEnvironment({ [secretVariable]: databaseKey }, launch);
+
+      expect(environment).not.toHaveProperty(secretVariable);
+    },
+  );
 
   it("should override a variable the shell already had", () => {
     const environment = apiEnvironment({ HOST: "0.0.0.0", DB_TYPE: "postgres" }, launch);
