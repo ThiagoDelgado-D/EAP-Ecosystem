@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiLaunch, ApiMessage, ShellMessage } from "./api-process.js";
+import type { ApiMessage, ShellMessage } from "desktop-channel";
+import type { ApiLaunch } from "./api-process.js";
 import { deriveShellSecrets } from "./secrets.js";
 
 class FakeApiProcess extends EventEmitter {

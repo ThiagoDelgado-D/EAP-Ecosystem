@@ -1,10 +1,5 @@
 import { hkdfSync } from "node:crypto";
-
-export interface ShellSecrets {
-  databaseKey: string;
-  accessTokenSecret: string;
-  refreshTokenSecret: string;
-}
+import type { ShellSecrets } from "desktop-channel";
 
 const SECRET_BYTES = 32;
 const ACCESS_TOKEN_LABEL = "cauce/desktop/access-token-secret/v1";
