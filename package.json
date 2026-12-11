@@ -10,6 +10,7 @@
     "apps/desktop/electron",
     "shared/domain-lib",
     "shared/infrastructure-lib",
+    "shared/desktop-channel",
     "learning-resource/domain",
     "learning-resource/application",
     "learning-resource/infrastructure",

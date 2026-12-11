@@ -6553,6 +6553,14 @@ __metadata:
   languageName: node
   linkType: hard
 
+"desktop-channel@workspace:shared/desktop-channel":
+  version: 0.0.0-use.local
+  resolution: "desktop-channel@workspace:shared/desktop-channel"
+  dependencies:
+    typescript: "npm:^5.9.3"
+  languageName: unknown
+  linkType: soft
+
 "desktop@workspace:apps/desktop/electron":
   version: 0.0.0-use.local
   resolution: "desktop@workspace:apps/desktop/electron"
