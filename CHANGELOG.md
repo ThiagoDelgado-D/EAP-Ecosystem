@@ -13,6 +13,9 @@
   arrive, the shell gives up on a keystore or an API that doesn't answer in
   time, and the reason is shown. Pending migrations run before the window
   opens
+- The desktop window is locked down: sandboxed, isolated from Node, limited to
+  the app's own origin, with other links opened in the system browser and only
+  the microphone and clipboard writes allowed among the browser's permissions
 
 ### Changed
 
