@@ -1,11 +1,12 @@
 import { utilityProcess, type UtilityProcess } from "electron";
+import type { ShellSecrets } from "./secrets.js";
 
 export type ApiMessage =
   | { type: "listening"; port: number }
-  | { type: "database-key-request" }
+  | { type: "secrets-request" }
   | { type: "startup-failed"; reason: string };
 
-export type ShellMessage = { type: "shutdown" } | { type: "database-key"; key: string };
+export type ShellMessage = { type: "shutdown" } | { type: "secrets"; secrets: ShellSecrets };
 
 export interface ApiLaunch {
   entry: string;
@@ -65,7 +66,7 @@ export const apiEnvironment = (
 
 export const startApi = (
   launch: ApiLaunch,
-  databaseKey: string,
+  secrets: ShellSecrets,
   startTimeoutMs = API_START_TIMEOUT_MS,
 ): Promise<RunningApi> =>
   new Promise((resolve, reject) => {
@@ -93,8 +94,8 @@ export const startApi = (
 
     api.once("exit", rejectOnExit);
     api.on("message", (message: ApiMessage) => {
-      if (message.type === "database-key-request") {
-        const handover: ShellMessage = { type: "database-key", key: databaseKey };
+      if (message.type === "secrets-request") {
+        const handover: ShellMessage = { type: "secrets", secrets };
         api.postMessage(handover);
         return;
       }

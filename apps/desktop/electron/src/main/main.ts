@@ -4,6 +4,7 @@ import { startApi, stopApi, type RunningApi } from "./api-process.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { electronKeystore } from "./keystore.js";
 import { preferredPasswordStore } from "./password-store.js";
+import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
 
 const passwordStore = preferredPasswordStore(
@@ -43,7 +44,7 @@ app
   .whenReady()
   .then(async () => {
     const databaseKey = await loadDatabaseKey(electronKeystore, databaseKeyLocation);
-    api = await startApi(launch, databaseKey);
+    api = await startApi(launch, deriveShellSecrets(databaseKey));
     api.process.once("exit", () => app.quit());
     openLockedDownWindow(api.origin);
   })
