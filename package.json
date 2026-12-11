@@ -10,6 +10,7 @@
     "apps/desktop/electron",
     "shared/domain-lib",
     "shared/infrastructure-lib",
+    "shared/desktop-channel",
     "learning-resource/domain",
     "learning-resource/application",
     "learning-resource/infrastructure",
@@ -45,6 +46,7 @@
   "devDependencies": {
     "@types/node": "^24.9.2",
     "@vitest/coverage-v8": "^4.1.12",
+    "dependency-cruiser": "18.9.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   },
@@ -54,7 +56,8 @@
     "test:all": "yarn test && yarn test:templates",
     "test": "yarn workspaces foreach -A run test ",
     "type-check": "yarn workspaces foreach -A run type-check",
-    "pre-pr": "yarn type-check && yarn test:ci && yarn build"
+    "check:boundaries": "depcruise apps shared learning-resource pomodoro user recommendation --config .dependency-cruiser.cjs",
+    "pre-pr": "yarn type-check && yarn check:boundaries && yarn test:ci && yarn build"
   },
   "engines": {
     "node": ">=24.0.0",

@@ -3,13 +3,12 @@ import { EventEmitter } from "node:events";
 import { jest } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import type { ApiMessage, ShellMessage } from "desktop-channel";
 import {
   connectToShell,
   reportStartupFailure,
   requestSecrets,
   SecretsTimeoutError,
-  type ApiMessage,
-  type ShellMessage,
   type ShellPort,
 } from "./desktop-shell.js";
 

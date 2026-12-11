@@ -61,6 +61,8 @@ A Yarn workspaces monorepo (ADR-0001), ESM throughout (ADR-0006).
 | `<area>/infrastructure`     | Infrastructure            | Its own `domain` and `application`, the shared packages |
 | `apps/api`                  | Composition root and HTTP | Every package                                           |
 | `apps/web`                  | Client                    | Type-only imports of the error types (ADR-0030)         |
+| `apps/desktop/electron`     | Desktop shell             | `desktop-channel` types, Electron                       |
+| `shared/desktop-channel`    | Shell and API contract    | Nothing internal; types only                            |
 
 No area's package depends on another area's package. How areas still read
 each other's data is described in [Across modules](#across-modules).
@@ -140,6 +142,34 @@ error types: it imports the domain's error names and contexts as types
 only, so a renamed error breaks the client's build instead of its runtime
 (ADR-0030). Loading, error and empty states follow one shared shape
 (ADR-0032), and the visual language lives in `src/styles.css`.
+
+## Desktop app
+
+The desktop app runs the same code in three processes, and each one is
+trusted differently (ADR-0018).
+
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {'lineColor': '#8f8f8f'}}}%%
+flowchart LR
+  shell[apps/desktop/electron<br/>main process] -- "process channel<br/>desktop-channel types" --> api[apps/api<br/>utility process]
+  shell -- "opens, sandboxed" --> window[apps/web<br/>window]
+  window -- "HTTP on 127.0.0.1" --> api
+```
+
+- **The main process** (`apps/desktop/electron/src/main`) has Node and
+  Electron. It holds the database key and the secrets derived from it,
+  starts the API, and decides what the window may do.
+- **The window** loads the web client sandboxed, without Node, and kept on
+  the app's own origin, since it shows content imported from other sites.
+- **The API** runs as a utility process in the desktop deployment and gets
+  its secrets over the process channel, never the environment (ADR-0020).
+
+None of the three imports another's source. The window reaches the API over
+HTTP, the shell and the API exchange the messages declared in
+`shared/desktop-channel`, and only the main process imports `electron`.
+`yarn check:boundaries` enforces this with dependency-cruiser
+(`.dependency-cruiser.cjs`), in `yarn pre-pr` and in CI, so the boundary
+holds without depending on review.
 
 ## Mechanisms
 

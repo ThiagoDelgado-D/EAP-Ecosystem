@@ -1,12 +1,5 @@
 import { utilityProcess, type UtilityProcess } from "electron";
-import type { ShellSecrets } from "./secrets.js";
-
-export type ApiMessage =
-  | { type: "listening"; port: number }
-  | { type: "secrets-request" }
-  | { type: "startup-failed"; reason: string };
-
-export type ShellMessage = { type: "shutdown" } | { type: "secrets"; secrets: ShellSecrets };
+import type { ApiMessage, ShellMessage, ShellSecrets } from "desktop-channel";
 
 export interface ApiLaunch {
   entry: string;
