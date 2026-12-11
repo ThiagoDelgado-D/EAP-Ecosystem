@@ -251,19 +251,19 @@ const evaluateInWindow = async (port: number): Promise<(expression: string) => P
   throw new Error("the window never exposed a page to inspect");
 };
 
-const loadedOrigin = async (evaluate: (expression: string) => Promise<unknown>): Promise<unknown> => {
+const pageLoaded = async (evaluate: (expression: string) => Promise<unknown>): Promise<void> => {
   for (let attempt = 0; attempt < 40; attempt++) {
-    const origin = await evaluate("document.readyState === 'complete' ? location.origin : null");
-    if (typeof origin === "string") return origin;
+    if ((await evaluate("document.readyState")) === "complete") return;
     await sleep(250);
   }
-  return undefined;
 };
 
 const probeWindow = async (port: number): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
   const failures: string[] = [];
-  const appOrigin = await loadedOrigin(evaluate);
+  const page = await appPage(port);
+  const appOrigin = page ? new URL(page.url).origin : undefined;
+  await pageLoaded(evaluate);
   const check = (label: string, actual: unknown, expected: unknown) => {
     if (actual !== expected) failures.push(`${label}: expected ${String(expected)}, got ${String(actual)}`);
   };
