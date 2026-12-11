@@ -168,6 +168,13 @@ const exited = (child: ChildProcess): Promise<void> =>
     ? new Promise((resolve) => child.once("exit", () => resolve()))
     : Promise.resolve();
 
+const closeWindow = async (child: ChildProcess, port: number): Promise<void> => {
+  const page = await appPage(port);
+  if (!page) return;
+  await fetch(`http://127.0.0.1:${port}/json/close/${page.id}`).catch(() => undefined);
+  await Promise.race([exited(child), sleep(20_000)]);
+};
+
 const stop = async (child: ChildProcess, sandbox: string): Promise<void> => {
   if (child.pid === undefined) return;
   const exit = exited(child);
@@ -185,6 +192,7 @@ const stop = async (child: ChildProcess, sandbox: string): Promise<void> => {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface DebuggingTarget {
+  id: string;
   type: string;
   url: string;
   webSocketDebuggerUrl: string;
@@ -303,6 +311,7 @@ const run = async (scenario: Scenario): Promise<string[]> => {
       failures.push("a key was written without a keystore to protect it");
     }
     if (outcome.started && scenario.probeWindow) failures.push(...(await probeWindow(port)));
+    if (outcome.started) await closeWindow(child, port);
     if (failures.length > 0) console.error(outcome.log.split("\n").slice(-30).join("\n"));
     return failures;
   } finally {
