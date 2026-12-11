@@ -24,6 +24,9 @@
   the web client imports another's source, or anything outside the shell's
   main process imports Electron; the channel's messages are declared once in
   `shared/desktop-channel`
+- CI starts the desktop app on Linux and Windows in every case it can end in,
+  each in a session of its own, and checks the running window
+  (`yarn workspace desktop smoke`)
 
 ### Changed
 
