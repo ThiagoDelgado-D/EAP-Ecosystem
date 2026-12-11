@@ -1,10 +1,19 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isDesktopDeployment, shellSecrets } from "../shell-secrets.js";
+
+export class MissingShellSecretsError extends Error {
+  constructor() {
+    super("The desktop deployment needs the token secrets from the desktop shell");
+    this.name = "MissingShellSecretsError";
+  }
+}
 
 @Injectable()
 export class EnvironmentService {
   private readonly logger = new Logger(EnvironmentService.name);
 
+  private readonly _isDesktop: boolean;
   private readonly _jwtSecret: string;
   private readonly _jwtExpiresInSeconds: number;
   private readonly _refreshTokenSecret: string;
@@ -24,19 +33,13 @@ export class EnvironmentService {
   private readonly _googleRedirectUrl: string;
 
   constructor(private readonly configService: ConfigService) {
-    this._jwtSecret = this.readVar("JWT_SECRET");
-    if (!this._jwtSecret) {
-      throw new Error("Missing required environment variable: JWT_SECRET");
-    }
+    this._isDesktop = isDesktopDeployment(this.configService.get<string>("DEPLOYMENT"));
+    const tokenSecrets = this.readTokenSecrets();
+    this._jwtSecret = tokenSecrets.access;
     this._jwtExpiresInSeconds = this.parseDuration(
       this.readVar("JWT_EXPIRES_IN", "15m"),
     );
-    this._refreshTokenSecret = this.readVar("REFRESH_TOKEN_SECRET");
-    if (!this._refreshTokenSecret) {
-      throw new Error(
-        "Missing required environment variable: REFRESH_TOKEN_SECRET",
-      );
-    }
+    this._refreshTokenSecret = tokenSecrets.refresh;
     this._refreshTokenGraceSeconds = Number.parseInt(
       this.readVar("REFRESH_TOKEN_GRACE_SECONDS", "30"),
       10,
@@ -60,6 +63,10 @@ export class EnvironmentService {
       "http://localhost:3000/api/v1/auth/google/callback",
     );
     this.validateGoogleOAuthConfig();
+  }
+
+  get isDesktop(): boolean {
+    return this._isDesktop;
   }
 
   get jwtSecret(): string {
@@ -136,6 +143,26 @@ export class EnvironmentService {
 
   get googleRedirectUri(): string {
     return this._googleRedirectUrl;
+  }
+
+  private readTokenSecrets(): { access: string; refresh: string } {
+    if (this._isDesktop) {
+      const secrets = shellSecrets();
+      if (!secrets) throw new MissingShellSecretsError();
+      return { access: secrets.accessTokenSecret, refresh: secrets.refreshTokenSecret };
+    }
+
+    const access = this.readVar("JWT_SECRET");
+    if (!access) {
+      throw new Error("Missing required environment variable: JWT_SECRET");
+    }
+    const refresh = this.readVar("REFRESH_TOKEN_SECRET");
+    if (!refresh) {
+      throw new Error(
+        "Missing required environment variable: REFRESH_TOKEN_SECRET",
+      );
+    }
+    return { access, refresh };
   }
 
   private readVar(key: string, fallback?: string): string {
