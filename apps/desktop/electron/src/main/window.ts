@@ -1,5 +1,9 @@
 import { BrowserWindow, shell, type WebPreferences } from "electron";
-import { isAppUrl, isExternalLink, isPermissionGranted } from "./window-policy.js";
+import {
+  externalLink,
+  isAppUrl,
+  isPermissionGranted,
+} from "./window-policy.js";
 
 export const lockedDownPreferences: WebPreferences = {
   sandbox: true,
@@ -12,7 +16,8 @@ export const lockedDownPreferences: WebPreferences = {
 };
 
 const openInSystem = (url: string, appOrigin: string): void => {
-  if (isExternalLink(url, appOrigin)) void shell.openExternal(url);
+  const link = externalLink(url, appOrigin);
+  if (link) void shell.openExternal(link);
 };
 
 export const openLockedDownWindow = (appOrigin: string): BrowserWindow => {
@@ -36,19 +41,28 @@ export const openLockedDownWindow = (appOrigin: string): BrowserWindow => {
     return { action: "deny" };
   });
 
-  webContents.session.setPermissionRequestHandler((_, permission, grant, details) => {
-    const mediaTypes = "mediaTypes" in details ? details.mediaTypes : undefined;
-    grant(isPermissionGranted({ permission, requestingUrl: details.requestingUrl, mediaTypes }, appOrigin));
-  });
-  webContents.session.setPermissionCheckHandler((_, permission, requestingOrigin, details) =>
-    isPermissionGranted(
-      {
-        permission,
-        requestingUrl: requestingOrigin,
-        mediaTypes: details.mediaType ? [details.mediaType] : undefined,
-      },
-      appOrigin,
-    ),
+  webContents.session.setPermissionRequestHandler(
+    (_, permission, grant, details) => {
+      const mediaTypes =
+        "mediaTypes" in details ? details.mediaTypes : undefined;
+      grant(
+        isPermissionGranted(
+          { permission, requestingUrl: details.requestingUrl, mediaTypes },
+          appOrigin,
+        ),
+      );
+    },
+  );
+  webContents.session.setPermissionCheckHandler(
+    (_, permission, requestingOrigin, details) =>
+      isPermissionGranted(
+        {
+          permission,
+          requestingUrl: requestingOrigin,
+          mediaTypes: details.mediaType ? [details.mediaType] : undefined,
+        },
+        appOrigin,
+      ),
   );
 
   void window.loadURL(appOrigin);

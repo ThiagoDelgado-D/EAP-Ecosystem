@@ -13,10 +13,15 @@ const parse = (url: string): URL | undefined => {
 export const isAppUrl = (url: string, appOrigin: string): boolean =>
   parse(url)?.origin === appOrigin;
 
-export const isExternalLink = (url: string, appOrigin: string): boolean => {
+export const externalLink = (
+  url: string,
+  appOrigin: string,
+): string | undefined => {
   const parsed = parse(url);
-  if (!parsed) return false;
-  return EXTERNAL_LINK_PROTOCOLS.has(parsed.protocol) && parsed.origin !== appOrigin;
+  if (!parsed) return undefined;
+  if (!EXTERNAL_LINK_PROTOCOLS.has(parsed.protocol)) return undefined;
+  if (parsed.origin === appOrigin) return undefined;
+  return parsed.href;
 };
 
 export interface PermissionAsk {
