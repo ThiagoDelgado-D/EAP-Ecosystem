@@ -30,6 +30,7 @@ import {
   EAP_EMAIL_DECLARATIONS,
   EAP_EMAIL_GLOBALS,
 } from "../email-templates.js";
+import { UnavailableEmailService } from "./unavailable-email.service.js";
 import { EnvironmentService } from "../config/environment.service.js";
 import { EntitlementsModule } from "../entitlements/entitlements.module.js";
 
@@ -91,7 +92,11 @@ import { EntitlementsModule } from "../entitlements/entitlements.module.js";
     },
     {
       provide: "IEmailService",
-      useFactory: async (env: EnvironmentService): Promise<EmailServiceImpl> => {
+      useFactory: async (
+        env: EnvironmentService,
+      ): Promise<EmailServiceImpl | UnavailableEmailService> => {
+        if (env.isDesktop) return new UnavailableEmailService();
+
         const templateDir = fileURLToPath(
           new URL("../emails", import.meta.url),
         );
