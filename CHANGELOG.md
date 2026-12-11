@@ -27,6 +27,9 @@
 - CI starts the desktop app on Linux and Windows in every case it can end in,
   each in a session of its own, and checks the running window
   (`yarn workspace desktop smoke`)
+- A security checklist for the desktop app (`docs/security/desktop-checklist.md`)
+  that goes through Electron's recommendations and the OWASP Top 10 and points
+  each item to the code or the issue that covers it
 
 ### Changed
 
