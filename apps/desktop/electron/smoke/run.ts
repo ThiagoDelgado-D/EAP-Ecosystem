@@ -1,4 +1,4 @@
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -166,7 +166,7 @@ const belongsToSandbox = (pid: string, sandbox: string): boolean => {
 const stop = (child: ChildProcess, sandbox: string): void => {
   if (child.pid === undefined) return;
   if (!isLinux) {
-    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
+    child.kill();
     return;
   }
   killIfAlive(-child.pid);
