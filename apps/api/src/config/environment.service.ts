@@ -171,7 +171,7 @@ export class EnvironmentService {
     const value = this.configService.get<string>(key);
     if (!value) {
       if (fallback !== undefined) return fallback;
-      this.logger.warn("Missing environment variable: " + key);
+      if (!this._isDesktop) this.logger.warn("Missing environment variable: " + key);
       return "";
     }
     return value;
