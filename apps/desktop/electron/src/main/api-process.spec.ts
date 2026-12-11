@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiLaunch, ApiMessage, ShellMessage } from "./api-process.js";
+import { deriveShellSecrets } from "./secrets.js";
 
 class FakeApiProcess extends EventEmitter {
   readonly received: ShellMessage[] = [];
@@ -40,6 +41,7 @@ const launch: ApiLaunch = {
 };
 
 const databaseKey = randomBytes(32).toString("hex");
+const secrets = deriveShellSecrets(databaseKey);
 
 const assignedPort = 49_152 + Math.floor(Math.random() * 16_000);
 
@@ -108,7 +110,7 @@ describe("startApi", () => {
   };
 
   it("should start the API from its entry in its working directory", () => {
-    void startApi(launch, databaseKey);
+    void startApi(launch, secrets);
 
     expect(electron.fork).toHaveBeenCalledWith(
       launch.entry,
@@ -118,7 +120,7 @@ describe("startApi", () => {
   });
 
   it("should resolve with the origin of the port the API reports", async () => {
-    const starting = startApi(launch, databaseKey);
+    const starting = startApi(launch, secrets);
 
     reportListening();
 
@@ -127,17 +129,17 @@ describe("startApi", () => {
     });
   });
 
-  it("should hand the database key over the channel when the API asks for it", () => {
-    void startApi(launch, databaseKey);
+  it("should hand its secrets over the channel when the API asks for them", () => {
+    void startApi(launch, secrets);
 
-    const request: ApiMessage = { type: "database-key-request" };
+    const request: ApiMessage = { type: "secrets-request" };
     api.emit("message", request);
 
-    expect(api.received).toEqual([{ type: "database-key", key: databaseKey }]);
+    expect(api.received).toEqual([{ type: "secrets", secrets }]);
   });
 
   it("should reject when the API exits before it listens", async () => {
-    const starting = startApi(launch, databaseKey);
+    const starting = startApi(launch, secrets);
 
     api.emit("exit", 1);
 
@@ -145,7 +147,7 @@ describe("startApi", () => {
   });
 
   it("should reject with the reason the API gives when it can't start, and stop it", async () => {
-    const starting = startApi(launch, databaseKey);
+    const starting = startApi(launch, secrets);
 
     const failure: ApiMessage = { type: "startup-failed", reason: "a migration failed" };
     api.emit("message", failure);
@@ -155,7 +157,7 @@ describe("startApi", () => {
   });
 
   it("should stop waiting for an API that doesn't start in time", async () => {
-    const starting = startApi(launch, databaseKey);
+    const starting = startApi(launch, secrets);
     const rejection = expect(starting).rejects.toBeInstanceOf(ApiStartTimeoutError);
 
     vi.advanceTimersByTime(API_START_TIMEOUT_MS);
@@ -165,7 +167,7 @@ describe("startApi", () => {
   });
 
   it("should leave a started API running once the wait is over", async () => {
-    const starting = startApi(launch, databaseKey);
+    const starting = startApi(launch, secrets);
     reportListening();
     await starting;
 
