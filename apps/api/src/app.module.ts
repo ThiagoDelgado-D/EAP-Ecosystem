@@ -11,12 +11,14 @@ import { APP_INTERCEPTOR } from "@nestjs/core";
 import { UserModule } from "./user/user.module.js";
 import { AppConfigModule } from "./config/app-config.module.js";
 import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
+import { isDesktopDeployment } from "./shell-secrets.js";
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ".env",
+      ignoreEnvFile: isDesktopDeployment(),
     }),
     AppConfigModule,
     RateLimitModule,
