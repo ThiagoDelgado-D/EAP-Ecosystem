@@ -39,6 +39,9 @@ jobs:
       - name: Lint web
         run: yarn workspace web lint
 
+      - name: Check import boundaries
+        run: yarn check:boundaries
+
   test:
     name: Test
     runs-on: ubuntu-latest
