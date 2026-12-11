@@ -1,13 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import type { AddressInfo } from "node:net";
-import type { ShellSecrets } from "./shell-secrets.js";
-
-export type ShellMessage = { type: "shutdown" } | { type: "secrets"; secrets: ShellSecrets };
-
-export type ApiMessage =
-  | { type: "listening"; port: number }
-  | { type: "secrets-request" }
-  | { type: "startup-failed"; reason: string };
+import type { ApiMessage, ShellMessage, ShellSecrets } from "desktop-channel";
 
 export interface ShellPort {
   postMessage(message: ApiMessage): void;

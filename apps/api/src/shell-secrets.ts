@@ -1,10 +1,6 @@
-export const DESKTOP_DEPLOYMENT = "desktop";
+import type { ShellSecrets } from "desktop-channel";
 
-export interface ShellSecrets {
-  databaseKey: string;
-  accessTokenSecret: string;
-  refreshTokenSecret: string;
-}
+export const DESKTOP_DEPLOYMENT = "desktop";
 
 let secretsFromShell: ShellSecrets | undefined;
 

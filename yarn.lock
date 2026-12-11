@@ -5314,6 +5314,7 @@ __metadata:
     better-sqlite3-multiple-ciphers: "patch:better-sqlite3-multiple-ciphers@npm%3A13.0.3#~/.yarn/patches/better-sqlite3-multiple-ciphers-npm-13.0.3-0cc69d2380.patch"
     class-transformer: "npm:^0.5.1"
     class-validator: "npm:^0.15.1"
+    desktop-channel: "workspace:^"
     domain-lib: "workspace:^"
     infrastructure-lib: "workspace:^"
     jest: "npm:^30.2.0"
@@ -6553,7 +6554,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"desktop-channel@workspace:shared/desktop-channel":
+"desktop-channel@workspace:^, desktop-channel@workspace:shared/desktop-channel":
   version: 0.0.0-use.local
   resolution: "desktop-channel@workspace:shared/desktop-channel"
   dependencies:
