@@ -1,0 +1,289 @@
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import electronPath from "electron";
+
+type Keyring = "unlocked" | "locked" | "none";
+
+interface Expectation {
+  starts: boolean;
+  errors?: string[];
+}
+
+interface Scenario {
+  name: string;
+  platforms: NodeJS.Platform[];
+  sandbox: string;
+  keyring?: Keyring;
+  args?: string[];
+  prepare?: (userData: string) => void;
+  expect: Expectation;
+  probeWindow?: boolean;
+  waitSeconds?: number;
+}
+
+interface Outcome {
+  started: boolean;
+  error?: string;
+  log: string;
+}
+
+const shellFolder = join(dirname(fileURLToPath(import.meta.url)), "..");
+const smokeFolder = join(shellFolder, "smoke");
+const electronBinary = electronPath as unknown as string;
+const isLinux = process.platform === "linux";
+const everywhere: NodeJS.Platform[] = ["linux", "win32"];
+const linuxOnly: NodeJS.Platform[] = ["linux"];
+const runRoot = mkdtempSync(join(tmpdir(), "cauce-smoke-"));
+const openedLog = join(runRoot, "opened.log");
+
+const writeRandomBytes = (file: string, size: number): void => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, Buffer.from(Array.from({ length: size }, () => Math.floor(Math.random() * 256))));
+};
+
+const scenarios: Scenario[] = [
+  {
+    name: "a new data folder opens the window",
+    platforms: everywhere,
+    sandbox: "learner",
+    keyring: "unlocked",
+    expect: { starts: true },
+    probeWindow: true,
+  },
+  {
+    name: "the next launch opens the same database",
+    platforms: everywhere,
+    sandbox: "learner",
+    keyring: "unlocked",
+    expect: { starts: true },
+  },
+  {
+    name: "a database without its key is refused",
+    platforms: everywhere,
+    sandbox: "orphan-database",
+    keyring: "unlocked",
+    prepare: (userData) => writeRandomBytes(join(userData, "cauce.db"), 4096),
+    expect: { starts: false, errors: ["DatabaseKeyMissingError"] },
+  },
+  {
+    name: "a damaged database shows the API's reason",
+    platforms: everywhere,
+    sandbox: "learner",
+    keyring: "unlocked",
+    prepare: (userData) => writeRandomBytes(join(userData, "cauce.db"), 65_536),
+    expect: { starts: false, errors: ["ApiStartupFailedError"] },
+  },
+  {
+    name: "no Secret Service means no keystore",
+    platforms: linuxOnly,
+    sandbox: "no-secret-service",
+    keyring: "none",
+    expect: { starts: false, errors: ["KeystoreUnavailableError"] },
+  },
+  {
+    name: "the plain-text store means no keystore",
+    platforms: linuxOnly,
+    sandbox: "plain-text-store",
+    keyring: "unlocked",
+    args: ["--password-store=basic"],
+    expect: { starts: false, errors: ["KeystoreUnavailableError"] },
+  },
+  {
+    name: "a keyring nobody unlocks is given up on",
+    platforms: linuxOnly,
+    sandbox: "locked-keyring",
+    keyring: "locked",
+    expect: { starts: false, errors: ["KeystoreTimeoutError", "KeystoreUnavailableError"] },
+    waitSeconds: 140,
+  },
+];
+
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(() => (typeof address === "object" && address ? resolve(address.port) : reject(new Error("no port"))));
+    });
+  });
+
+const sandboxEnvironment = (sandbox: string): NodeJS.ProcessEnv => {
+  const environment: NodeJS.ProcessEnv = { ...process.env, SMOKE_SANDBOX: sandbox, SMOKE_OPENED_LOG: openedLog };
+  for (const secret of ["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET", "DISPLAY", "WAYLAND_DISPLAY"]) {
+    delete environment[secret];
+  }
+  if (!isLinux) return environment;
+  return {
+    ...environment,
+    XDG_CONFIG_HOME: join(sandbox, "config"),
+    XDG_DATA_HOME: join(sandbox, "data"),
+    XDG_CACHE_HOME: join(sandbox, "cache"),
+    XDG_CURRENT_DESKTOP: "none",
+    PATH: `${join(smokeFolder, "bin")}:${process.env.PATH ?? ""}`,
+  };
+};
+
+const launch = (scenario: Scenario, sandbox: string, debuggingPort: number): ChildProcess => {
+  const electronArgs = [
+    ".",
+    `--user-data-dir=${join(sandbox, "user-data")}`,
+    `--remote-debugging-port=${debuggingPort}`,
+    ...(isLinux ? ["--ozone-platform=headless"] : []),
+    ...(scenario.args ?? []),
+  ];
+  const [command, args] = isLinux
+    ? ["bash", [join(smokeFolder, "linux-session.sh"), scenario.keyring ?? "unlocked", electronBinary, ...electronArgs]]
+    : [electronBinary, electronArgs];
+  return spawn(command, args, {
+    cwd: shellFolder,
+    env: sandboxEnvironment(sandbox),
+    detached: isLinux,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+};
+
+const killIfAlive = (pid: number): void => {
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch {
+    return;
+  }
+};
+
+const belongsToSandbox = (pid: string, sandbox: string): boolean => {
+  try {
+    return readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").includes(`SMOKE_SANDBOX=${sandbox}`);
+  } catch {
+    return false;
+  }
+};
+
+const stop = (child: ChildProcess, sandbox: string): void => {
+  if (child.pid === undefined) return;
+  if (!isLinux) {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
+    return;
+  }
+  killIfAlive(-child.pid);
+  for (const pid of readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
+    if (belongsToSandbox(pid, sandbox)) killIfAlive(Number(pid));
+  }
+};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const waitForOutcome = async (child: ChildProcess, waitSeconds: number): Promise<Outcome> => {
+  let log = "";
+  child.stdout?.on("data", (chunk) => (log += chunk));
+  child.stderr?.on("data", (chunk) => (log += chunk));
+  const deadline = Date.now() + waitSeconds * 1000;
+  while (Date.now() < deadline) {
+    if (/auth\/refresh/.test(log)) return { started: true, log };
+    const error = /^((?:Keystore|DatabaseKey|Api)\w*Error): /m.exec(log);
+    if (error) return { started: false, error: error[1], log };
+    await sleep(500);
+  }
+  return { started: false, error: "no outcome before the deadline", log };
+};
+
+const evaluateInWindow = async (port: number): Promise<(expression: string) => Promise<unknown>> => {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const targets = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as { type: string; url: string; webSocketDebuggerUrl: string }[];
+      const page = targets.find((target) => target.type === "page" && target.url.startsWith("http://127.0.0.1"));
+      if (page) {
+        const socket = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((resolve) => socket.addEventListener("open", resolve));
+        let nextId = 0;
+        const pending = new Map<number, (value: unknown) => void>();
+        socket.addEventListener("message", (event) => {
+          const message = JSON.parse(String(event.data)) as { id: number; result?: { result?: { value?: unknown } } };
+          pending.get(message.id)?.(message.result?.result?.value);
+          pending.delete(message.id);
+        });
+        return (expression) =>
+          new Promise((resolve) => {
+            const id = ++nextId;
+            pending.set(id, resolve);
+            socket.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
+          });
+      }
+    } catch {
+      await sleep(500);
+      continue;
+    }
+    await sleep(500);
+  }
+  throw new Error("the window never exposed a page to inspect");
+};
+
+const probeWindow = async (port: number): Promise<string[]> => {
+  const evaluate = await evaluateInWindow(port);
+  const failures: string[] = [];
+  const appOrigin = await evaluate("location.origin");
+  const check = (label: string, actual: unknown, expected: unknown) => {
+    if (actual !== expected) failures.push(`${label}: expected ${String(expected)}, got ${String(actual)}`);
+  };
+
+  check("Node in the page", await evaluate("typeof require + typeof process + typeof module"), "undefinedundefinedundefined");
+  check("window.open", await evaluate("String(window.open('https://example.org/smoke-window-open'))"), "null");
+  await evaluate("location.href = 'file:///etc/hosts'; 1");
+  await sleep(1500);
+  check("origin after a local file", await evaluate("location.origin"), appOrigin);
+  check("geolocation", await evaluate("navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state)"), "denied");
+  check("camera", await evaluate("navigator.permissions.query({ name: 'camera' }).then((p) => p.state)"), "denied");
+
+  if (isLinux) {
+    await evaluate("location.href = 'https://example.org/smoke-navigation'; 1");
+    await sleep(1500);
+    check("origin after a website", await evaluate("location.origin"), appOrigin);
+    const opened = existsSync(openedLog) ? readFileSync(openedLog, "utf8") : "";
+    check("links handed to the system", opened.includes("example.org/smoke-window-open") && opened.includes("example.org/smoke-navigation"), true);
+    check("local file handed to the system", opened.includes("file:"), false);
+  }
+  return failures;
+};
+
+const run = async (scenario: Scenario): Promise<string[]> => {
+  const sandbox = join(runRoot, scenario.sandbox);
+  const userData = join(sandbox, "user-data");
+  mkdirSync(userData, { recursive: true });
+  scenario.prepare?.(userData);
+  rmSync(join(userData, "cauce.db-wal"), { force: true });
+  rmSync(join(userData, "cauce.db-shm"), { force: true });
+
+  const port = await freePort();
+  const child = launch(scenario, sandbox, port);
+  try {
+    const outcome = await waitForOutcome(child, scenario.waitSeconds ?? 60);
+    const failures: string[] = [];
+    if (outcome.started !== scenario.expect.starts) {
+      failures.push(`expected the app ${scenario.expect.starts ? "to start" : "to refuse"}, got ${outcome.error ?? "a start"}`);
+    }
+    if (!scenario.expect.starts && outcome.error && !scenario.expect.errors?.includes(outcome.error)) {
+      failures.push(`expected ${scenario.expect.errors?.join(" or ")}, got ${outcome.error}`);
+    }
+    if (!scenario.expect.starts && scenario.keyring !== "unlocked" && existsSync(join(userData, "database-key.json"))) {
+      failures.push("a key was written without a keystore to protect it");
+    }
+    if (outcome.started && scenario.probeWindow) failures.push(...(await probeWindow(port)));
+    if (failures.length > 0) console.error(outcome.log.split("\n").slice(-30).join("\n"));
+    return failures;
+  } finally {
+    stop(child, sandbox);
+  }
+};
+
+let failed = false;
+for (const scenario of scenarios.filter((candidate) => candidate.platforms.includes(process.platform))) {
+  const failures = await run(scenario);
+  failed ||= failures.length > 0;
+  console.log(`${failures.length === 0 ? "ok  " : "FAIL"} ${scenario.name}`);
+  for (const failure of failures) console.log(`     ${failure}`);
+}
+rmSync(runRoot, { recursive: true, force: true });
+process.exit(failed ? 1 : 0);
