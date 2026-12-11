@@ -1,11 +1,12 @@
 import { utilityProcess, type UtilityProcess } from "electron";
+import type { ShellSecrets } from "./secrets.js";
 
 export type ApiMessage =
   | { type: "listening"; port: number }
-  | { type: "database-key-request" }
+  | { type: "secrets-request" }
   | { type: "startup-failed"; reason: string };
 
-export type ShellMessage = { type: "shutdown" } | { type: "database-key"; key: string };
+export type ShellMessage = { type: "shutdown" } | { type: "secrets"; secrets: ShellSecrets };
 
 export interface ApiLaunch {
   entry: string;
@@ -43,6 +44,8 @@ export class ApiStartTimeoutError extends Error {
 export const API_START_TIMEOUT_MS = 30_000;
 
 const LOOPBACK_HOST = "127.0.0.1";
+const DESKTOP_DEPLOYMENT = "desktop";
+const SECRET_VARIABLES = ["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET"];
 
 export const apiEnvironment = (
   shellEnvironment: NodeJS.ProcessEnv,
@@ -50,19 +53,20 @@ export const apiEnvironment = (
 ): NodeJS.ProcessEnv => {
   const environment: NodeJS.ProcessEnv = {
     ...shellEnvironment,
+    DEPLOYMENT: DESKTOP_DEPLOYMENT,
     HOST: LOOPBACK_HOST,
     PORT: "0",
     DB_TYPE: "sqlite",
     DB_PATH: launch.databasePath,
     WEB_DIST: launch.webDist,
   };
-  delete environment.DB_KEY;
+  SECRET_VARIABLES.forEach((secretVariable) => delete environment[secretVariable]);
   return environment;
 };
 
 export const startApi = (
   launch: ApiLaunch,
-  databaseKey: string,
+  secrets: ShellSecrets,
   startTimeoutMs = API_START_TIMEOUT_MS,
 ): Promise<RunningApi> =>
   new Promise((resolve, reject) => {
@@ -90,8 +94,8 @@ export const startApi = (
 
     api.once("exit", rejectOnExit);
     api.on("message", (message: ApiMessage) => {
-      if (message.type === "database-key-request") {
-        const handover: ShellMessage = { type: "database-key", key: databaseKey };
+      if (message.type === "secrets-request") {
+        const handover: ShellMessage = { type: "secrets", secrets };
         api.postMessage(handover);
         return;
       }

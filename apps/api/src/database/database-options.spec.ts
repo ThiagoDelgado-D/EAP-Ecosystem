@@ -7,11 +7,8 @@ import { Test } from "@nestjs/testing";
 import { TypeOrmModule, type TypeOrmModuleOptions } from "@nestjs/typeorm";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { DataSource } from "typeorm";
-import {
-  databaseOptions,
-  InvalidDatabaseKeyError,
-  useDatabaseKeyFromShell,
-} from "./database-options.js";
+import { databaseOptions, InvalidDatabaseKeyError } from "./database-options.js";
+import { useShellSecrets } from "../shell-secrets.js";
 
 type PrepareDatabase = (database: EncryptedSqlite.Database) => void;
 
@@ -19,6 +16,11 @@ const PLAIN_SQLITE_HEADER = Buffer.from("SQLite format 3\0");
 const MEMORY_TEMP_STORE = 2;
 
 const generateDatabaseKey = () => randomBytes(32).toString("hex");
+const secretsFromShell = (databaseKey: string) => ({
+  databaseKey,
+  accessTokenSecret: generateDatabaseKey(),
+  refreshTokenSecret: generateDatabaseKey(),
+});
 const generateNote = () => randomBytes(16).toString("hex");
 const fingerprint = (path: string) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -35,7 +37,7 @@ describe("databaseOptions", () => {
   });
 
   afterEach(() => {
-    useDatabaseKeyFromShell(undefined);
+    useShellSecrets(undefined);
     rmSync(databaseFolder, { recursive: true, force: true });
   });
 
@@ -111,7 +113,7 @@ describe("databaseOptions", () => {
     test("should open the database with the key the desktop shell handed over", () => {
       const storedNote = generateNote();
       createDatabaseWith([storedNote]);
-      useDatabaseKeyFromShell(databaseKey);
+      useShellSecrets(secretsFromShell(databaseKey));
 
       const options = databaseOptions(sqliteConfig());
       const reader = new EncryptedSqlite(databasePath);
@@ -124,7 +126,7 @@ describe("databaseOptions", () => {
     test("should prefer the shell's key over DB_KEY", () => {
       const storedNote = generateNote();
       createDatabaseWith([storedNote]);
-      useDatabaseKeyFromShell(databaseKey);
+      useShellSecrets(secretsFromShell(databaseKey));
 
       const reader = openWithOptions(generateDatabaseKey());
 

@@ -16,6 +16,10 @@
 - The desktop window is locked down: sandboxed, isolated from Node, limited to
   the app's own origin, with other links opened in the system browser and only
   the microphone and clipboard writes allowed among the browser's permissions
+- The desktop app runs the API in a desktop deployment: the shell derives the
+  token secrets from the database key and hands them over with it, no `.env`
+  file or development mode is involved, and email is turned off instead of
+  reaching a test mail server
 
 ### Changed
 
