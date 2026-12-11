@@ -29,7 +29,9 @@ async function bootstrap() {
   }
   connectToShell(app);
 }
-bootstrap().catch((error: unknown) => {
+try {
+  await bootstrap();
+} catch (error: unknown) {
   console.error(error);
   reportStartupFailure(error);
-});
+}
