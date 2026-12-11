@@ -1,0 +1,87 @@
+# Desktop app security checklist
+
+The desktop app carries its own security model: a database key kept in the
+operating system's keystore, a sandboxed window, an API that listens only on
+the computer itself and, later, installers and updates. Each piece lives in
+its own issue and pull request. This document walks through two known
+references, Electron's security recommendations and the OWASP Top 10, and
+says for each item whether the app covers it, where, and which issue covers
+it when it doesn't yet.
+
+It describes the desktop app only. The hosted web deployment has its own
+fixes in the security epic, [#412].
+
+Status is one of **Covered** (the code does it today), **Open** (an issue
+will do it) or **Not applicable** (the app doesn't use the feature the item
+is about).
+
+## Electron's recommendations
+
+| #   | Recommendation                                  | Status         | Where                                                                                                                                                        |
+| --- | ----------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Only load secure content                        | Covered        | The window loads only the app's own API on `127.0.0.1`, which never leaves the computer; other sites open in the system browser (`window.ts`, [#466])        |
+| 2   | No Node.js integration for remote content       | Covered        | `nodeIntegration`, `nodeIntegrationInSubFrames` and `nodeIntegrationInWorker` are off (`window.ts`, [#466]); the smoke test checks the running page ([#470]) |
+| 3   | Context isolation                               | Covered        | `contextIsolation: true` (`window.ts`, [#466])                                                                                                               |
+| 4   | Process sandboxing                              | Covered        | `sandbox: true` (`window.ts`, [#466])                                                                                                                        |
+| 5   | Handle permission requests                      | Covered        | Only the microphone and clipboard writes, only for the app's own pages (`window-policy.ts`, [#466])                                                          |
+| 6   | Don't disable `webSecurity`                     | Covered        | Set explicitly to `true` (`window.ts`, [#466])                                                                                                               |
+| 7   | Define a Content Security Policy                | Open           | With the local session, which also keeps images and other resources off loopback addresses ([#396])                                                          |
+| 8   | Don't enable `allowRunningInsecureContent`      | Covered        | Never set, so it stays off                                                                                                                                   |
+| 9   | Don't enable experimental features              | Covered        | Never set                                                                                                                                                    |
+| 10  | Don't use `enableBlinkFeatures`                 | Covered        | Never set                                                                                                                                                    |
+| 11  | `<webview>`: don't use `allowpopups`            | Not applicable | `<webview>` is turned off and attaching one is refused (`window.ts`, [#466])                                                                                 |
+| 12  | `<webview>`: verify options and parameters      | Not applicable | Same as above                                                                                                                                                |
+| 13  | Disable or limit navigation                     | Covered        | Navigations and redirects stay on the app's exact origin (`window.ts`, `window-policy.ts`, [#466])                                                           |
+| 14  | Disable or limit new windows                    | Covered        | Every new window is refused; allowed links go to the system browser (`window.ts`, [#466])                                                                    |
+| 15  | Don't use `openExternal` with untrusted content | Covered        | Only `https`, `http` and `mailto` links from another origin, handed over as the parsed link (`window-policy.ts`, [#466])                                     |
+| 16  | Use a current version of Electron               | Open           | Electron 45 today; security alerts cover known vulnerabilities, and routine upgrades are proposed in [#472]                                                  |
+| 17  | Validate the sender of IPC messages             | Not applicable | The window has no preload and no IPC; the only channel is between the shell and the API process it started ([#461], `desktop-channel`, [#469])               |
+| 18  | Avoid `file://`, prefer a custom protocol       | Covered        | The client is served over HTTP from the API, and `file:` navigations are blocked without reaching the system ([#461], [#466])                                |
+| 19  | Check which fuses to change                     | Open           | With packaging: turn off running as Node, `NODE_OPTIONS` and the inspector flags, and turn on archive integrity and loading the app only from it ([#409])    |
+| 20  | Don't expose Electron APIs to untrusted content | Covered        | No preload script exposes anything, and only the main process may import Electron, which `yarn check:boundaries` enforces ([#469])                           |
+
+## OWASP Top 10
+
+| Category                                       | Status  | Where                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01 Broken Access Control                      | Open    | The API listens only on `127.0.0.1`, on a port the system assigns ([#461]). The local session, the `Host` check, blocking other loopback ports and leaving out sign-in routes are [#396] and [#397]. Ownership checks on linked resources are [#417]                               |
+| A02 Cryptographic Failures                     | Covered | The database is encrypted with SQLCipher (ADR-0034). Its key is created on first launch, protected by the keystore, and accepted on Linux only when the keyring really encrypted it ([#462]). The token secrets are derived from it with HKDF ([#467]). The recovery key is [#399] |
+| A03 Injection                                  | Covered | The database key is checked as 64 hexadecimal characters before it reaches SQL, on both sides ([#462]). Links handed to the system are parsed and limited to three schemes ([#466]). Queries go through TypeORM's parameters                                                       |
+| A04 Insecure Design                            | Covered | The model is written down in ADR-0018 and ADR-0020, and the app fails closed: no keystore, an unanswered keystore, a missing key, a database that won't open and an API that doesn't start all stop the app with a reason ([#463])                                                 |
+| A05 Security Misconfiguration                  | Open    | The desktop deployment reads no `.env`, runs no development mode and contacts no mail server ([#467]). The database file is created readable only by its owner in [#471], and the fuses are [#409]                                                                                 |
+| A06 Vulnerable and Outdated Components         | Open    | Vulnerable dependencies were updated in [#459]; routine Electron upgrades are proposed in [#472]                                                                                                                                                                                   |
+| A07 Identification and Authentication Failures | Open    | The desktop app has one local profile and no sign-in routes ([#397]); the shell opens its session ([#396]). Token secrets are unique to each database ([#467]). Sign-in attempts on the server are counted atomically in [#413]                                                    |
+| A08 Software and Data Integrity Failures       | Open    | Updates come only from this repository's releases and are checked before installing ([#411]); Windows signing is [#434]; an update and a rollback are rehearsed in [#438]; migrations run after a backup in [#400]                                                                 |
+| A09 Security Logging and Monitoring Failures   | Open    | Request bodies and sign-in codes leave the logs in [#419]                                                                                                                                                                                                                          |
+| A10 Server-Side Request Forgery                | Open    | URL previews are fetched by the API and hardened in [#416]                                                                                                                                                                                                                         |
+
+## Keeping it current
+
+A pull request that changes one of these items updates its row in the same
+change. The smoke test ([#470]) starts the app in every case it can end in
+on Linux and Windows and checks the running window, so the covered window
+items fail CI if they regress.
+
+[#396]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/396
+[#397]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/397
+[#399]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/399
+[#400]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/400
+[#409]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/409
+[#411]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/411
+[#412]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/412
+[#413]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/413
+[#416]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/416
+[#417]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/417
+[#419]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/419
+[#434]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/434
+[#438]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/438
+[#459]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/459
+[#461]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/461
+[#462]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/462
+[#463]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/463
+[#466]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/466
+[#467]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/467
+[#469]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/469
+[#470]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/470
+[#471]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/471
+[#472]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/472

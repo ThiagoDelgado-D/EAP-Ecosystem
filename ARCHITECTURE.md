@@ -171,6 +171,10 @@ HTTP, the shell and the API exchange the messages declared in
 (`.dependency-cruiser.cjs`), in `yarn pre-pr` and in CI, so the boundary
 holds without depending on review.
 
+How the desktop app measures up against Electron's security recommendations
+and the OWASP Top 10, item by item, is in the
+[security checklist](docs/security/desktop-checklist.md).
+
 ## Mechanisms
 
 A mechanism is a flow that crosses several of the parts above. Each one
