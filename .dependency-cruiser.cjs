@@ -29,8 +29,8 @@ module.exports = {
       name: "only-the-main-process-imports-electron",
       severity: "error",
       comment:
-        "Electron's APIs belong to the shell's main process; the window, the API and the packages run without them (ADR-0018).",
-      from: { pathNot: "^apps/desktop/electron/src/main/" },
+        "Electron's APIs belong to the shell's main process; the window, the API and the packages run without them (ADR-0018). The smoke test only takes the path to Electron's binary to launch the app.",
+      from: { pathNot: "^apps/desktop/electron/(src/main|smoke)/" },
       to: { path: "(^|/)node_modules/electron/" },
     },
   ],
