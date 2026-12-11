@@ -20,6 +20,10 @@
   token secrets from the database key and hands them over with it, no `.env`
   file or development mode is involved, and email is turned off instead of
   reaching a test mail server
+- `yarn check:boundaries` fails the build when the desktop shell, the API or
+  the web client imports another's source, or anything outside the shell's
+  main process imports Electron; the channel's messages are declared once in
+  `shared/desktop-channel`
 
 ### Changed
 
