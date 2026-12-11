@@ -1,0 +1,63 @@
+name: Desktop smoke test
+
+on:
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/src/**"
+      - "shared/desktop-channel/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".github/workflows/desktop-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/src/**"
+      - "shared/desktop-channel/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".github/workflows/desktop-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Desktop start (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "yarn"
+
+      - name: Install the session bus and keyring
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dbus dbus-daemon gnome-keyring
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Build
+        run: yarn build
+
+      - name: Download Electron
+        run: yarn workspace desktop exec install-electron
+
+      - name: Start the app in each case
+        run: yarn workspace desktop smoke
