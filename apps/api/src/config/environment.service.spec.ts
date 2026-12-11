@@ -49,6 +49,22 @@ describe("EnvironmentService", () => {
     it("should refuse to start without the shell's secrets", () => {
       expect(() => environmentWith(desktop)).toThrow(MissingShellSecretsError);
     });
+
+    it("should start without Google sign-in configured", () => {
+      useShellSecrets(shellSecretsHandedOver());
+
+      expect(() => environmentWith(desktop)).not.toThrow();
+    });
+
+    it("should run in neither development nor server production mode", () => {
+      useShellSecrets(shellSecretsHandedOver());
+
+      const environment = environmentWith({ ...desktop, NODE_ENV: "development" });
+
+      expect(environment.isDesktop).toBe(true);
+      expect(environment.isDevelopment).toBe(false);
+      expect(environment.isProduction).toBe(false);
+    });
   });
 
   describe("on a server", () => {

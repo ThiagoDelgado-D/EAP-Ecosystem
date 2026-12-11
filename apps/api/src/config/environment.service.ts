@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { isDesktopDeployment, shellSecrets } from "../shell-secrets.js";
+import { DESKTOP_DEPLOYMENT, isDesktopDeployment, shellSecrets } from "../shell-secrets.js";
 
 export class MissingShellSecretsError extends Error {
   constructor() {
@@ -46,7 +46,9 @@ export class EnvironmentService {
     );
     this._corsOrigin = this.readVar("CORS_ORIGIN", "http://localhost:4200");
     this._webHost = this.readVar("WEB_HOST", "http://localhost:4200");
-    this._nodeEnv = this.readVar("NODE_ENV", "development");
+    this._nodeEnv = this._isDesktop
+      ? DESKTOP_DEPLOYMENT
+      : this.readVar("NODE_ENV", "development");
     this._smtpHost = this.readVar("SMTP_HOST");
     this._smtpPort = parseInt(this.readVar("SMTP_PORT", "587"), 10);
     this._smtpSecure = this.parseBoolean(this.readVar("SMTP_SECURE", "false"));
@@ -197,7 +199,7 @@ export class EnvironmentService {
   }
 
   private validateGoogleOAuthConfig(): void {
-    if (this.isDevelopment) return;
+    if (this.isDevelopment || this._isDesktop) return;
 
     const missing = [
       !this._googleClientId && "GOOGLE_CLIENT_ID",
