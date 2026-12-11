@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.build.json",
     "type-check": "tsc --noEmit",
     "test": "vitest --run",
-    "start": "install-electron && yarn build && electron ."
+    "start": "install-electron && yarn build && electron .",
+    "smoke": "node smoke/run.ts"
   },
   "devDependencies": {
     "desktop-channel": "workspace:^",

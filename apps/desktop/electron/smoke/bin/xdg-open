@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$SMOKE_OPENED_LOG"
