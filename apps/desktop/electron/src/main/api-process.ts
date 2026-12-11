@@ -43,6 +43,8 @@ export class ApiStartTimeoutError extends Error {
 export const API_START_TIMEOUT_MS = 30_000;
 
 const LOOPBACK_HOST = "127.0.0.1";
+const DESKTOP_DEPLOYMENT = "desktop";
+const SECRET_VARIABLES = ["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET"];
 
 export const apiEnvironment = (
   shellEnvironment: NodeJS.ProcessEnv,
@@ -50,13 +52,14 @@ export const apiEnvironment = (
 ): NodeJS.ProcessEnv => {
   const environment: NodeJS.ProcessEnv = {
     ...shellEnvironment,
+    DEPLOYMENT: DESKTOP_DEPLOYMENT,
     HOST: LOOPBACK_HOST,
     PORT: "0",
     DB_TYPE: "sqlite",
     DB_PATH: launch.databasePath,
     WEB_DIST: launch.webDist,
   };
-  delete environment.DB_KEY;
+  SECRET_VARIABLES.forEach((secretVariable) => delete environment[secretVariable]);
   return environment;
 };
 
