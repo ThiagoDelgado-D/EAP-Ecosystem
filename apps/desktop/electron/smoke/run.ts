@@ -163,16 +163,23 @@ const belongsToSandbox = (pid: string, sandbox: string): boolean => {
   }
 };
 
-const stop = (child: ChildProcess, sandbox: string): void => {
+const exited = (child: ChildProcess): Promise<void> =>
+  child.exitCode === null && child.signalCode === null
+    ? new Promise((resolve) => child.once("exit", () => resolve()))
+    : Promise.resolve();
+
+const stop = async (child: ChildProcess, sandbox: string): Promise<void> => {
   if (child.pid === undefined) return;
-  if (!isLinux) {
+  const exit = exited(child);
+  if (isLinux) {
+    killIfAlive(-child.pid);
+    for (const pid of readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
+      if (belongsToSandbox(pid, sandbox)) killIfAlive(Number(pid));
+    }
+  } else {
     child.kill();
-    return;
   }
-  killIfAlive(-child.pid);
-  for (const pid of readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
-    if (belongsToSandbox(pid, sandbox)) killIfAlive(Number(pid));
-  }
+  await exit;
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -268,8 +275,9 @@ const run = async (scenario: Scenario): Promise<string[]> => {
   const userData = join(sandbox, "user-data");
   mkdirSync(userData, { recursive: true });
   scenario.prepare?.(userData);
-  rmSync(join(userData, "cauce.db-wal"), { force: true });
-  rmSync(join(userData, "cauce.db-shm"), { force: true });
+  const removeEvenIfStillClosing = { force: true, maxRetries: 20, retryDelay: 250 };
+  rmSync(join(userData, "cauce.db-wal"), removeEvenIfStillClosing);
+  rmSync(join(userData, "cauce.db-shm"), removeEvenIfStillClosing);
 
   const port = await freePort();
   const child = launch(scenario, sandbox, port);
@@ -289,7 +297,7 @@ const run = async (scenario: Scenario): Promise<string[]> => {
     if (failures.length > 0) console.error(outcome.log.split("\n").slice(-30).join("\n"));
     return failures;
   } finally {
-    stop(child, sandbox);
+    await stop(child, sandbox);
   }
 };
 
@@ -300,5 +308,5 @@ for (const scenario of scenarios.filter((candidate) => candidate.platforms.inclu
   console.log(`${failures.length === 0 ? "ok  " : "FAIL"} ${scenario.name}`);
   for (const failure of failures) console.log(`     ${failure}`);
 }
-rmSync(runRoot, { recursive: true, force: true });
+rmSync(runRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 process.exit(failed ? 1 : 0);
