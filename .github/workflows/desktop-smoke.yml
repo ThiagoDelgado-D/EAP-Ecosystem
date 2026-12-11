@@ -51,6 +51,8 @@ jobs:
 
       - name: Install dependencies
         run: corepack yarn install --immutable
+        env:
+          YARN_ENABLE_SCRIPTS: "false"
 
       - name: Build
         run: corepack yarn build
