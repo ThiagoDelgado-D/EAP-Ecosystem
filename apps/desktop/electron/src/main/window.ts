@@ -1,0 +1,56 @@
+import { BrowserWindow, shell, type WebPreferences } from "electron";
+import { isAppUrl, isExternalLink, isPermissionGranted } from "./window-policy.js";
+
+export const lockedDownPreferences: WebPreferences = {
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegration: false,
+  nodeIntegrationInSubFrames: false,
+  nodeIntegrationInWorker: false,
+  webviewTag: false,
+  webSecurity: true,
+};
+
+const openInSystem = (url: string, appOrigin: string): void => {
+  if (isExternalLink(url, appOrigin)) void shell.openExternal(url);
+};
+
+export const openLockedDownWindow = (appOrigin: string): BrowserWindow => {
+  const window = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    webPreferences: lockedDownPreferences,
+  });
+  const { webContents } = window;
+
+  const keepInsideApp = (event: Electron.Event<{ url: string }>): void => {
+    if (isAppUrl(event.url, appOrigin)) return;
+    event.preventDefault();
+    openInSystem(event.url, appOrigin);
+  };
+  webContents.on("will-navigate", keepInsideApp);
+  webContents.on("will-redirect", keepInsideApp);
+  webContents.on("will-attach-webview", (event) => event.preventDefault());
+  webContents.setWindowOpenHandler(({ url }) => {
+    openInSystem(url, appOrigin);
+    return { action: "deny" };
+  });
+
+  webContents.session.setPermissionRequestHandler((_, permission, grant, details) => {
+    const mediaTypes = "mediaTypes" in details ? details.mediaTypes : undefined;
+    grant(isPermissionGranted({ permission, requestingUrl: details.requestingUrl, mediaTypes }, appOrigin));
+  });
+  webContents.session.setPermissionCheckHandler((_, permission, requestingOrigin, details) =>
+    isPermissionGranted(
+      {
+        permission,
+        requestingUrl: requestingOrigin,
+        mediaTypes: details.mediaType ? [details.mediaType] : undefined,
+      },
+      appOrigin,
+    ),
+  );
+
+  void window.loadURL(appOrigin);
+  return window;
+};

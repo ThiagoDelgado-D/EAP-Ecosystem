@@ -1,9 +1,10 @@
 import { join } from "node:path";
-import { app, BrowserWindow, dialog } from "electron";
+import { app, dialog } from "electron";
 import { startApi, stopApi, type RunningApi } from "./api-process.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { electronKeystore } from "./keystore.js";
 import { preferredPasswordStore } from "./password-store.js";
+import { openLockedDownWindow } from "./window.js";
 
 const passwordStore = preferredPasswordStore(
   process.platform,
@@ -32,11 +33,6 @@ const launch = {
 
 let api: RunningApi | undefined;
 
-const openWindow = (origin: string): void => {
-  const window = new BrowserWindow({ width: 1280, height: 800 });
-  void window.loadURL(origin);
-};
-
 const showStartupError = (error: unknown): void => {
   console.error(error);
   const message = error instanceof Error ? error.message : String(error);
@@ -49,7 +45,7 @@ app
     const databaseKey = await loadDatabaseKey(electronKeystore, databaseKeyLocation);
     api = await startApi(launch, databaseKey);
     api.process.once("exit", () => app.quit());
-    openWindow(api.origin);
+    openLockedDownWindow(api.origin);
   })
   .catch((error: unknown) => {
     showStartupError(error);
