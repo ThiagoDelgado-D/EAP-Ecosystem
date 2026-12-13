@@ -1,4 +1,5 @@
 const WORD = /[\p{L}\p{N}]+/gu;
+const COMBINING_MARK = /\p{M}/gu;
 
 /**
  * Lowercases a value the way PostgreSQL's `lower()` does on a UTF-8 database,
@@ -9,6 +10,18 @@ const WORD = /[\p{L}\p{N}]+/gu;
  */
 export const unicodeLower = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value).toLowerCase();
+
+/**
+ * Removes the accents from a value the way PostgreSQL's `unaccent()` does for
+ * letters that decompose into a base letter and combining marks.
+ *
+ * @param value - The SQL value to strip accents from.
+ * @returns The text without accents, or `null` for a SQL `NULL`.
+ */
+export const stripAccents = (value: unknown): string | null =>
+  value === null || value === undefined
+    ? null
+    : String(value).normalize("NFD").replace(COMBINING_MARK, "").normalize("NFC");
 
 const trigramsOf = (text: string): Set<string> => {
   const trigrams = new Set<string>();

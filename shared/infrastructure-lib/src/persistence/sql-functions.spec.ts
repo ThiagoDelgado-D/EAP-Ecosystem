@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { trigramSimilarity, unicodeLower } from "./sql-functions.js";
+import { stripAccents, trigramSimilarity, unicodeLower } from "./sql-functions.js";
 
 describe("SQL functions", () => {
   describe("unicodeLower", () => {
@@ -14,6 +14,22 @@ describe("SQL functions", () => {
 
     test("should keep a SQL NULL as null", () => {
       expect(unicodeLower(null)).toBeNull();
+    });
+  });
+
+  describe("stripAccents", () => {
+    test.each([
+      ["Álgebra Lineal", "Algebra Lineal"],
+      ["Diseño de APIs", "Diseno de APIs"],
+      ["Ça va", "Ca va"],
+      ["Über", "Uber"],
+      ["Compilers", "Compilers"],
+    ])("should strip the accents from %j like PostgreSQL", (value, unaccented) => {
+      expect(stripAccents(value)).toBe(unaccented);
+    });
+
+    test("should keep a SQL NULL as null", () => {
+      expect(stripAccents(null)).toBeNull();
     });
   });
 
