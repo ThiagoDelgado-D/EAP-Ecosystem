@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
 import type { UUID } from "domain-lib";
+import { ResourceSortField, SortDirection } from "@learning-resource/domain";
 import {
   LearningResourceEntity,
   TopicEntity,
@@ -88,6 +89,23 @@ describe("portable queries on SQLite", () => {
       ]);
     });
 
+    test("should place names starting with an accented letter among their unaccented neighbours", async () => {
+      const learnerId = await createLearner();
+      await createTopic(learnerId, "Compilers");
+      await createTopic(learnerId, "Álgebra");
+      await createTopic(learnerId, "Ética");
+      await createTopic(learnerId, "Zoology");
+
+      const learnerTopics = await topics.findAllByUserId(learnerId);
+
+      expect(learnerTopics.map(({ name }) => name)).toEqual([
+        "Álgebra",
+        "Compilers",
+        "Ética",
+        "Zoology",
+      ]);
+    });
+
     test("should return dates as dates", async () => {
       const learnerId = await createLearner();
       await createTopic(learnerId, "Databases");
@@ -122,6 +140,28 @@ describe("portable queries on SQLite", () => {
       await createTopic(learnerId, "Álgebra");
 
       await expect(createTopic(learnerId, "ÁLGEBRA")).rejects.toThrow("UNIQUE constraint failed");
+    });
+  });
+
+  describe("resources sorted by title", () => {
+    test("should place titles starting with an accented letter among their unaccented neighbours", async () => {
+      const learnerId = await createLearner();
+      await createResource(learnerId, "Compilers");
+      await createResource(learnerId, "Álgebra lineal");
+      await createResource(learnerId, "Zoology");
+
+      const { resources: sortedResources } = await resources.findWithFiltersAndCount(
+        learnerId,
+        {},
+        { page: 1, pageSize: 10 },
+        { field: ResourceSortField.TITLE, direction: SortDirection.ASC },
+      );
+
+      expect(sortedResources.map(({ title }) => title)).toEqual([
+        "Álgebra lineal",
+        "Compilers",
+        "Zoology",
+      ]);
     });
   });
 

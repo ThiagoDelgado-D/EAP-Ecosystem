@@ -31,7 +31,7 @@ const SORT_STRATEGIES: Record<ResourceSortField, SortStrategy> = {
   [ResourceSortField.CREATED_AT]: { orderBy: "lr.createdAt" },
   [ResourceSortField.TITLE]: {
     orderBy: SORT_VALUE_ALIAS,
-    computedExpression: "LOWER(lr.title)",
+    computedExpression: "LOWER(unaccent(lr.title))",
   },
   [ResourceSortField.DIFFICULTY]: {
     orderBy: SORT_VALUE_ALIAS,
