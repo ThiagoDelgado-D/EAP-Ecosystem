@@ -30,6 +30,9 @@
 - A security checklist for the desktop app (`docs/security/desktop-checklist.md`)
   that goes through Electron's recommendations and the OWASP Top 10 and points
   each item to the code or the issue that covers it
+- The desktop deployment serves no sign-in routes and refuses requests for
+  any host but the app's own address. It also sends API responses uncached,
+  trusts no proxy, allows no cross-origin requests and parses only JSON bodies
 
 ### Changed
 
