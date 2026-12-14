@@ -1,11 +1,9 @@
 /** @type {import('jest').Config} */
-const config = {
+const sharedProjectConfig = {
   preset: "ts-jest/presets/default-esm",
   testEnvironment: "node",
   moduleFileExtensions: ["js", "json", "ts"],
   rootDir: ".",
-  testRegex: ".*\\.spec\\.ts$",
-  setupFiles: ["<rootDir>/jest.sqlite-env.cjs"],
   transform: {
     "^.+\\.(t|j)s$": [
       "ts-jest",
@@ -42,6 +40,27 @@ const config = {
   transformIgnorePatterns: [
     "node_modules/(?!(module-that-needs-transforming)/)",
   ],
+};
+
+const sqliteProject = {
+  ...sharedProjectConfig,
+  displayName: "sqlite",
+  testRegex: String.raw`.*\.spec\.ts$`,
+  setupFiles: ["<rootDir>/jest.sqlite-env.cjs"],
+};
+
+const postgresProject = {
+  ...sharedProjectConfig,
+  displayName: "postgres",
+  testRegex: String.raw`/src/database/repositories/.*\.spec\.ts$`,
+  setupFiles: ["<rootDir>/jest.postgres-env.cjs"],
+};
+
+/** @type {import('jest').Config} */
+const config = {
+  projects: process.env.TEST_DATABASE_URL
+    ? [sqliteProject, postgresProject]
+    : [sqliteProject],
 
   collectCoverageFrom: [
     "src/**/*.ts",

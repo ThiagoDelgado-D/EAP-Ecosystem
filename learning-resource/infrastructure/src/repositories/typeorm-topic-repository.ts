@@ -43,7 +43,7 @@ export class TypeOrmTopicRepository implements ITopicRepository {
       .addSelect('COUNT(lrt."learningResourceId")', "resourceCount")
       .where("t.userId = :userId", { userId })
       .groupBy("t.id")
-      .orderBy("LOWER(t.name)")
+      .orderBy("LOWER(unaccent(t.name))")
       .getRawAndEntities<ResourceCountRow>();
 
     const resourceCountByTopic = new Map(
