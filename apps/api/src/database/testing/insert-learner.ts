@@ -1,11 +1,19 @@
 import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
+import type { UUID } from "domain-lib";
 
-export const insertLearner = async (db: DataSource): Promise<string> => {
-  const learnerId = randomUUID();
-  await db.query(
-    `INSERT INTO users (id, email, "firstName", "lastName") VALUES (?, ?, 'Learner', 'Local')`,
-    [learnerId, `${learnerId}@example.test`],
-  );
+export const insertLearner = async (db: DataSource): Promise<UUID> => {
+  const learnerId = randomUUID() as UUID;
+  await db
+    .createQueryBuilder()
+    .insert()
+    .into("users")
+    .values({
+      id: learnerId,
+      email: `${learnerId}@example.test`,
+      firstName: "Learner",
+      lastName: "Local",
+    })
+    .execute();
   return learnerId;
 };
