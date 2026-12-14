@@ -19,7 +19,9 @@ async function bootstrap() {
     app.use(rejectForeignHost);
     app.use(sendApiResponsesUncached);
   }
-  app.set("trust proxy", 1);
+  if (!isDesktop) {
+    app.set("trust proxy", 1);
+  }
   configureRequestHandling(app);
   if (process.env.WEB_DIST) {
     serveWebClient(app, process.env.WEB_DIST);
