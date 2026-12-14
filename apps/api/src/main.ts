@@ -4,7 +4,8 @@ import { configureRequestHandling } from "./app-setup.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { serveWebClient } from "./web-client.js";
 import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-shell.js";
-import { useShellSecrets } from "./shell-secrets.js";
+import { isDesktopDeployment, useShellSecrets } from "./shell-secrets.js";
+import { rejectForeignHost } from "./desktop-host.js";
 
 async function bootstrap() {
   useShellSecrets(await requestSecrets());
@@ -12,6 +13,9 @@ async function bootstrap() {
     abortOnError: false,
   });
   app.enableShutdownHooks();
+  if (isDesktopDeployment()) {
+    app.use(rejectForeignHost);
+  }
   app.set("trust proxy", 1);
   configureRequestHandling(app);
   if (process.env.WEB_DIST) {
