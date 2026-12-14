@@ -3,11 +3,11 @@ import { DataSource } from "typeorm";
 import { databaseEntities, registerSqlFunctions } from "../database-options.js";
 import { sqliteMigrations } from "../migrations/sqlite/index.js";
 
-export const createDbMock = async (): Promise<DataSource> => {
+export const createDbMock = async (database = ":memory:"): Promise<DataSource> => {
   const dataSource = new DataSource({
     type: "better-sqlite3",
     driver: EncryptedSqlite,
-    database: ":memory:",
+    database,
     prepareDatabase: registerSqlFunctions,
     entities: databaseEntities,
     migrations: sqliteMigrations,

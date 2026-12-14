@@ -8,18 +8,27 @@ import {
   TypeOrmLearningResourceRepository,
   TypeOrmTopicRepository,
 } from "@learning-resource/infrastructure";
-import { createDbMock } from "./testing/create-db-mock.js";
+import {
+  createTestDatabase,
+  testDatabaseEngine,
+  uniqueViolationCode,
+  type TestDatabase,
+} from "../testing/create-test-database.js";
+import { insertLearner } from "../testing/insert-learner.js";
+import { insertResource } from "../testing/insert-resource.js";
 
 type TopicEntities = ConstructorParameters<typeof TypeOrmTopicRepository>[0];
 type LearningResourceEntities = ConstructorParameters<typeof TypeOrmLearningResourceRepository>[0];
 
-describe("portable queries on SQLite", () => {
+describe(`portable queries on ${testDatabaseEngine}`, () => {
+  let testDatabase: TestDatabase;
   let db: DataSource;
   let topics: TypeOrmTopicRepository;
   let resources: TypeOrmLearningResourceRepository;
 
   beforeAll(async () => {
-    db = await createDbMock();
+    testDatabase = await createTestDatabase();
+    db = testDatabase.dataSource;
     const topicEntities = db.getRepository(TopicEntity) as unknown as TopicEntities;
     const resourceEntities = db.getRepository(
       LearningResourceEntity,
@@ -29,47 +38,24 @@ describe("portable queries on SQLite", () => {
   });
 
   afterAll(async () => {
-    await db.destroy();
+    await testDatabase.destroy();
   });
 
-  const createLearner = async (): Promise<UUID> => {
-    const learnerId = randomUUID() as UUID;
-    await db.query(
-      `INSERT INTO users (id, email, "firstName", "lastName") VALUES (?, ?, 'Learner', 'Local')`,
-      [learnerId, `${learnerId}@example.test`],
-    );
-    return learnerId;
-  };
+  const createLearner = (): Promise<UUID> => insertLearner(db);
 
-  const createTopic = async (learnerId: UUID, name: string): Promise<string> => {
-    const topicId = randomUUID();
-    await db.query(`INSERT INTO topics (id, "userId", name, color) VALUES (?, ?, ?, 'pine')`, [
-      topicId,
-      learnerId,
-      name,
-    ]);
+  const createTopic = async (learnerId: UUID, name: string): Promise<UUID> => {
+    const topicId = randomUUID() as UUID;
+    await db
+      .createQueryBuilder()
+      .insert()
+      .into("topics")
+      .values({ id: topicId, userId: learnerId, name, color: "pine" })
+      .execute();
     return topicId;
   };
 
-  const createResource = async (learnerId: UUID, title: string, topicIds: string[] = []) => {
-    const resourceTypeId = randomUUID();
-    await db.query(
-      `INSERT INTO resource_types (id, code, "displayName") VALUES (?, ?, 'Article')`,
-      [resourceTypeId, `article-${resourceTypeId}`],
-    );
-    const resourceId = randomUUID();
-    await db.query(
-      `INSERT INTO learning_resources (id, "userId", title, difficulty, "energyLevel", status, "resourceTypeId")
-       VALUES (?, ?, ?, 'easy', 'low', 'pending', ?)`,
-      [resourceId, learnerId, title, resourceTypeId],
-    );
-    for (const topicId of topicIds) {
-      await db.query(
-        `INSERT INTO learning_resource_topics ("learningResourceId", "topicId") VALUES (?, ?)`,
-        [resourceId, topicId],
-      );
-    }
-  };
+  const createResource = (learnerId: UUID, title: string, topicIds: UUID[] = []) =>
+    insertResource(db, learnerId, title, topicIds);
 
   describe("topics with their resource count", () => {
     test("should count each topic's resources, including topics with none", async () => {
@@ -128,27 +114,29 @@ describe("portable queries on SQLite", () => {
   describe("finding a topic by name", () => {
     test("should match a name in another case, accented letters included", async () => {
       const learnerId = await createLearner();
-      await createTopic(learnerId, "Álgebra");
+      await createTopic(learnerId, "Química orgánica");
 
-      const topic = await topics.findByName(learnerId, "ÁLGEBRA");
+      const topic = await topics.findByName(learnerId, "QUÍMICA ORGÁNICA");
 
-      expect(topic?.name).toBe("Álgebra");
+      expect(topic?.name).toBe("Química orgánica");
     });
 
     test("should refuse a topic name the learner has in another case, accented letters included", async () => {
       const learnerId = await createLearner();
-      await createTopic(learnerId, "Álgebra");
+      await createTopic(learnerId, "Señales");
 
-      await expect(createTopic(learnerId, "ÁLGEBRA")).rejects.toThrow("UNIQUE constraint failed");
+      await expect(createTopic(learnerId, "SEÑALES")).rejects.toMatchObject({
+        driverError: { code: uniqueViolationCode },
+      });
     });
   });
 
   describe("resources sorted by title", () => {
     test("should place titles starting with an accented letter among their unaccented neighbours", async () => {
       const learnerId = await createLearner();
-      await createResource(learnerId, "Compilers");
-      await createResource(learnerId, "Álgebra lineal");
-      await createResource(learnerId, "Zoology");
+      await createResource(learnerId, "Programación funcional");
+      await createResource(learnerId, "Óptica");
+      await createResource(learnerId, "Neurociencia");
 
       const { resources: sortedResources } = await resources.findWithFiltersAndCount(
         learnerId,
@@ -158,10 +146,69 @@ describe("portable queries on SQLite", () => {
       );
 
       expect(sortedResources.map(({ title }) => title)).toEqual([
-        "Álgebra lineal",
-        "Compilers",
-        "Zoology",
+        "Neurociencia",
+        "Óptica",
+        "Programación funcional",
       ]);
+    });
+  });
+
+  describe("searching the library", () => {
+    const firstPage = { page: 1, pageSize: 10 };
+    const byTitle = { field: ResourceSortField.TITLE, direction: SortDirection.ASC };
+
+    test("should match part of a title in another case, accented letters included", async () => {
+      const learnerId = await createLearner();
+      await createResource(learnerId, "Introducción a la programación");
+      await createResource(learnerId, "Compilers");
+
+      const { resources: matches } = await resources.findWithFiltersAndCount(
+        learnerId,
+        { q: "PROGRAMACIÓN" },
+        firstPage,
+        byTitle,
+      );
+
+      expect(matches.map(({ title }) => title)).toEqual(["Introducción a la programación"]);
+    });
+
+    test("should keep to the learner's own resources", async () => {
+      const learnerId = await createLearner();
+      const otherLearnerId = await createLearner();
+      await createResource(otherLearnerId, "Intro to SQL");
+
+      const { resources: matches, total } = await resources.findWithFiltersAndCount(
+        learnerId,
+        { q: "sql" },
+        firstPage,
+        byTitle,
+      );
+
+      expect(matches).toEqual([]);
+      expect(total).toBe(0);
+    });
+
+    test("should count every match of the search and the topic across pages, each resource once", async () => {
+      const learnerId = await createLearner();
+      const databases = await createTopic(learnerId, "Databases");
+      const networking = await createTopic(learnerId, "Networking");
+      await createResource(learnerId, "SQL basics", [databases, networking]);
+      await createResource(learnerId, "SQL indexes", [databases]);
+      await createResource(learnerId, "SQL joins", [databases]);
+      await createResource(learnerId, "SQL on the wire", [networking]);
+      await createResource(learnerId, "Normal forms", [databases]);
+
+      const search = { q: "sql", topicIds: [databases, networking] };
+      const secondPage = await resources.findWithFiltersAndCount(
+        learnerId,
+        search,
+        { page: 2, pageSize: 2 },
+        byTitle,
+      );
+
+      expect(secondPage.total).toBe(4);
+      expect(secondPage.totalPages).toBe(2);
+      expect(secondPage.resources.map(({ title }) => title)).toEqual(["SQL joins", "SQL on the wire"]);
     });
   });
 
@@ -191,10 +238,10 @@ describe("portable queries on SQLite", () => {
 
     test("should match accented titles regardless of case", async () => {
       const learnerId = await createLearner();
-      await createResource(learnerId, "Álgebra lineal");
+      await createResource(learnerId, "Pingüinos y señales");
 
-      expect(await resources.findSimilarTitles(learnerId, "ÁLGEBRA LINEAL")).toEqual([
-        "Álgebra lineal",
+      expect(await resources.findSimilarTitles(learnerId, "PINGÜINOS Y SEÑALES")).toEqual([
+        "Pingüinos y señales",
       ]);
     });
   });

@@ -30,6 +30,10 @@
 - A security checklist for the desktop app (`docs/security/desktop-checklist.md`)
   that goes through Electron's recommendations and the OWASP Top 10 and points
   each item to the code or the issue that covers it
+- Repository specs on both engines: the queries that depend on the engine
+  (dates, accents and case, aggregates, structured columns, paging) run on
+  SQLite and, in CI, on PostgreSQL, each spec file in its own throwaway
+  database
 
 ### Changed
 

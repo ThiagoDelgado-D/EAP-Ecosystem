@@ -362,6 +362,9 @@ yarn test:coverage
 # Run in watch mode
 yarn test:watch
 
+# Also run the repository specs on PostgreSQL (each spec file migrates its own throwaway schema)
+TEST_DATABASE_URL=postgres://user:password@localhost:5432/database yarn workspace api test
+
 # Pre-PR check (runs all tests)
 yarn pre-pr
 ```
