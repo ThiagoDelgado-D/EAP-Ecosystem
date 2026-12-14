@@ -24,7 +24,7 @@ import { PomodoroSessionEntity } from "@pomodoro/infrastructure";
 import { mockJwtService, type MockedJwtService } from "domain-lib";
 import { CryptoServiceImpl } from "infrastructure-lib";
 import { UserModule } from "./user.module.js";
-import { SignInModule } from "./sign-in.module.js";
+import { signInModules } from "./sign-in.module.js";
 import { configureRequestHandling } from "../app-setup.js";
 import { EnvironmentService } from "../config/environment.service.js";
 
@@ -52,8 +52,13 @@ export interface UserTestApp {
   jwtService: MockedJwtService;
 }
 
+export interface UserTestAppOptions {
+  isDesktop?: boolean;
+}
+
 export async function createUserTestApp(
   extraImports: ModuleMetadata["imports"] = [],
+  { isDesktop = false }: UserTestAppOptions = {},
 ): Promise<UserTestApp> {
   const cryptoService = new CryptoServiceImpl();
   const challengeRepo = mockSignInChallengeRepository();
@@ -64,7 +69,7 @@ export async function createUserTestApp(
   const jwtService = mockJwtService();
 
   const module = await Test.createTestingModule({
-    imports: [UserModule, SignInModule, ...extraImports],
+    imports: [UserModule, ...signInModules(isDesktop), ...extraImports],
   })
     .overrideProvider(getRepositoryToken(UserEntity))
     .useValue({})
