@@ -9,12 +9,13 @@ import { rejectForeignHost } from "./desktop-host.js";
 import { sendApiResponsesUncached } from "./no-store.js";
 
 async function bootstrap() {
+  const isDesktop = isDesktopDeployment();
   useShellSecrets(await requestSecrets());
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
   });
   app.enableShutdownHooks();
-  if (isDesktopDeployment()) {
+  if (isDesktop) {
     app.use(rejectForeignHost);
     app.use(sendApiResponsesUncached);
   }
