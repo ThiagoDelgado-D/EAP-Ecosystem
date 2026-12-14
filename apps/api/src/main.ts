@@ -4,23 +4,36 @@ import { configureRequestHandling } from "./app-setup.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { serveWebClient } from "./web-client.js";
 import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-shell.js";
-import { useShellSecrets } from "./shell-secrets.js";
+import { isDesktopDeployment, useShellSecrets } from "./shell-secrets.js";
+import { rejectForeignHost } from "./desktop-host.js";
+import { sendApiResponsesUncached } from "./no-store.js";
 
 async function bootstrap() {
+  const isDesktop = isDesktopDeployment();
   useShellSecrets(await requestSecrets());
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
+    bodyParser: !isDesktop,
   });
   app.enableShutdownHooks();
-  app.set("trust proxy", 1);
+  if (isDesktop) {
+    app.use(rejectForeignHost);
+    app.use(sendApiResponsesUncached);
+    app.useBodyParser("json");
+  }
+  if (!isDesktop) {
+    app.set("trust proxy", 1);
+  }
   configureRequestHandling(app);
   if (process.env.WEB_DIST) {
     serveWebClient(app, process.env.WEB_DIST);
   }
-  app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? "http://localhost:4200",
-    credentials: true,
-  });
+  if (!isDesktop) {
+    app.enableCors({
+      origin: process.env.CORS_ORIGIN ?? "http://localhost:4200",
+      credentials: true,
+    });
+  }
   const port = process.env.PORT ?? 3000;
   if (process.env.HOST) {
     await app.listen(port, process.env.HOST);

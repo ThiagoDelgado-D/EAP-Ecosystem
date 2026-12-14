@@ -151,5 +151,16 @@ import { EntitlementsModule } from "../entitlements/entitlements.module.js";
       inject: [EnvironmentService],
     },
   ],
+  exports: [
+    EntitlementsModule,
+    EnvironmentService,
+    "IUserRepository",
+    "IIdentityRepository",
+    "ISignInChallengeRepository",
+    "ISessionRepository",
+    "ICryptoService",
+    "IJwtService",
+    "IEmailService",
+  ],
 })
 export class UserModule {}

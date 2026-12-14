@@ -34,6 +34,9 @@
   (dates, accents and case, aggregates, structured columns, paging) run on
   SQLite and, in CI, on PostgreSQL, each spec file in its own throwaway
   database
+- The desktop deployment serves no sign-in routes and refuses requests for
+  any host but the app's own address. It also sends API responses uncached,
+  trusts no proxy, allows no cross-origin requests and parses only JSON bodies
 
 ### Changed
 
