@@ -32,12 +32,12 @@ export const insertResource = async (
     })
     .execute();
 
-  for (const topicId of topicIds) {
+  if (topicIds.length > 0) {
     await db
       .createQueryBuilder()
       .insert()
       .into("learning_resource_topics")
-      .values({ learningResourceId: resourceId, topicId })
+      .values(topicIds.map((topicId) => ({ learningResourceId: resourceId, topicId })))
       .execute();
   }
 
