@@ -6,6 +6,7 @@ import { serveWebClient } from "./web-client.js";
 import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-shell.js";
 import { isDesktopDeployment, useShellSecrets } from "./shell-secrets.js";
 import { rejectForeignHost } from "./desktop-host.js";
+import { sendApiResponsesUncached } from "./no-store.js";
 
 async function bootstrap() {
   useShellSecrets(await requestSecrets());
@@ -15,6 +16,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   if (isDesktopDeployment()) {
     app.use(rejectForeignHost);
+    app.use(sendApiResponsesUncached);
   }
   app.set("trust proxy", 1);
   configureRequestHandling(app);
