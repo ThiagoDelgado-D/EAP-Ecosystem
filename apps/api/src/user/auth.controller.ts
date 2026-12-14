@@ -53,6 +53,7 @@ import { toHttpException } from "../errors/domain-error-mapper.js";
 import { EnvironmentService } from "../config/environment.service.js";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
 import { CurrentUserId } from "../auth/current-user-id.decorator.js";
+import { clientIp, readCookie } from "./request-details.js";
 import type { Response, Request } from "express";
 
 const GOOGLE_OAUTH_STATE_COOKIE = "google_oauth_state";
@@ -119,7 +120,7 @@ export class AuthController {
       {
         email: dto.email,
         code: dto.code,
-        ipAddress: this.extractIp(req),
+        ipAddress: clientIp(req),
         userAgent: req.headers["user-agent"] ?? null,
       },
     );
@@ -196,7 +197,7 @@ export class AuthController {
     @Query("state") state: string,
     @Res() res: Response,
   ): Promise<void> {
-    const expectedState = this.readCookie(req, GOOGLE_OAUTH_STATE_COOKIE);
+    const expectedState = readCookie(req, GOOGLE_OAUTH_STATE_COOKIE);
     res.clearCookie(GOOGLE_OAUTH_STATE_COOKIE, {
       httpOnly: true,
       secure: this.env.isProduction,
@@ -232,7 +233,7 @@ export class AuthController {
       },
       {
         code,
-        ipAddress: this.extractIp(req),
+        ipAddress: clientIp(req),
         userAgent: req.headers["user-agent"] ?? null,
       },
     );
@@ -270,7 +271,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const rawRefreshToken = this.readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, "refreshToken");
     if (!rawRefreshToken) throw new UnauthorizedException();
 
     const result = await refreshSession(
@@ -287,7 +288,7 @@ export class AuthController {
       },
       {
         rawRefreshToken,
-        ipAddress: this.extractIp(req),
+        ipAddress: clientIp(req),
         userAgent: req.headers["user-agent"] ?? null,
       },
     );
@@ -311,7 +312,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const rawRefreshToken = this.readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, "refreshToken");
 
     try {
       if (rawRefreshToken) {
@@ -336,7 +337,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get("sessions")
   async getSessions(@Req() req: Request, @CurrentUserId() userId: UUID) {
-    const rawRefreshToken = this.readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, "refreshToken");
     const currentHash = rawRefreshToken
       ? await this.cryptoService.hashToken(rawRefreshToken)
       : null;
@@ -377,7 +378,7 @@ export class AuthController {
     @Req() req: Request,
     @CurrentUserId() userId: UUID,
   ): Promise<void> {
-    const rawRefreshToken = this.readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, "refreshToken");
     if (!rawRefreshToken) throw new UnauthorizedException();
 
     const currentHash = await this.cryptoService.hashToken(rawRefreshToken);
@@ -389,25 +390,5 @@ export class AuthController {
       { sessionRepository: this.sessionRepository },
       { userId, currentSessionId: currentSession.id },
     );
-  }
-
-  // Requires app.set('trust proxy', 1) in main.ts so Express only honours
-  // X-Forwarded-For from the configured proxy chain.
-  private extractIp(req: Request): string | null {
-    return req.ip ?? null;
-  }
-
-  private readCookie(req: Request, name: string): string | null {
-    const cookieHeader = req.headers.cookie;
-    if (!cookieHeader) return null;
-
-    for (const part of cookieHeader.split(";")) {
-      const [rawName, ...rest] = part.trim().split("=");
-      if (rawName === name) {
-        return decodeURIComponent(rest.join("="));
-      }
-    }
-
-    return null;
   }
 }
