@@ -45,14 +45,14 @@ const sharedProjectConfig = {
 const sqliteProject = {
   ...sharedProjectConfig,
   displayName: "sqlite",
-  testRegex: ".*\\.spec\\.ts$",
+  testRegex: String.raw`.*\.spec\.ts$`,
   setupFiles: ["<rootDir>/jest.sqlite-env.cjs"],
 };
 
 const postgresProject = {
   ...sharedProjectConfig,
   displayName: "postgres",
-  testRegex: "/src/database/repositories/.*\\.spec\\.ts$",
+  testRegex: String.raw`/src/database/repositories/.*\.spec\.ts$`,
   setupFiles: ["<rootDir>/jest.postgres-env.cjs"],
 };
 
