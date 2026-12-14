@@ -13,11 +13,13 @@ async function bootstrap() {
   useShellSecrets(await requestSecrets());
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
+    bodyParser: !isDesktop,
   });
   app.enableShutdownHooks();
   if (isDesktop) {
     app.use(rejectForeignHost);
     app.use(sendApiResponsesUncached);
+    app.useBodyParser("json");
   }
   if (!isDesktop) {
     app.set("trust proxy", 1);
