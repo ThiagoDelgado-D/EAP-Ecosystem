@@ -26,10 +26,12 @@ async function bootstrap() {
   if (process.env.WEB_DIST) {
     serveWebClient(app, process.env.WEB_DIST);
   }
-  app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? "http://localhost:4200",
-    credentials: true,
-  });
+  if (!isDesktop) {
+    app.enableCors({
+      origin: process.env.CORS_ORIGIN ?? "http://localhost:4200",
+      credentials: true,
+    });
+  }
   const port = process.env.PORT ?? 3000;
   if (process.env.HOST) {
     await app.listen(port, process.env.HOST);
