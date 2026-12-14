@@ -7,3 +7,6 @@ import { SignInController } from "./sign-in.controller.js";
   controllers: [SignInController],
 })
 export class SignInModule {}
+
+export const signInModules = (isDesktop: boolean): (typeof SignInModule)[] =>
+  isDesktop ? [] : [SignInModule];
