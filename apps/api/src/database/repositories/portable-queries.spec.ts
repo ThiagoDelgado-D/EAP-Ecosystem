@@ -153,6 +153,65 @@ describe(`portable queries on ${testDatabaseEngine}`, () => {
     });
   });
 
+  describe("searching the library", () => {
+    const firstPage = { page: 1, pageSize: 10 };
+    const byTitle = { field: ResourceSortField.TITLE, direction: SortDirection.ASC };
+
+    test("should match part of a title in another case, accented letters included", async () => {
+      const learnerId = await createLearner();
+      await createResource(learnerId, "Introducción a la programación");
+      await createResource(learnerId, "Compilers");
+
+      const { resources: matches } = await resources.findWithFiltersAndCount(
+        learnerId,
+        { q: "PROGRAMACIÓN" },
+        firstPage,
+        byTitle,
+      );
+
+      expect(matches.map(({ title }) => title)).toEqual(["Introducción a la programación"]);
+    });
+
+    test("should keep to the learner's own resources", async () => {
+      const learnerId = await createLearner();
+      const otherLearnerId = await createLearner();
+      await createResource(otherLearnerId, "Intro to SQL");
+
+      const { resources: matches, total } = await resources.findWithFiltersAndCount(
+        learnerId,
+        { q: "sql" },
+        firstPage,
+        byTitle,
+      );
+
+      expect(matches).toEqual([]);
+      expect(total).toBe(0);
+    });
+
+    test("should count every match of the search and the topic across pages, each resource once", async () => {
+      const learnerId = await createLearner();
+      const databases = await createTopic(learnerId, "Databases");
+      const networking = await createTopic(learnerId, "Networking");
+      await createResource(learnerId, "SQL basics", [databases, networking]);
+      await createResource(learnerId, "SQL indexes", [databases]);
+      await createResource(learnerId, "SQL joins", [databases]);
+      await createResource(learnerId, "SQL on the wire", [networking]);
+      await createResource(learnerId, "Normal forms", [databases]);
+
+      const search = { q: "sql", topicIds: [databases, networking] };
+      const secondPage = await resources.findWithFiltersAndCount(
+        learnerId,
+        search,
+        { page: 2, pageSize: 2 },
+        byTitle,
+      );
+
+      expect(secondPage.total).toBe(4);
+      expect(secondPage.totalPages).toBe(2);
+      expect(secondPage.resources.map(({ title }) => title)).toEqual(["SQL joins", "SQL on the wire"]);
+    });
+  });
+
   describe("similar titles", () => {
     test("should return the learner's titles similar enough to the query, closest first", async () => {
       const learnerId = await createLearner();
