@@ -2,9 +2,9 @@ import type { UUID } from "../types/uuid.js";
 
 export interface Person {
   firstName: string;
-  lastName: string;
+  lastName?: string | null;
 
-  email: string;
+  email?: string | null;
   bio?: string | null;
   avatar?: UUID | null;
 }

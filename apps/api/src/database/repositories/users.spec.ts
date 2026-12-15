@@ -4,11 +4,17 @@ import {
   OPTIONAL_MODULES,
   WidgetKey,
 } from "@user/domain";
-import { generateIntakeAnswers, generateUser } from "@user/application";
+import {
+  generateEmail,
+  generateIntakeAnswers,
+  generateLocalProfile,
+  generateUser,
+} from "@user/application";
 import { TypeOrmUserRepository, UserEntity } from "@user/infrastructure";
 import {
   createTestDatabase,
   testDatabaseEngine,
+  uniqueViolationCode,
   type TestDatabase,
 } from "../testing/create-test-database.js";
 import { insertLearner } from "../testing/insert-learner.js";
@@ -80,5 +86,60 @@ describe(`learner preferences on ${testDatabaseEngine}`, () => {
     expect(newLearner?.enabledModules).toEqual([...DEFAULT_ENABLED_MODULES]);
     expect(newLearner?.widgetConfig).toEqual([]);
     expect(newLearner?.intake).toBeNull();
+  });
+});
+
+describe(`local profiles on ${testDatabaseEngine}`, () => {
+  let testDatabase: TestDatabase;
+  let users: TypeOrmUserRepository;
+
+  beforeAll(async () => {
+    testDatabase = await createTestDatabase();
+    users = new TypeOrmUserRepository(
+      testDatabase.dataSource.getRepository(
+        UserEntity,
+      ) as unknown as UserEntities,
+    );
+  });
+
+  afterAll(async () => {
+    await testDatabase.destroy();
+  });
+
+  test("should keep a profile with only a first name", async () => {
+    const localProfile = generateLocalProfile();
+    await users.save(localProfile);
+
+    const savedProfile = await users.findById(localProfile.id);
+
+    expect(savedProfile?.firstName).toBe(localProfile.firstName);
+    expect(savedProfile?.email).toBeNull();
+    expect(savedProfile?.lastName).toBeNull();
+  });
+
+  test("should keep several profiles without an email", async () => {
+    const firstProfile = generateLocalProfile();
+    const secondProfile = generateLocalProfile();
+
+    await users.save(firstProfile);
+    await users.save(secondProfile);
+
+    expect(await users.findById(firstProfile.id)).not.toBeNull();
+    expect(await users.findById(secondProfile.id)).not.toBeNull();
+  });
+
+  test("should still refuse two learners with the same email", async () => {
+    const sharedEmail = generateEmail();
+    await users.save(generateUser({ email: sharedEmail }));
+
+    await expect(
+      users.save(generateUser({ email: sharedEmail })),
+    ).rejects.toMatchObject({ code: uniqueViolationCode });
+  });
+
+  test("should never return a profile without an email when looking one up by email", async () => {
+    await users.save(generateLocalProfile());
+
+    expect(await users.findByEmail(generateEmail())).toBeNull();
   });
 });

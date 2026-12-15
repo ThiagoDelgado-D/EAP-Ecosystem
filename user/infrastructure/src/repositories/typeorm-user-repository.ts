@@ -78,9 +78,9 @@ export class TypeOrmUserRepository implements IUserRepository {
   private toEntity(user: User): UserEntity {
     const entity = new UserEntity();
     entity.id = user.id;
-    entity.email = user.email;
+    entity.email = user.email ?? null;
     entity.firstName = user.firstName;
-    entity.lastName = user.lastName;
+    entity.lastName = user.lastName ?? null;
     entity.userName = user.userName ?? null;
     entity.enabled = user.enabled;
     entity.onboardingCompleted = user.onboardingCompleted;

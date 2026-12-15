@@ -64,6 +64,9 @@ export const generateUser = (opts?: Partial<User>): User => ({
   ...opts,
 });
 
+export const generateLocalProfile = (opts?: Partial<User>): User =>
+  generateUser({ email: null, lastName: null, ...opts });
+
 export const generateIntakeAnswers = (): IntakeAnswers => ({
   goals: faker.helpers.arrayElements(Object.values(IntakeGoal), { min: 1, max: 3 }),
   studyStyle: faker.helpers.arrayElement(Object.values(StudyStyle)),
