@@ -669,6 +669,50 @@ no surface reads it to decide what to show.
 - **Where the API enforces each capability** once something can be
   `locked`.
 
+## Revision 2026-12-15 — The host is not a capability
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+The desktop app shows some screens a server doesn't (the recovery key, backups, updates in place) and hides some a server shows (signing out, the device list, the email). The capability map is what the web client already asks before showing anything, so the first idea was to feed the deployment into it: the desktop wouldn't grant `account.sign-out`, a server wouldn't grant `desktop.backups`.
+
+Resolving that showed it doesn't fit. A key the plan doesn't grant resolves as `locked`, which means "your plan doesn't include this" and is meant to be shown as an offer. Something the installation doesn't offer would need a fourth state that outranks `locked`, which rewrites the resolver's ordering for every learner, and hiding sign-out would need a key that means the opposite of something the learner can do. ADR-0018's 2026-12-15 revision decides how the web client learns about its host; this revision records what that means for capabilities.
+
+### What the previous revision assumed
+
+The 2026-10-21 revision defined a capability as a unit of value, something a plan could grant or a beta could introduce, and every surface decides visibility from capability keys only. It assumed that everything deciding what a learner sees was about the learner.
+
+### Why it changed
+
+What a deployment or a host offers is a fact about the installation, the same for any learner on it, and it can't be granted, turned off or joined as a beta. Folding it into the learner's capabilities would mix the two in every response that carries the learner, and in the catalog.
+
+### New decision
+
+#### Capabilities stay about the learner
+
+The catalog, the resolver, the three states and their ordering don't change. No key describes a deployment or a host, and the catalog gains no keys for features that only one host offers.
+
+#### Surfaces combine the learner and the host in one check
+
+What the host supports comes from the host port defined in ADR-0018's 2026-12-15 revision. A surface that depends on both asks one check in the web client that combines the learner's capability with what the host supports. The rule that surfaces decide visibility from capability keys only becomes: from capability keys and the host's facts, never from `enabledModules` or from guessing the platform.
+
+### Consequences of the revision
+
+#### Positive
+
+- The resolver and its invariants stay as they are, and `locked` keeps meaning only what a plan doesn't include.
+- Plans can never be configured to grant something an installation can't do.
+
+#### Negative
+
+- Visibility now has two inputs, and a surface can forget the host and show a screen the host can't back. The combined check is the one place to ask, so forgetting it means bypassing it.
+
+### Alternatives rejected in this revision
+
+- **A fourth state, `unavailable`, for what the deployment doesn't offer:** it would outrank `locked`, change the ordering for every learner, and need keys that mean the opposite of a capability to hide something.
+- **Capability keys for host features granted by a deployment-specific entitlements provider:** the entitlements port answers what a plan grants, and an installation isn't a plan.
+
 ## References
 
 - ADR-0014: Real-time Communication Strategy
@@ -693,3 +737,7 @@ Revision 2026-10-21 — the decisions the capability tree draws on:
   showing time from modules that are off
 - ADR-0027: Recommendation Engine — `recommendation.path-steps`, path step
   candidates
+
+Revision 2026-12-15 — the host kept out of capabilities:
+
+- ADR-0018: Desktop client strategy — its 2026-12-15 revision defines the host port whose facts surfaces combine with capabilities
