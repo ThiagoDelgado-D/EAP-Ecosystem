@@ -1528,6 +1528,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/fraunces@npm:^5.3.2":
+  version: 5.3.2
+  resolution: "@fontsource-variable/fraunces@npm:5.3.2"
+  checksum: 10c0/a3c5e1ebb09856e24240d5ff2a52a6298716b8879540290505b2245a0ee7c9a7272c69124061dea9d04908a53f85bb39acaaaaa23c3571a302bdbde9bd91beac
+  languageName: node
+  linkType: hard
+
+"@fontsource-variable/jetbrains-mono@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource-variable/jetbrains-mono@npm:5.3.1"
+  checksum: 10c0/e313eeae23b6d27a61305ed928c425e2d359517f73c2d2a8e391accc6d26b9a8ea29bdec69bebe1157ba7eba52e94bb71aac8f7dce620cde3eba059177a85bec
+  languageName: node
+  linkType: hard
+
+"@fontsource/ibm-plex-sans@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/ibm-plex-sans@npm:5.3.1"
+  checksum: 10c0/23546515731eb1c3dfdbbf30a4b3fd1f816630bfd1f6b396067223245d45e69b39d98604387415ad9f72587021ed04425c77a42d853716393742ed98900d1136
+  languageName: node
+  linkType: hard
+
 "@gar/promise-retry@npm:^1.0.0, @gar/promise-retry@npm:^1.0.2":
   version: 1.0.3
   resolution: "@gar/promise-retry@npm:1.0.3"
@@ -13041,6 +13062,9 @@ __metadata:
     "@angular/material": "npm:^21.2.6"
     "@angular/platform-browser": "npm:^21.1.0"
     "@angular/router": "npm:^21.2.25"
+    "@fontsource-variable/fraunces": "npm:^5.3.2"
+    "@fontsource-variable/jetbrains-mono": "npm:^5.3.1"
+    "@fontsource/ibm-plex-sans": "npm:^5.3.1"
     "@tailwindcss/postcss": "npm:^4.3.0"
     "@types/d3-force": "npm:^3.0.10"
     "@types/d3-selection": "npm:^3.0.11"
