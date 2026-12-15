@@ -49,6 +49,10 @@
   8, `nodemailer` 10.6.6, `dompurify` 3.5.1, `multer` 2.5.0, `body-parser`
   2.4.0, `ws` 8.23.1, `undici` 7.30.5
 
+- The web client's fonts ship with it instead of loading from Google's font
+  servers, so the desktop app makes no connection for them and keeps its
+  typography without a network
+
 ## [0.11.0] - 2026-12-09
 
 ### Cauce, Capabilities + Desktop Groundwork
