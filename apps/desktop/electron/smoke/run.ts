@@ -279,6 +279,7 @@ const probeWindow = async (port: number): Promise<string[]> => {
   };
 
   check("Node in the page", await evaluate("typeof require + typeof process + typeof module"), "undefinedundefinedundefined");
+  check("deployment told to the page", await evaluate("document.querySelector('meta[name=\"cauce-deployment\"]')?.content"), "desktop");
   check(
     "inline script",
     await evaluate(
