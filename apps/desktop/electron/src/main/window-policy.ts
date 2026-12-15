@@ -1,6 +1,10 @@
 const EXTERNAL_LINK_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
 const GRANTED_PERMISSIONS = new Set(["media", "clipboard-sanitized-write"]);
 const MICROPHONE = "audio";
+const CONTENT_SECURITY_POLICY_HEADER = "content-security-policy";
+
+export const CONTENT_SECURITY_FLOOR =
+  "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
 const parse = (url: string): URL | undefined => {
   try {
@@ -38,4 +42,17 @@ export const isPermissionGranted = (
   if (!isAppUrl(requestingUrl, appOrigin)) return false;
   if (permission !== "media") return true;
   return mediaTypes.every((mediaType) => mediaType === MICROPHONE);
+};
+
+export const withContentSecurityFloor = (
+  responseHeaders: Record<string, string[]>,
+): Record<string, string[]> => {
+  const policyHeader =
+    Object.keys(responseHeaders).find(
+      (name) => name.toLowerCase() === CONTENT_SECURITY_POLICY_HEADER,
+    ) ?? CONTENT_SECURITY_POLICY_HEADER;
+  return {
+    ...responseHeaders,
+    [policyHeader]: [...(responseHeaders[policyHeader] ?? []), CONTENT_SECURITY_FLOOR],
+  };
 };

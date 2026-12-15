@@ -9,14 +9,25 @@ type PermissionRequestHandler = (
   details: { requestingUrl: string; mediaTypes?: string[] },
 ) => void;
 
+type HeadersReceivedListener = (
+  details: { responseHeaders?: Record<string, string[]> },
+  callback: (response: { responseHeaders: Record<string, string[]> }) => void,
+) => void;
+
 class FakeWebContents extends EventEmitter {
   windowOpenHandler?: WindowOpenHandler;
   permissionRequestHandler?: PermissionRequestHandler;
+  headersReceived?: { filter: { urls: string[] }; listener: HeadersReceivedListener };
   readonly session = {
     setPermissionRequestHandler: (handler: PermissionRequestHandler) => {
       this.permissionRequestHandler = handler;
     },
     setPermissionCheckHandler: vi.fn(),
+    webRequest: {
+      onHeadersReceived: (filter: { urls: string[] }, listener: HeadersReceivedListener) => {
+        this.headersReceived = { filter, listener };
+      },
+    },
   };
 
   setWindowOpenHandler(handler: WindowOpenHandler): void {
@@ -47,6 +58,7 @@ vi.mock("electron", () => {
 });
 
 const { openLockedDownWindow } = await import("./window.js");
+const { CONTENT_SECURITY_FLOOR } = await import("./window-policy.js");
 
 const appOrigin = `http://127.0.0.1:${49_152 + Math.floor(Math.random() * 16_000)}`;
 const savedArticle = "https://example.org/articles/spaced-repetition";
@@ -69,6 +81,21 @@ describe("openLockedDownWindow", () => {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
+    });
+  });
+
+  it("should add the content security floor to every response from the app's origin", () => {
+    const apiPolicy = "default-src 'self'";
+    const respond = vi.fn();
+
+    webContents.headersReceived?.listener(
+      { responseHeaders: { "Content-Security-Policy": [apiPolicy] } },
+      respond,
+    );
+
+    expect(webContents.headersReceived?.filter.urls).toEqual([`${appOrigin}/*`]);
+    expect(respond).toHaveBeenCalledWith({
+      responseHeaders: { "Content-Security-Policy": [apiPolicy, CONTENT_SECURITY_FLOOR] },
     });
   });
 
