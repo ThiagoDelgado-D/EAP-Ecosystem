@@ -285,7 +285,7 @@ const probeWindow = async (port: number): Promise<string[]> => {
   check(
     "image from a loopback port",
     await evaluate(
-      "new Promise((resolve) => { document.addEventListener('securitypolicyviolation', (event) => resolve(event.effectiveDirective), { once: true }); const image = new Image(); image.src = 'http://127.0.0.1:9/smoke.png'; setTimeout(() => resolve('loaded'), 1000); })",
+      "new Promise((resolve) => { document.addEventListener('securitypolicyviolation', (event) => { if (event.blockedURI.includes('smoke.png')) resolve(event.effectiveDirective); }); const image = new Image(); image.src = 'http://127.0.0.1:9/smoke.png'; setTimeout(() => resolve('loaded'), 1000); })",
     ),
     "img-src",
   );
