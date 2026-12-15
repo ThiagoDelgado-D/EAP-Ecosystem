@@ -202,7 +202,7 @@ own, `local`, and email and last name became optional, as the 2026-11-17
 revision of ADR-0020 decided. On SQLite, dropping a `NOT NULL` rebuilds the
 `users` table, and the rebuild refuses to run with foreign keys on, since
 dropping the old table would otherwise delete every row that references a
-learner.
+learner ([#481]).
 
 ## Known limits and deferred
 
@@ -252,3 +252,4 @@ learner.
 [#370]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/370
 [#371]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/371
 [#372]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/372
+[#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
