@@ -25,7 +25,7 @@ is about).
 | 4   | Process sandboxing                              | Covered        | `sandbox: true` (`window.ts`, [#466])                                                                                                                        |
 | 5   | Handle permission requests                      | Covered        | Only the microphone and clipboard writes, only for the app's own pages (`window-policy.ts`, [#466])                                                          |
 | 6   | Don't disable `webSecurity`                     | Covered        | Set explicitly to `true` (`window.ts`, [#466])                                                                                                               |
-| 7   | Define a Content Security Policy                | Open           | With the local session, which also keeps images and other resources off loopback addresses ([#396])                                                          |
+| 7   | Define a Content Security Policy                | Covered        | The API sends the policy in the desktop deployment and the shell adds a floor to every response from the app's origin (`content-security-policy.ts`, `window-policy.ts`, [#483]): scripts only from the app, fonts, sounds and requests only to it, images from other sites only over `https`. The smoke test checks that an inline script doesn't run and that an image from another loopback port is refused. Other loopback ports over `https` are left to the local session ([#396]) |
 | 8   | Don't enable `allowRunningInsecureContent`      | Covered        | Never set, so it stays off                                                                                                                                   |
 | 9   | Don't enable experimental features              | Covered        | Never set                                                                                                                                                    |
 | 10  | Don't use `enableBlinkFeatures`                 | Covered        | Never set                                                                                                                                                    |
@@ -88,3 +88,4 @@ items fail CI if they regress.
 [#476]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/476
 [#477]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/477
 [#478]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/478
+[#483]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/483
