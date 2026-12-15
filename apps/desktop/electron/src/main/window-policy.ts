@@ -4,7 +4,7 @@ const MICROPHONE = "audio";
 const CONTENT_SECURITY_POLICY_HEADER = "content-security-policy";
 
 export const CONTENT_SECURITY_FLOOR =
-  "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+  "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
 const parse = (url: string): URL | undefined => {
   try {

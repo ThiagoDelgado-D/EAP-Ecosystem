@@ -49,9 +49,9 @@ describe("sendContentSecurityPolicy", () => {
     expect(policy.get("img-src")).toEqual(["'self'", "data:", "https:"]);
   });
 
-  test("should allow no plugins, no other base for links and no embedding in another page", () => {
+  test("should allow no plugins, no base for links but the app's own and no embedding in another page", () => {
     expect(policy.get("object-src")).toEqual(["'none'"]);
-    expect(policy.get("base-uri")).toEqual(["'none'"]);
+    expect(policy.get("base-uri")).toEqual(["'self'"]);
     expect(policy.get("frame-ancestors")).toEqual(["'none'"]);
   });
 

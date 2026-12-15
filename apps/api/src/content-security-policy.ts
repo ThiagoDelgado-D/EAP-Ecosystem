@@ -9,7 +9,7 @@ export const DESKTOP_CONTENT_SECURITY_POLICY = [
   "connect-src 'self'",
   "media-src 'self'",
   "object-src 'none'",
-  "base-uri 'none'",
+  "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
