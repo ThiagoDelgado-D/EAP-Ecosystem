@@ -3,6 +3,7 @@ import {
   externalLink,
   isAppUrl,
   isPermissionGranted,
+  withContentSecurityFloor,
 } from "./window-policy.js";
 
 export const lockedDownPreferences: WebPreferences = {
@@ -63,6 +64,13 @@ export const openLockedDownWindow = (appOrigin: string): BrowserWindow => {
         },
         appOrigin,
       ),
+  );
+
+  webContents.session.webRequest.onHeadersReceived(
+    { urls: [`${appOrigin}/*`] },
+    ({ responseHeaders = {} }, callback) => {
+      callback({ responseHeaders: withContentSecurityFloor(responseHeaders) });
+    },
   );
 
   void window.loadURL(appOrigin);
