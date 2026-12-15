@@ -523,6 +523,124 @@ closed. The updater never installs a version older than the running one.
 - **A beta channel** for learners who want new versions early, with its own
   switch in Settings and a way back to stable; tracked in #435.
 
+## Revision 2026-12-15 — What the window knows about its host, and how it asks the shell
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+The desktop window loads the same web client the API serves anywhere else, and that client can't tell it runs inside the desktop app. Building the local profile (issues #476 to #478) made this concrete: a profile with no email reaches screens that show one, and Settings offers signing out and a device list that mean nothing with a single local profile.
+
+Working out the screens that only the desktop app has showed a larger gap. They don't only need to be shown or hidden; they need the shell to do something, and some of them happen before there is a session or even an API:
+
+- The first launch creates the profile (#478) before any session exists, so `/auth/refresh` answers 401 exactly as it does for a signed-out learner on a server.
+- Choosing a backup folder (#400) and a backup to restore (#401) needs the operating system's folder dialog, which only the shell can open.
+- Testing and regenerating the recovery key (#399) involves a secret the shell holds, and the 2026-11-17 revision of ADR-0020 sends these operations "through the shell", without saying how a click in the window reaches it.
+- Restarting to install an update (#411), and the notices that an update is ready or that the app went back to a previous version, start in the shell.
+- Without a working keystore the app asks for the recovery key at every launch, and restoring replaces the database and its key. The shell only starts the API once it has the key, and the API serves the web client, so in both cases there is no page yet to show anything in.
+
+The window has no preload script and no messages to the shell today, which is why the security checklist marks validating message senders as not applicable.
+
+```mermaid
+%%{init: {'theme': 'dark'}}%%
+sequenceDiagram
+    participant S as Shell
+    participant K as Keystore
+    participant A as API
+    participant W as Window (web client)
+
+    rect rgb(30, 30, 30)
+        S->>K: Get the database key
+        alt No keystore, or it fails
+            K--xS: No key
+            Note over S: The recovery key is needed, but no API<br/>and no web client exist yet
+        else First launch with a working keystore
+            K-->>S: A new key
+            S->>A: Start with the key and the secrets
+            A-->>S: Listening on a port the system assigned
+            S->>W: Open the app at the API's origin
+            W->>A: POST /auth/refresh
+            A-->>W: 401, there is no profile yet
+            Note over W: Same answer as a signed-out learner on a server:<br/>nothing tells the window to show the profile form
+        end
+    end
+```
+
+### What the previous revisions left open
+
+- How the web client learns what the deployment it runs in offers.
+- How a click in the window reaches the shell, which operations it may ask for, and how the shell tells the window about something it started.
+- Where the screens live that must run before the API has started.
+
+### Why it changed
+
+Every screen that exists only in the desktop app (#399, #400, #401, #411, #478) needs these answers, and they shape the API, the shell and the web client at once. Left to each issue, each screen would find its own way to detect the desktop and reach the shell, and the window's exposure would grow one screen at a time without a rule.
+
+### New decision
+
+#### Each source tells the window what it knows, and nobody relays another's facts
+
+Three things decide what the window shows, and each comes straight from the part of the system that holds it:
+
+- **The API** knows its deployment and the learner. It writes a small deployment descriptor into the web client's page when it serves it, so the window has it before any session and without a new route, and it keeps sending the learner's resolved capabilities with the session (ADR-0015).
+- **The host** knows what the program around the web client can do: whether updates in place work, whether backups are possible, whether there is a keystore. On the desktop the shell hands these facts to the window directly. In a browser there is no host and nothing is supported.
+- **The shell's launch state** says which step comes first: there is no profile yet, backups were found, the recovery key is needed. The shell holds this state, so the shell decides.
+
+The web client combines them in one check. A screen that exists only where a host supports it asks for both what the host supports and, when the learner matters, the learner's capability. The API never relays the host's facts and the shell never relays the learner's.
+
+#### The web client talks to its host through a port
+
+The web client depends on a host port, with an adapter per host: the desktop adapter talks to the shell, the browser adapter supports nothing, and a mobile client would add its own (ADR-0017). Screens depend on the port, never on Electron, and the boundary check that already keeps the shell and the web client apart enforces it.
+
+The port speaks the product's language. It says what the host can do, such as "updates in place", never how or why, such as "this is an extracted AppImage". Turning a platform detail into a product fact happens inside the shell and stays there.
+
+#### The shell exposes a closed list of named operations
+
+- A preload script exposes one function per operation, each with typed arguments, and one subscription per event the shell sends to the window. It never exposes a generic way to send any message.
+- The operations, events and host facts are declared once in a shared package that the shell and the web client both use. A test checks that the preload exposes exactly that contract, and that the shell registers exactly one handler per operation.
+- Every handler checks that the message comes from the app's main frame at the API's current origin, and validates its arguments.
+- The window keeps its sandbox and context isolation.
+- Whether the bridge exists decides nothing. Only the facts and the state it returns do.
+
+#### Operations are classified by what they can harm
+
+- **Read:** the host's facts, the launch state, the update status. The window may call them freely.
+- **Requested by the window:** checking for updates, opening the folder dialog, creating the profile. Creating the profile is refused once a profile exists. The folder dialog returns a folder the learner picked in the operating system's own dialog; the window never sends a path, and the shell hands the chosen path to the API over the channel between the processes.
+- **Confirmed in the shell:** regenerating the recovery key, restoring a backup, changing the backup folder, restarting to install an update. The window may ask for them, and the shell carries them out only after the learner confirms in a dialog the shell owns.
+- **Secrets never reach the window.** The recovery key's words are shown, and typed back to check them, in a surface the shell owns, never in the web client.
+
+#### Some screens belong to the shell, before the API starts
+
+Unlocking with the recovery key and restoring a backup run before the API has the database key. The shell shows them in a small screen it ships itself, loaded through its own protocol with its own minimal preload, and starts the API afterwards. Restarting the API, for example after a restore, is a shell operation that reloads the window at the API's new origin; every origin check reads the current origin rather than the one from the launch.
+
+#### A content security policy comes before the bridge
+
+The bridge gives any script running in the window a way to ask the shell for something. The content security policy, still open on the security checklist, lands before the bridge does, and the checklist's items on validating message senders and on not exposing Electron to web content are covered with tests when it does.
+
+### Consequences of the revision
+
+#### Positive
+
+- Screens decide from facts, not from guessing where they run, and the same check works for the browser, the desktop and a future mobile client.
+- The learner's capabilities stay a statement about the learner; nothing about the installation leaks into them.
+- The API keeps knowing nothing about the program around it.
+- A script injected through imported content can't read the recovery key, point a backup at a folder of its choosing, or restore and restart without the learner confirming in the shell.
+
+#### Negative
+
+- Every new operation touches the contract, the preload, a handler and the adapter. The shared contract and its test keep them aligned, but the cost per operation is real.
+- The bridge adds attack surface to a window that had none, which the content security policy and the sender checks have to keep closed.
+- The shell gains a small screen of its own, with its own look, for the steps before the API.
+- Three sources feed one decision in the web client, which is more to follow than a single flag.
+
+### Alternatives rejected in this revision
+
+- **Everything through the API over HTTP, which forwards to the shell:** the steps before a session need an HTTP route that works without one, which ADR-0020 rules out, and the server would end up opening the operating system's dialogs.
+- **The bridge's presence as the desktop flag:** each screen would branch per platform, and a mobile client would add another branch everywhere.
+- **A fourth capability state for what a deployment doesn't offer:** a capability is something a plan could grant (ADR-0015). Backups or hiding sign-out aren't, and the new state would have to outrank `locked`, rewriting the resolver's ordering for every learner.
+- **The shell sending its facts to the API to publish them:** the API would depend on a contract it never uses, and a mobile client has no shell to send them.
+- **Exposing a generic message function to the window:** any script in the window could send any message with any argument.
+
 ## References
 
 - ADR-0012: Modular Application System (featureConfig is the same on desktop
@@ -555,3 +673,14 @@ Revision 2026-12-04 — updates in place:
   (https://signpath.org/terms.html) — free code signing that requires an
   already released project, behind the "Signed releases" deferral
 - Issue #411: Update the desktop app in place
+
+Revision 2026-12-15 — what the window knows about its host, and how it asks the shell:
+
+- ADR-0015: Modular application system — its 2026-12-15 revision keeps the deployment and the host out of the learner's capabilities, which this revision combines with them in the web client
+- ADR-0017: Mobile client strategy — a mobile client would be another adapter of the same host port
+- ADR-0020: Authentication architecture — its 2026-11-17 revision rules out HTTP routes that work without a session and sends the recovery key, backups and restoring through the shell, which this revision gives a way in
+- Electron security checklist (https://www.electronjs.org/docs/latest/tutorial/security) — items 7 (define a content security policy), 17 (validate the sender of all IPC messages) and 20 (don't expose Electron APIs to untrusted web content), behind the bridge's rules and their order
+- Electron context isolation (https://www.electronjs.org/docs/latest/tutorial/context-isolation) — "Security considerations" calls exposing a generic send function bad code and recommends one method per message
+- Electron inter-process communication (https://www.electronjs.org/docs/latest/tutorial/ipc) — "Pattern 3: Main to renderer", the shape of the shell's events to the window
+- Desktop security checklist (`docs/security/desktop-checklist.md`) — where items 7, 17 and 20 stand today
+- Issues #399, #400, #401, #411 and #478 — the screens that need the bridge
