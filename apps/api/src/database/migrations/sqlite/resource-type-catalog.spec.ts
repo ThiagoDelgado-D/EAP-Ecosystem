@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { DataSource } from "typeorm";
-import { createDbMock } from "../../testing/create-db-mock.js";
+import { createDbMock, sqliteMigrationsThrough } from "../../testing/create-db-mock.js";
 import { insertLearner } from "../../testing/insert-learner.js";
+import { AddResourceTypeCatalog1780500000000 } from "./1780500000000-add-resource-type-catalog.js";
 
 describe("Resource type catalog migration on SQLite", () => {
   let db: DataSource;
 
   beforeEach(async () => {
-    db = await createDbMock();
+    db = await createDbMock(":memory:", sqliteMigrationsThrough(AddResourceTypeCatalog1780500000000));
   });
 
   afterEach(async () => {
