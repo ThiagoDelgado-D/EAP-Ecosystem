@@ -7,6 +7,7 @@ import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-
 import { isDesktopDeployment, useShellSecrets } from "./shell-secrets.js";
 import { rejectForeignHost } from "./desktop-host.js";
 import { sendApiResponsesUncached } from "./no-store.js";
+import { sendContentSecurityPolicy } from "./content-security-policy.js";
 
 async function bootstrap() {
   const isDesktop = isDesktopDeployment();
@@ -19,6 +20,7 @@ async function bootstrap() {
   if (isDesktop) {
     app.use(rejectForeignHost);
     app.use(sendApiResponsesUncached);
+    app.use(sendContentSecurityPolicy);
     app.useBodyParser("json");
   }
   if (!isDesktop) {
