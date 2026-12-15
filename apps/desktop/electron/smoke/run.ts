@@ -231,8 +231,14 @@ const evaluateInWindow = async (port: number): Promise<(expression: string) => P
         let nextId = 0;
         const pending = new Map<number, (value: unknown) => void>();
         socket.addEventListener("message", (event) => {
-          const message = JSON.parse(String(event.data)) as { id: number; result?: { result?: { value?: unknown } } };
-          pending.get(message.id)?.(message.result?.result?.value);
+          const message = JSON.parse(String(event.data)) as {
+            id: number;
+            result?: { result?: { value?: unknown }; exceptionDetails?: { exception?: { description?: string }; text?: string } };
+          };
+          const failure = message.result?.exceptionDetails;
+          pending.get(message.id)?.(
+            failure ? `exception: ${failure.exception?.description ?? failure.text}` : message.result?.result?.value,
+          );
           pending.delete(message.id);
         });
         return (expression) =>
