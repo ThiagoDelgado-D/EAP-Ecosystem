@@ -2,9 +2,11 @@ import { faker } from "@faker-js/faker";
 import {
   DEFAULT_APPEARANCE,
   DEFAULT_ENABLED_MODULES,
+  IdentityProvider,
   IntakeGoal,
   StudyStyle,
   WEEKLY_GOAL_MINUTES_RANGE,
+  type Identity,
   type IntakeAnswers,
   type SignInChallenge,
   type User,
@@ -62,6 +64,19 @@ export const generateUser = (opts?: Partial<User>): User => ({
   createdAt: faker.date.recent(),
   updatedAt: faker.date.recent(),
   ...opts,
+});
+
+export const generateLocalProfile = (opts?: Partial<User>): User =>
+  generateUser({ email: null, lastName: null, ...opts });
+
+export const generateLocalIdentity = (profile: User): Identity => ({
+  id: faker.string.uuid() as UUID,
+  userId: profile.id,
+  provider: IdentityProvider.LOCAL,
+  providerSubject: profile.id,
+  verified: true,
+  createdAt: new Date(),
+  updatedAt: new Date(),
 });
 
 export const generateIntakeAnswers = (): IntakeAnswers => ({

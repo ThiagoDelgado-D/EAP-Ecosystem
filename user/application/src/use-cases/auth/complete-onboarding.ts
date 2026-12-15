@@ -24,7 +24,7 @@ export interface CompleteOnboardingRequestModel {
 export interface CompleteOnboardingResponseModel {
   user: {
     id: string;
-    email: string;
+    email: string | null;
     firstName: string;
     onboardingCompleted: boolean;
     enabledModules: ModuleKey[];
@@ -57,7 +57,7 @@ export const completeOnboarding = async (
   return {
     user: {
       id: updated.id,
-      email: updated.email,
+      email: updated.email ?? null,
       firstName: updated.firstName,
       onboardingCompleted: updated.onboardingCompleted,
       enabledModules: updated.enabledModules,

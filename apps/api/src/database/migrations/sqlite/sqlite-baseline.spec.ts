@@ -247,6 +247,7 @@ describe("SQLite baseline migration", () => {
   });
 
   test("should drop every table when every migration is reverted", async () => {
+    await db.query(`PRAGMA foreign_keys = OFF`);
     for (let reverted = 0; reverted < sqliteMigrations.length; reverted++) {
       await db.undoLastMigration();
     }

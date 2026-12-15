@@ -213,9 +213,9 @@ export class SignInController {
     const params = new URLSearchParams({
       access_token: result.accessToken,
       user_id: result.user.id,
-      email: result.user.email,
+      email: result.user.email ?? "",
       first_name: result.user.firstName,
-      last_name: result.user.lastName,
+      last_name: result.user.lastName ?? "",
       enabled_modules: result.user.enabledModules.join(","),
       onboarding: String(!result.user.onboardingCompleted),
     });

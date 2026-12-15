@@ -52,6 +52,12 @@ sequenceDiagram
    creates one. The API then redirects to the web client's `/auth/callback`,
    with the access token and the user in the URL fragment, and the refresh
    cookie set.
+4. **The desktop profile.** The desktop deployment serves none of these
+   routes. Its one learner signs in through a `local` `Identity` whose subject
+   is the learner's own id, and needs only a first name: `email` and
+   `lastName` are optional on `User` and on the shared `Person`, and an email
+   stays unique when present. Linking by email never matches a learner
+   without one.
 
 ### Tokens and sessions
 
@@ -189,8 +195,21 @@ session ([#370]). The web client keeps one refresh in flight and signs out
 only on a rejected refresh ([#371]). ADR-0019 was revised so Google sign-in,
 not passwords, is the way in without SMTP ([#372]).
 
+### 2026-12-15 — A local identity for the desktop profile
+
+The desktop app has no sign-in, so its profile got an identity provider of its
+own, `local`, and email and last name became optional, as the 2026-11-17
+revision of ADR-0020 decided. On SQLite, dropping a `NOT NULL` rebuilds the
+`users` table, and the rebuild refuses to run with foreign keys on, since
+dropping the old table would otherwise delete every row that references a
+learner ([#481]).
+
 ## Known limits and deferred
 
+- **The desktop profile can't open a session yet.** The `local` identity
+  exists, but the shell asking the API for a session over the channel between
+  the processes, and the first-launch profile form, are still to come
+  (ADR-0020, 2026-11-17 revision).
 - **Reuse detection is deferred.** A rotated token presented after the grace
   window is rejected, but the learner's other sessions aren't revoked. It
   belongs to the post-MVP "Advanced Auth & Profile" item on the wiki's
@@ -233,3 +252,4 @@ not passwords, is the way in without SMTP ([#372]).
 [#370]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/370
 [#371]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/371
 [#372]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/372
+[#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481

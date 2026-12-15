@@ -37,6 +37,9 @@
 - The desktop deployment serves no sign-in routes and refuses requests for
   any host but the app's own address. It also sends API responses uncached,
   trusts no proxy, allows no cross-origin requests and parses only JSON bodies
+- The desktop app's profile signs in with an identity of its own, `local`,
+  whose subject is the profile's id, and needs only a first name: email and
+  last name became optional, and an email is still unique when present
 
 ### Changed
 
