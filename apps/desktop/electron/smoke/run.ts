@@ -295,6 +295,10 @@ const probeWindow = async (port: number): Promise<string[]> => {
   check("origin after a local file", await evaluate("location.origin"), appOrigin);
   check("geolocation", await evaluate("navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state)"), "denied");
   check("camera", await evaluate("navigator.permissions.query({ name: 'camera' }).then((p) => p.state)"), "denied");
+  await evaluate("location.href = location.origin + '/auth/sign-in'; 1");
+  await sleep(1500);
+  await pageLoaded(evaluate);
+  check("base for links on a deep page", await evaluate("document.baseURI"), `${appOrigin}/`);
 
   if (isLinux) {
     await evaluate("location.href = 'https://example.org/smoke-navigation'; 1");
