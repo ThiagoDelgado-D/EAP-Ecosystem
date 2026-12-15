@@ -1,16 +1,23 @@
 import { faker } from "@faker-js/faker";
 import {
   DEFAULT_ENABLED_MODULES,
+  IdentityProvider,
   OPTIONAL_MODULES,
   WidgetKey,
 } from "@user/domain";
 import {
   generateEmail,
   generateIntakeAnswers,
+  generateLocalIdentity,
   generateLocalProfile,
   generateUser,
 } from "@user/application";
-import { TypeOrmUserRepository, UserEntity } from "@user/infrastructure";
+import {
+  IdentityEntity,
+  TypeOrmIdentityRepository,
+  TypeOrmUserRepository,
+  UserEntity,
+} from "@user/infrastructure";
 import {
   createTestDatabase,
   testDatabaseEngine,
@@ -20,6 +27,7 @@ import {
 import { insertLearner } from "../testing/insert-learner.js";
 
 type UserEntities = ConstructorParameters<typeof TypeOrmUserRepository>[0];
+type IdentityEntities = ConstructorParameters<typeof TypeOrmIdentityRepository>[0];
 
 describe(`learner preferences on ${testDatabaseEngine}`, () => {
   let testDatabase: TestDatabase;
@@ -92,6 +100,7 @@ describe(`learner preferences on ${testDatabaseEngine}`, () => {
 describe(`local profiles on ${testDatabaseEngine}`, () => {
   let testDatabase: TestDatabase;
   let users: TypeOrmUserRepository;
+  let identities: TypeOrmIdentityRepository;
 
   beforeAll(async () => {
     testDatabase = await createTestDatabase();
@@ -99,6 +108,11 @@ describe(`local profiles on ${testDatabaseEngine}`, () => {
       testDatabase.dataSource.getRepository(
         UserEntity,
       ) as unknown as UserEntities,
+    );
+    identities = new TypeOrmIdentityRepository(
+      testDatabase.dataSource.getRepository(
+        IdentityEntity,
+      ) as unknown as IdentityEntities,
     );
   });
 
@@ -141,5 +155,19 @@ describe(`local profiles on ${testDatabaseEngine}`, () => {
     await users.save(generateLocalProfile());
 
     expect(await users.findByEmail(generateEmail())).toBeNull();
+  });
+
+  test("should find the profile's local identity by the profile's own id", async () => {
+    const localProfile = generateLocalProfile();
+    await users.save(localProfile);
+    const localIdentity = generateLocalIdentity(localProfile);
+    await identities.save(localIdentity);
+
+    const foundIdentity = await identities.findByProvider(
+      IdentityProvider.LOCAL,
+      localProfile.id,
+    );
+
+    expect(foundIdentity?.userId).toBe(localProfile.id);
   });
 });
