@@ -257,9 +257,13 @@ const evaluateInWindow = async (port: number): Promise<(expression: string) => P
   throw new Error("the window never exposed a page to inspect");
 };
 
-const pageLoaded = async (evaluate: (expression: string) => Promise<unknown>): Promise<void> => {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    if ((await evaluate("document.readyState")) === "complete") return;
+const appRendered = async (
+  evaluate: (expression: string) => Promise<unknown>,
+  appOrigin: string | undefined,
+): Promise<void> => {
+  const rendered = `document.readyState === 'complete' && location.origin === ${JSON.stringify(appOrigin)} && !window.smokeLeftBehind && !!document.querySelector('app-root')?.firstElementChild`;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if ((await evaluate(rendered)) === true) return;
     await sleep(250);
   }
 };
@@ -269,7 +273,7 @@ const probeWindow = async (port: number): Promise<string[]> => {
   const failures: string[] = [];
   const page = await appPage(port);
   const appOrigin = page ? new URL(page.url).origin : undefined;
-  await pageLoaded(evaluate);
+  await appRendered(evaluate, appOrigin);
   const check = (label: string, actual: unknown, expected: unknown) => {
     if (actual !== expected) failures.push(`${label}: expected ${String(expected)}, got ${String(actual)}`);
   };
@@ -295,9 +299,8 @@ const probeWindow = async (port: number): Promise<string[]> => {
   check("origin after a local file", await evaluate("location.origin"), appOrigin);
   check("geolocation", await evaluate("navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state)"), "denied");
   check("camera", await evaluate("navigator.permissions.query({ name: 'camera' }).then((p) => p.state)"), "denied");
-  await evaluate("location.href = location.origin + '/auth/sign-in'; 1");
-  await sleep(1500);
-  await pageLoaded(evaluate);
+  await evaluate("window.smokeLeftBehind = true; location.href = location.origin + '/auth/sign-in'; 1");
+  await appRendered(evaluate, appOrigin);
   check("base for links on a deep page", await evaluate("document.baseURI"), `${appOrigin}/`);
 
   if (isLinux) {
