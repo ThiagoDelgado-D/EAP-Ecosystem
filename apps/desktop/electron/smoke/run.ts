@@ -269,6 +269,20 @@ const probeWindow = async (port: number): Promise<string[]> => {
   };
 
   check("Node in the page", await evaluate("typeof require + typeof process + typeof module"), "undefinedundefinedundefined");
+  check(
+    "inline script",
+    await evaluate(
+      "new Promise((resolve) => { const script = document.createElement('script'); script.textContent = 'window.smokeInlineScript = 1'; document.head.append(script); setTimeout(() => resolve(String(window.smokeInlineScript)), 200); })",
+    ),
+    "undefined",
+  );
+  check(
+    "image from a loopback port",
+    await evaluate(
+      "new Promise((resolve) => { document.addEventListener('securitypolicyviolation', (event) => resolve(event.effectiveDirective), { once: true }); const image = new Image(); image.src = 'http://127.0.0.1:9/smoke.png'; setTimeout(() => resolve('loaded'), 1000); })",
+    ),
+    "img-src",
+  );
   check("window.open", await evaluate("String(window.open('https://example.org/smoke-window-open'))"), "null");
   await evaluate("location.href = 'file:///etc/hosts'; 1");
   await sleep(1500);
