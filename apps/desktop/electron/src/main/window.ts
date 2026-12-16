@@ -2,6 +2,7 @@ import { BrowserWindow, shell, type WebPreferences } from "electron";
 import {
   externalLink,
   isAppUrl,
+  isForeignLoopback,
   isPermissionGranted,
   withContentSecurityFloor,
 } from "./window-policy.js";
@@ -69,6 +70,12 @@ export const openLockedDownWindow = (
       ),
   );
 
+  webContents.session.webRequest.onBeforeRequest(
+    { urls: ["*://*/*"] },
+    ({ url }, callback) => {
+      callback({ cancel: isForeignLoopback(url, appOrigin) });
+    },
+  );
   webContents.session.webRequest.onHeadersReceived(
     { urls: [`${appOrigin}/*`] },
     ({ responseHeaders = {} }, callback) => {

@@ -14,16 +14,25 @@ type HeadersReceivedListener = (
   callback: (response: { responseHeaders: Record<string, string[]> }) => void,
 ) => void;
 
+type BeforeRequestListener = (
+  details: { url: string },
+  callback: (response: { cancel: boolean }) => void,
+) => void;
+
 class FakeWebContents extends EventEmitter {
   windowOpenHandler?: WindowOpenHandler;
   permissionRequestHandler?: PermissionRequestHandler;
   headersReceived?: { filter: { urls: string[] }; listener: HeadersReceivedListener };
+  beforeRequest?: BeforeRequestListener;
   readonly session = {
     setPermissionRequestHandler: (handler: PermissionRequestHandler) => {
       this.permissionRequestHandler = handler;
     },
     setPermissionCheckHandler: vi.fn(),
     webRequest: {
+      onBeforeRequest: (_: { urls: string[] }, listener: BeforeRequestListener) => {
+        this.beforeRequest = listener;
+      },
       onHeadersReceived: (filter: { urls: string[] }, listener: HeadersReceivedListener) => {
         this.headersReceived = { filter, listener };
       },
@@ -91,6 +100,23 @@ describe("openLockedDownWindow", () => {
       sandbox: true,
       contextIsolation: true,
     });
+  });
+
+  it("should let the app reach its own API", () => {
+    const respond = vi.fn();
+
+    webContents.beforeRequest?.({ url: `${appOrigin}/api/v1/auth/refresh` }, respond);
+
+    expect(respond).toHaveBeenCalledWith({ cancel: false });
+  });
+
+  it("should block a request to another program on a loopback port", () => {
+    const respond = vi.fn();
+    const otherProgram = `http://127.0.0.1:${Number(new URL(appOrigin).port) + 1}/`;
+
+    webContents.beforeRequest?.({ url: otherProgram }, respond);
+
+    expect(respond).toHaveBeenCalledWith({ cancel: true });
   });
 
   it("should add the content security floor to every response from the app's origin", () => {
