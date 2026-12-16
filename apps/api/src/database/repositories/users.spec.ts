@@ -175,3 +175,44 @@ describe(`local profiles on ${testDatabaseEngine}`, () => {
     expect(foundIdentity?.userId).toBe(localProfile.id);
   });
 });
+
+describe(`the local identity on ${testDatabaseEngine}`, () => {
+  let testDatabase: TestDatabase;
+  let users: TypeOrmUserRepository;
+  let identities: TypeOrmIdentityRepository;
+
+  beforeAll(async () => {
+    testDatabase = await createTestDatabase();
+    ({ users, identities } = userRepositories(testDatabase));
+  });
+
+  afterAll(async () => {
+    await testDatabase.destroy();
+  });
+
+  test("should find no local identity before the profile exists, even with other learners", async () => {
+    const magicLinkLearner = generateUser();
+    await users.save(magicLinkLearner);
+    await identities.save({
+      ...generateLocalIdentity(magicLinkLearner),
+      provider: IdentityProvider.MAGIC_LINK,
+      providerSubject: magicLinkLearner.email ?? generateEmail(),
+    });
+
+    expect(
+      await identities.findOneByProvider(IdentityProvider.LOCAL),
+    ).toBeNull();
+  });
+
+  test("should find the profile's local identity without knowing its id", async () => {
+    const localProfile = generateLocalProfile();
+    await users.save(localProfile);
+    await identities.save(generateLocalIdentity(localProfile));
+
+    const foundIdentity = await identities.findOneByProvider(
+      IdentityProvider.LOCAL,
+    );
+
+    expect(foundIdentity?.userId).toBe(localProfile.id);
+  });
+});

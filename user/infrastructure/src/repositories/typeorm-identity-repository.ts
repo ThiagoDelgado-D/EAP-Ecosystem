@@ -29,6 +29,16 @@ export class TypeOrmIdentityRepository implements IIdentityRepository {
     return entities.map((e) => this.toDomain(e));
   }
 
+  async findOneByProvider(
+    provider: IdentityProvider,
+  ): Promise<Identity | null> {
+    const entity = await this.repository.findOne({
+      where: { provider },
+      order: { createdAt: "ASC" },
+    });
+    return entity ? this.toDomain(entity) : null;
+  }
+
   private toDomain(entity: IdentityEntity): Identity {
     return {
       id: entity.id as UUID,

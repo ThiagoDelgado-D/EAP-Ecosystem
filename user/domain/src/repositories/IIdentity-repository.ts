@@ -7,4 +7,5 @@ export interface IIdentityRepository {
     providerSubject: string,
   ): Promise<Identity | null>;
   findAllByUserId(userId: string): Promise<Identity[]>;
+  findOneByProvider(provider: IdentityProvider): Promise<Identity | null>;
 }
