@@ -1,13 +1,27 @@
-import { build } from "esbuild";
+import { build, type BuildOptions } from "esbuild";
 
-await build({
-  entryPoints: ["src/main/main.ts"],
-  outfile: "dist/main/main.js",
+const shared: BuildOptions = {
   bundle: true,
-  platform: "node",
-  format: "esm",
-  target: "node22",
   external: ["electron"],
   sourcemap: true,
   logLevel: "warning",
-});
+};
+
+await Promise.all([
+  build({
+    ...shared,
+    entryPoints: ["src/main/main.ts"],
+    outfile: "dist/main/main.js",
+    platform: "node",
+    format: "esm",
+    target: "node22",
+  }),
+  build({
+    ...shared,
+    entryPoints: ["src/preload/preload.ts"],
+    outfile: "dist/preload/preload.cjs",
+    platform: "browser",
+    format: "cjs",
+    target: "chrome140",
+  }),
+]);
