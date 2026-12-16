@@ -272,6 +272,12 @@ const appRendered = async (
   }
 };
 
+const FIRST_LAUNCH_FORM =
+  "new Promise((resolve) => { const started = Date.now(); const poll = () => { if (document.getElementById('last-name-input')) resolve(location.pathname); else if (Date.now() - started > 10000) resolve(location.pathname + ' without the form'); else setTimeout(poll, 100); }; poll(); })";
+
+const SUBMIT_FIRST_LAUNCH_FORM =
+  "new Promise((resolve) => { const fill = (id, value) => { const field = document.getElementById(id); field.value = value; field.dispatchEvent(new Event('input')); }; fill('first-name-input', 'Smoke'); fill('last-name-input', 'Test'); [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Continue')).click(); const started = Date.now(); const poll = () => { if (document.body.textContent.includes('What are you here for')) resolve('goals'); else if (Date.now() - started > 10000) resolve(document.querySelector('[role=alert]')?.textContent ?? 'still on the name'); else setTimeout(poll, 100); }; poll(); })";
+
 const REFRESH_STATUS = "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
 
 const probeSession = async (port: number): Promise<string[]> => {
@@ -325,13 +331,8 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "profile-needed",
   );
-  check(
-    "creating the profile",
-    await evaluate(
-      "window.cauceHost.createProfile({ firstName: 'Smoke' }).then((creation) => String(creation.created))",
-    ),
-    "true",
-  );
+  check("first launch form", await evaluate(FIRST_LAUNCH_FORM), "/onboarding");
+  check("creating the profile from the form", await evaluate(SUBMIT_FIRST_LAUNCH_FORM), "goals");
   check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
   check(
     "launch state once the profile exists",
