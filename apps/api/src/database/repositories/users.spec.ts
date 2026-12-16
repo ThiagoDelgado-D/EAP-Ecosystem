@@ -29,6 +29,19 @@ import { insertLearner } from "../testing/insert-learner.js";
 type UserEntities = ConstructorParameters<typeof TypeOrmUserRepository>[0];
 type IdentityEntities = ConstructorParameters<typeof TypeOrmIdentityRepository>[0];
 
+const userRepositories = (testDatabase: TestDatabase) => ({
+  users: new TypeOrmUserRepository(
+    testDatabase.dataSource.getRepository(
+      UserEntity,
+    ) as unknown as UserEntities,
+  ),
+  identities: new TypeOrmIdentityRepository(
+    testDatabase.dataSource.getRepository(
+      IdentityEntity,
+    ) as unknown as IdentityEntities,
+  ),
+});
+
 describe(`learner preferences on ${testDatabaseEngine}`, () => {
   let testDatabase: TestDatabase;
   let users: TypeOrmUserRepository;
@@ -104,16 +117,7 @@ describe(`local profiles on ${testDatabaseEngine}`, () => {
 
   beforeAll(async () => {
     testDatabase = await createTestDatabase();
-    users = new TypeOrmUserRepository(
-      testDatabase.dataSource.getRepository(
-        UserEntity,
-      ) as unknown as UserEntities,
-    );
-    identities = new TypeOrmIdentityRepository(
-      testDatabase.dataSource.getRepository(
-        IdentityEntity,
-      ) as unknown as IdentityEntities,
-    );
+    ({ users, identities } = userRepositories(testDatabase));
   });
 
   afterAll(async () => {
