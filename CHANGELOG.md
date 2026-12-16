@@ -56,6 +56,10 @@
 - The web client asks its host through a port: on the desktop it answers from
   the shell's bridge, and in a browser it supports nothing. The deployment the
   page names picks the answer, never whether a bridge is there
+- The desktop window gets its session: the shell places the refresh cookie in
+  a window session that lives only in memory, at each launch and right after
+  the profile is created, and the window blocks every other loopback address
+  and port
 
 ### Changed
 
