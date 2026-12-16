@@ -67,7 +67,7 @@ app
     }
     registerHostBridge(
       ipcMain,
-      hostBridgeHandlers(localAccess, { launchState }),
+      hostBridgeHandlers(localAccess, { launchState }, placeSession),
       () => runningApi.origin,
     );
     openLockedDownWindow(runningApi.origin, bridgePreload, windowSession);

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { LocalAccessAnswer } from "desktop-channel";
 import {
   hostBridgeHandlers,
@@ -46,12 +46,19 @@ describe("hostBridgeHandlers", () => {
     createProfile: ReturnType<typeof vi.fn>;
   };
   let state: HostBridgeState;
+  let placeSession: Mock<(refreshToken: string) => Promise<void>>;
   let handlers: BridgeHandlers;
 
   beforeEach(() => {
     localAccess = { requestSession: vi.fn(), createProfile: vi.fn() };
     state = { launchState: { step: "profile-needed" } };
-    handlers = hostBridgeHandlers(localAccess as LocalAccessClient, state);
+    placeSession = vi.fn<(refreshToken: string) => Promise<void>>();
+    placeSession.mockResolvedValue(undefined);
+    handlers = hostBridgeHandlers(
+      localAccess as LocalAccessClient,
+      state,
+      placeSession,
+    );
   });
 
   it("should say the host supports neither updates in place nor backups yet", async () => {
@@ -77,6 +84,18 @@ describe("hostBridgeHandlers", () => {
     expect(await handlers.getLaunchState()).toEqual({ step: "ready" });
   });
 
+  it("should place the new profile's session in the window", async () => {
+    const firstRefreshToken = randomBytes(32).toString("hex");
+    localAccess.createProfile.mockResolvedValue({
+      type: "session",
+      refreshToken: firstRefreshToken,
+    });
+
+    await handlers.createProfile({ firstName: "Ignacio" });
+
+    expect(placeSession).toHaveBeenCalledWith(firstRefreshToken);
+  });
+
   it("should pass on the API's refusal and stay waiting for a profile", async () => {
     localAccess.createProfile.mockResolvedValue({
       type: "profile-refused",
@@ -87,6 +106,7 @@ describe("hostBridgeHandlers", () => {
 
     expect(creation).toEqual({ created: false, reason: "invalid-name" });
     expect(state.launchState).toEqual({ step: "profile-needed" });
+    expect(placeSession).not.toHaveBeenCalled();
   });
 
   it("should refuse a second profile without asking the API", async () => {

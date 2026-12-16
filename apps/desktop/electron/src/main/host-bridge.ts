@@ -44,13 +44,7 @@ export const launchStateFrom = (answer: LocalAccessAnswer): LaunchState => {
   );
 };
 
-const creationFrom = (answer: LocalAccessAnswer): ProfileCreation => {
-  if (answer.type === "session") return { created: true };
-  if (answer.type === "profile-refused") {
-    return { created: false, reason: answer.reason };
-  }
-  return { created: false, reason: "unavailable" };
-};
+const UNAVAILABLE: ProfileCreation = { created: false, reason: "unavailable" };
 
 export interface HostBridgeState {
   launchState: LaunchState;
@@ -59,6 +53,7 @@ export interface HostBridgeState {
 export const hostBridgeHandlers = (
   localAccess: LocalAccessClient,
   state: HostBridgeState,
+  placeSession: (refreshToken: string) => Promise<void>,
 ): BridgeHandlers => ({
   getHostFacts: () => Promise.resolve(HOST_FACTS),
   getLaunchState: () => Promise.resolve(state.launchState),
@@ -69,14 +64,19 @@ export const hostBridgeHandlers = (
     const profile = profileNameFrom(value);
     if (!profile) return { created: false, reason: "invalid-name" };
 
-    const creation = await localAccess.createProfile(profile).then(
-      creationFrom,
-      (): ProfileCreation => ({
-        created: false,
-        reason: "unavailable",
-      }),
-    );
-    if (creation.created) state.launchState = { step: "ready" };
-    return creation;
+    let answer: LocalAccessAnswer;
+    try {
+      answer = await localAccess.createProfile(profile);
+    } catch {
+      return UNAVAILABLE;
+    }
+    if (answer.type === "profile-refused") {
+      return { created: false, reason: answer.reason };
+    }
+    if (answer.type !== "session") return UNAVAILABLE;
+
+    await placeSession(answer.refreshToken);
+    state.launchState = { step: "ready" };
+    return { created: true };
   },
 });
