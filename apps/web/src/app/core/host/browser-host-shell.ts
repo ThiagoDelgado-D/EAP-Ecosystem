@@ -1,0 +1,18 @@
+import type { HostFacts, LaunchState, ProfileCreation } from 'desktop-channel';
+import { HostShell } from './host-shell';
+
+const NOTHING_SUPPORTED: HostFacts = { inPlaceUpdates: false, backups: false };
+
+export class BrowserHostShell extends HostShell {
+  getHostFacts(): Promise<HostFacts> {
+    return Promise.resolve(NOTHING_SUPPORTED);
+  }
+
+  getLaunchState(): Promise<LaunchState> {
+    return Promise.resolve({ step: 'ready' });
+  }
+
+  createProfile(): Promise<ProfileCreation> {
+    return Promise.resolve({ created: false, reason: 'unavailable' });
+  }
+}

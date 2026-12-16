@@ -1,4 +1,7 @@
+import type { HostFacts } from 'desktop-channel';
 import { DEPLOYMENT_DESCRIPTOR_NAME } from './deployment';
+
+export const NOTHING_SUPPORTED: HostFacts = { inPlaceUpdates: false, backups: false };
 
 export function describeDeployment(deployment: string) {
   const descriptor = document.createElement('meta');
