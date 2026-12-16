@@ -235,7 +235,7 @@ refreshes as it does on a server. The window blocks every other loopback
 address and port, since the cookie would otherwise reach any program on the
 computer, as the 2026-11-17 revision of ADR-0020 decided. The cookie's name
 and path are named once in the shell's contract and the API keeps its copy
-checked against it.
+checked against it ([#501]).
 
 ## Known limits and deferred
 
@@ -287,3 +287,4 @@ checked against it.
 [#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
 [#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494
 [#500]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/500
+[#501]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/501
