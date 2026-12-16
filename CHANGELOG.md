@@ -60,6 +60,9 @@
   a window session that lives only in memory, at each launch and right after
   the profile is created, and the window blocks every other loopback address
   and port
+- On the desktop's first launch the onboarding's name step asks for a first
+  name and an optional last name, creates the profile through the shell, and
+  goes on to the intake with the new session
 
 ### Changed
 
