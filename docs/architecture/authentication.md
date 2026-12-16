@@ -220,7 +220,7 @@ profile and gets its first session in the same answer, as the 2026-11-17
 revision of ADR-0020 decided instead of an HTTP route that works without a
 session. Each launch revokes the previous one's session. The shell sends one
 request at a time and gives up after ten seconds, and the API answers a
-failure instead of leaving it waiting ([#PR]).
+failure instead of leaving it waiting ([#494]).
 
 ## Known limits and deferred
 
@@ -270,3 +270,4 @@ failure instead of leaving it waiting ([#PR]).
 [#371]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/371
 [#372]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/372
 [#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
+[#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494
