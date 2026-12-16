@@ -207,13 +207,15 @@ const appPage = async (port: number): Promise<DebuggingTarget | undefined> => {
   }
 };
 
+const STARTUP_ERROR = /(?<![A-Za-z])((?:Keystore|DatabaseKey|Api)\w*Error): /;
+
 const waitForOutcome = async (child: ChildProcess, port: number, waitSeconds: number): Promise<Outcome> => {
   let log = "";
   child.stdout?.on("data", (chunk) => (log += chunk));
   child.stderr?.on("data", (chunk) => (log += chunk));
   const deadline = Date.now() + waitSeconds * 1000;
   while (Date.now() < deadline) {
-    const error = /^((?:Keystore|DatabaseKey|Api)\w*Error): /m.exec(log);
+    const error = STARTUP_ERROR.exec(log);
     if (error) return { started: false, error: error[1], log };
     if (await appPage(port)) return { started: true, log };
     await sleep(500);
