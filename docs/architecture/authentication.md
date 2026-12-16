@@ -249,7 +249,7 @@ The shell could create the profile, but nothing in the window asked for it.
 The onboarding's name step now does it on the desktop's first launch, rather
 than a separate welcome screen before it: the guards send a learner without
 a session there when the host says a profile is needed, and the step creates
-the profile and opens its session before the intake goes on.
+the profile and opens its session before the intake goes on ([#502]).
 
 ## Known limits and deferred
 
@@ -298,3 +298,4 @@ the profile and opens its session before the intake goes on.
 [#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
 [#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494
 [#501]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/501
+[#502]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/502
