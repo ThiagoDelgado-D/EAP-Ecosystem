@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import type { Session } from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type WindowOpenHandler = (details: { url: string }) => { action: string };
@@ -14,16 +15,25 @@ type HeadersReceivedListener = (
   callback: (response: { responseHeaders: Record<string, string[]> }) => void,
 ) => void;
 
+type BeforeRequestListener = (
+  details: { url: string },
+  callback: (response: { cancel: boolean }) => void,
+) => void;
+
 class FakeWebContents extends EventEmitter {
   windowOpenHandler?: WindowOpenHandler;
   permissionRequestHandler?: PermissionRequestHandler;
   headersReceived?: { filter: { urls: string[] }; listener: HeadersReceivedListener };
+  beforeRequest?: BeforeRequestListener;
   readonly session = {
     setPermissionRequestHandler: (handler: PermissionRequestHandler) => {
       this.permissionRequestHandler = handler;
     },
     setPermissionCheckHandler: vi.fn(),
     webRequest: {
+      onBeforeRequest: (_: { urls: string[] }, listener: BeforeRequestListener) => {
+        this.beforeRequest = listener;
+      },
       onHeadersReceived: (filter: { urls: string[] }, listener: HeadersReceivedListener) => {
         this.headersReceived = { filter, listener };
       },
@@ -63,6 +73,7 @@ const { CONTENT_SECURITY_FLOOR } = await import("./window-policy.js");
 const appOrigin = `http://127.0.0.1:${49_152 + Math.floor(Math.random() * 16_000)}`;
 const savedArticle = "https://example.org/articles/spaced-repetition";
 const bridgePreload = "/opt/Cauce/resources/app/dist/preload/preload.cjs";
+const windowSession = { partition: "cauce-window" };
 
 const navigation = (url: string) => ({ url, preventDefault: vi.fn() });
 
@@ -72,7 +83,11 @@ describe("openLockedDownWindow", () => {
   beforeEach(() => {
     electron.windows.length = 0;
     electron.openExternal.mockReset();
-    const window = openLockedDownWindow(appOrigin, bridgePreload) as unknown as { webContents: FakeWebContents };
+    const window = openLockedDownWindow(
+      appOrigin,
+      bridgePreload,
+      windowSession as unknown as Session,
+    ) as unknown as { webContents: FakeWebContents };
     webContents = window.webContents;
   });
 
@@ -91,6 +106,27 @@ describe("openLockedDownWindow", () => {
       sandbox: true,
       contextIsolation: true,
     });
+  });
+
+  it("should keep the window in the session it was given", () => {
+    expect(electron.windows[0].options.webPreferences.session).toBe(windowSession);
+  });
+
+  it("should let the app reach its own API", () => {
+    const respond = vi.fn();
+
+    webContents.beforeRequest?.({ url: `${appOrigin}/api/v1/auth/refresh` }, respond);
+
+    expect(respond).toHaveBeenCalledWith({ cancel: false });
+  });
+
+  it("should block a request to another program on a loopback port", () => {
+    const respond = vi.fn();
+    const otherProgram = `http://127.0.0.1:${Number(new URL(appOrigin).port) + 1}/`;
+
+    webContents.beforeRequest?.({ url: otherProgram }, respond);
+
+    expect(respond).toHaveBeenCalledWith({ cancel: true });
   });
 
   it("should add the content security floor to every response from the app's origin", () => {

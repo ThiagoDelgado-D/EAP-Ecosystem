@@ -41,6 +41,7 @@ import { EnvironmentService } from "../config/environment.service.js";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
 import { CurrentUserId } from "../auth/current-user-id.decorator.js";
 import { clientIp, readCookie } from "./request-details.js";
+import { REFRESH_COOKIE } from "./refresh-cookie.js";
 import type { Response, Request } from "express";
 
 @Controller("api/v1/auth")
@@ -88,7 +89,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const rawRefreshToken = readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, REFRESH_COOKIE.name);
     if (!rawRefreshToken) throw new UnauthorizedException();
 
     const result = await refreshSession(
@@ -112,11 +113,11 @@ export class AuthController {
 
     if (result instanceof BaseError) throw toHttpException(result);
 
-    res.cookie("refreshToken", result.refreshToken, {
+    res.cookie(REFRESH_COOKIE.name, result.refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      path: "/api/v1/auth",
+      path: REFRESH_COOKIE.path,
       maxAge: 30 * 24 * 60 * 60 * 1000,
     });
 
@@ -129,7 +130,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const rawRefreshToken = readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, REFRESH_COOKIE.name);
 
     try {
       if (rawRefreshToken) {
@@ -142,11 +143,11 @@ export class AuthController {
         );
       }
     } finally {
-      res.clearCookie("refreshToken", {
+      res.clearCookie(REFRESH_COOKIE.name, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        path: "/api/v1/auth",
+        path: REFRESH_COOKIE.path,
       });
     }
   }
@@ -154,7 +155,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get("sessions")
   async getSessions(@Req() req: Request, @CurrentUserId() userId: UUID) {
-    const rawRefreshToken = readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, REFRESH_COOKIE.name);
     const currentHash = rawRefreshToken
       ? await this.cryptoService.hashToken(rawRefreshToken)
       : null;
@@ -195,7 +196,7 @@ export class AuthController {
     @Req() req: Request,
     @CurrentUserId() userId: UUID,
   ): Promise<void> {
-    const rawRefreshToken = readCookie(req, "refreshToken");
+    const rawRefreshToken = readCookie(req, REFRESH_COOKIE.name);
     if (!rawRefreshToken) throw new UnauthorizedException();
 
     const currentHash = await this.cryptoService.hashToken(rawRefreshToken);

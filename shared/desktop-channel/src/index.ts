@@ -29,3 +29,4 @@ export type ApiMessage =
   | { type: "startup-failed"; reason: string }
   | LocalAccessAnswer;
 export * from "./host-bridge.js";
+export * from "./refresh-cookie.js";

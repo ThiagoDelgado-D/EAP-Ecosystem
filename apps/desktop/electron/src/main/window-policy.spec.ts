@@ -3,6 +3,7 @@ import {
   CONTENT_SECURITY_FLOOR,
   externalLink,
   isAppUrl,
+  isForeignLoopback,
   isPermissionGranted,
   withContentSecurityFloor,
 } from "./window-policy.js";
@@ -31,6 +32,36 @@ describe("isAppUrl", () => {
 
   it("should reject something that isn't a URL", () => {
     expect(isAppUrl("not a url", appOrigin)).toBe(false);
+  });
+});
+
+describe("isForeignLoopback", () => {
+  it("should let the app reach its own API", () => {
+    expect(
+      isForeignLoopback(`${appOrigin}/api/v1/auth/refresh`, appOrigin),
+    ).toBe(false);
+  });
+
+  it.each([
+    ["another loopback port", `http://127.0.0.1:${appPort + 1}/`],
+    ["the same port under another host name", `http://localhost:${appPort}/`],
+    ["another address in the loopback range", `http://127.0.0.2:${appPort}/`],
+    ["the loopback address written short", "http://127.1:8080/"],
+    ["IPv6 loopback", `http://[::1]:${appPort}/`],
+    ["IPv4 loopback mapped into IPv6", "http://[::ffff:127.0.0.1]:5432/"],
+    ["every interface", "http://0.0.0.0:6379/"],
+    ["a subdomain of localhost", "http://sync.localhost:3000/"],
+    ["a WebSocket to another port", `ws://127.0.0.1:${appPort + 1}/socket`],
+  ])("should block %s", (_, otherProgram) => {
+    expect(isForeignLoopback(otherProgram, appOrigin)).toBe(true);
+  });
+
+  it("should leave a website to the content security policy", () => {
+    expect(isForeignLoopback(savedArticle, appOrigin)).toBe(false);
+  });
+
+  it("should leave something that isn't a URL alone", () => {
+    expect(isForeignLoopback("not a url", appOrigin)).toBe(false);
   });
 });
 
