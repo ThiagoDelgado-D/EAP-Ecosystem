@@ -62,6 +62,7 @@ const { CONTENT_SECURITY_FLOOR } = await import("./window-policy.js");
 
 const appOrigin = `http://127.0.0.1:${49_152 + Math.floor(Math.random() * 16_000)}`;
 const savedArticle = "https://example.org/articles/spaced-repetition";
+const bridgePreload = "/opt/Cauce/resources/app/dist/preload/preload.cjs";
 
 const navigation = (url: string) => ({ url, preventDefault: vi.fn() });
 
@@ -71,7 +72,7 @@ describe("openLockedDownWindow", () => {
   beforeEach(() => {
     electron.windows.length = 0;
     electron.openExternal.mockReset();
-    const window = openLockedDownWindow(appOrigin) as unknown as { webContents: FakeWebContents };
+    const window = openLockedDownWindow(appOrigin, bridgePreload) as unknown as { webContents: FakeWebContents };
     webContents = window.webContents;
   });
 
@@ -81,6 +82,14 @@ describe("openLockedDownWindow", () => {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: false,
+    });
+  });
+
+  it("should load only the host bridge's preload, keeping the sandbox", () => {
+    expect(electron.windows[0].options.webPreferences).toMatchObject({
+      preload: bridgePreload,
+      sandbox: true,
+      contextIsolation: true,
     });
   });
 

@@ -28,3 +28,4 @@ export type ApiMessage =
   | { type: "secrets-request" }
   | { type: "startup-failed"; reason: string }
   | LocalAccessAnswer;
+export * from "./host-bridge.js";

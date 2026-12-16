@@ -35,10 +35,10 @@ is about).
 | 14  | Disable or limit new windows                    | Covered        | Every new window is refused; allowed links go to the system browser (`window.ts`, [#466])                                                                    |
 | 15  | Don't use `openExternal` with untrusted content | Covered        | Only `https`, `http` and `mailto` links from another origin, handed over as the parsed link (`window-policy.ts`, [#466])                                     |
 | 16  | Use a current version of Electron               | Open           | Electron 45 today; security alerts cover known vulnerabilities, and routine upgrades are proposed in [#472]                                                  |
-| 17  | Validate the sender of IPC messages             | Not applicable | The window has no preload and no IPC; the only channel is between the shell and the API process it started ([#461], `desktop-channel`, [#469])               |
+| 17  | Validate the sender of IPC messages             | Covered        | Bridge handlers run only for the main frame at the API's current origin, and only the contract's operations exist (`register-host-bridge.ts`, [#484])        |
 | 18  | Avoid `file://`, prefer a custom protocol       | Covered        | The client is served over HTTP from the API, and `file:` navigations are blocked without reaching the system ([#461], [#466])                                |
 | 19  | Check which fuses to change                     | Open           | With packaging: turn off running as Node, `NODE_OPTIONS` and the inspector flags, and turn on archive integrity and loading the app only from it ([#409])    |
-| 20  | Don't expose Electron APIs to untrusted content | Covered        | No preload script exposes anything, and only the main process may import Electron, which `yarn check:boundaries` enforces ([#469])                           |
+| 20  | Don't expose Electron APIs to untrusted content | Covered        | The preload exposes only the contract's operations, never `ipcRenderer`; only the main process and the preload entry may import Electron ([#469], [#484])    |
 
 ## OWASP Top 10
 
@@ -89,3 +89,4 @@ items fail CI if they regress.
 [#477]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/477
 [#478]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/478
 [#483]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/483
+[#484]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/484

@@ -1,0 +1,28 @@
+import type { LocalProfileName, ProfileRefusal } from "./index.js";
+
+export interface HostFacts {
+  inPlaceUpdates: boolean;
+  backups: boolean;
+}
+
+export type LaunchState = { step: "profile-needed" } | { step: "ready" };
+
+export type ProfileCreation =
+  | { created: true }
+  | { created: false; reason: ProfileRefusal | "unavailable" };
+
+export interface HostBridge {
+  getHostFacts(): Promise<HostFacts>;
+  getLaunchState(): Promise<LaunchState>;
+  createProfile(profile: LocalProfileName): Promise<ProfileCreation>;
+}
+
+export type HostOperation = keyof HostBridge;
+
+export const HOST_BRIDGE_NAME = "cauceHost";
+
+export const HOST_OPERATIONS = {
+  getHostFacts: "host:get-facts",
+  getLaunchState: "host:get-launch-state",
+  createProfile: "host:create-profile",
+} as const satisfies Record<HostOperation, string>;

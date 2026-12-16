@@ -21,11 +21,14 @@ const openInSystem = (url: string, appOrigin: string): void => {
   if (link) void shell.openExternal(link);
 };
 
-export const openLockedDownWindow = (appOrigin: string): BrowserWindow => {
+export const openLockedDownWindow = (
+  appOrigin: string,
+  preload: string,
+): BrowserWindow => {
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
-    webPreferences: lockedDownPreferences,
+    webPreferences: { ...lockedDownPreferences, preload },
   });
   const { webContents } = window;
 

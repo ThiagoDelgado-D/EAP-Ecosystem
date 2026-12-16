@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from "vitest";
+import { HOST_OPERATIONS } from "desktop-channel";
+import { hostBridge } from "./host-bridge.js";
+
+describe("hostBridge", () => {
+  it("should expose exactly the contract's operations", () => {
+    const bridge = hostBridge(vi.fn());
+
+    expect(Object.keys(bridge).sort()).toEqual(
+      Object.keys(HOST_OPERATIONS).sort(),
+    );
+  });
+
+  it("should ask for the host's facts on their own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue({});
+
+    await hostBridge(invoke).getHostFacts();
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.getHostFacts);
+  });
+
+  it("should ask for the launch state on its own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue({ step: "ready" });
+
+    const launchState = await hostBridge(invoke).getLaunchState();
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.getLaunchState);
+    expect(launchState).toEqual({ step: "ready" });
+  });
+
+  it("should send only the profile's names when creating it", async () => {
+    const invoke = vi.fn().mockResolvedValue({ created: true });
+    const profileWithExtraField = {
+      firstName: "Ludmila",
+      lastName: "Szabó",
+      email: "unexpected@example.com",
+    };
+
+    await hostBridge(invoke).createProfile(profileWithExtraField);
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.createProfile, {
+      firstName: "Ludmila",
+      lastName: "Szabó",
+    });
+  });
+});

@@ -6,7 +6,7 @@
   "type": "module",
   "main": "dist/main/main.js",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node build.ts",
     "type-check": "tsc --noEmit",
     "test": "vitest --run",
     "start": "install-electron && yarn build && electron .",
@@ -15,6 +15,7 @@
   "devDependencies": {
     "desktop-channel": "workspace:^",
     "electron": "45.6.2",
+    "esbuild": "^0.28.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   }

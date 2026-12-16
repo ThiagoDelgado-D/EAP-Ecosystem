@@ -283,6 +283,46 @@ const probeWindow = async (port: number): Promise<string[]> => {
   check("Node in the page", await evaluate("typeof require + typeof process + typeof module"), "undefinedundefinedundefined");
   check("deployment told to the page", await evaluate("document.querySelector('meta[name=\"cauce-deployment\"]')?.content"), "desktop");
   check(
+    "host bridge operations",
+    await evaluate("Object.keys(window.cauceHost).sort().join()"),
+    "createProfile,getHostFacts,getLaunchState",
+  );
+  check(
+    "host bridge in an embedded frame",
+    await evaluate(
+      "new Promise((resolve) => { const frame = document.createElement('iframe'); frame.onload = () => resolve(typeof frame.contentWindow.cauceHost); document.body.append(frame); })",
+    ),
+    "undefined",
+  );
+  check(
+    "launch state on the first launch",
+    await evaluate(
+      "window.cauceHost.getLaunchState().then((state) => state.step)",
+    ),
+    "profile-needed",
+  );
+  check(
+    "creating the profile",
+    await evaluate(
+      "window.cauceHost.createProfile({ firstName: 'Smoke' }).then((creation) => String(creation.created))",
+    ),
+    "true",
+  );
+  check(
+    "launch state once the profile exists",
+    await evaluate(
+      "window.cauceHost.getLaunchState().then((state) => state.step)",
+    ),
+    "ready",
+  );
+  check(
+    "a second profile",
+    await evaluate(
+      "window.cauceHost.createProfile({ firstName: 'Again' }).then((creation) => creation.reason)",
+    ),
+    "profile-exists",
+  );
+  check(
     "inline script",
     await evaluate(
       "new Promise((resolve) => { const script = document.createElement('script'); script.textContent = 'window.smokeInlineScript = 1'; document.head.append(script); setTimeout(() => resolve(String(window.smokeInlineScript)), 200); })",
