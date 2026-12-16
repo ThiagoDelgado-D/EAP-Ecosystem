@@ -1,6 +1,12 @@
 import type { INestApplication } from "@nestjs/common";
 import type { AddressInfo } from "node:net";
 import type { ApiMessage, ShellMessage, ShellSecrets } from "desktop-channel";
+import {
+  answerLocalAccess,
+  isLocalAccessRequest,
+  localAccessFrom,
+  type LocalAccess,
+} from "./local-access.js";
 
 export interface ShellPort {
   postMessage(message: ApiMessage): void;
@@ -22,12 +28,20 @@ const parentPort = (): ShellPort | undefined =>
 export const connectToShell = (
   app: INestApplication,
   shell: ShellPort | undefined = parentPort(),
+  localAccess?: LocalAccess,
 ): void => {
   if (!shell) return;
+  const access = localAccess ?? localAccessFrom(app);
 
   shell.on("message", ({ data }) => {
     if (data.type === "shutdown") {
       void app.close().then(() => process.exit(0));
+      return;
+    }
+    if (isLocalAccessRequest(data)) {
+      void answerLocalAccess(data, access).then((answer) =>
+        shell.postMessage(answer),
+      );
     }
   });
 
