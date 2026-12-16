@@ -9,7 +9,7 @@ import { preferredPasswordStore } from "./password-store.js";
 import { registerHostBridge } from "./register-host-bridge.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
-import { WINDOW_PARTITION } from "./window-session.js";
+import { placeRefreshCookie, WINDOW_PARTITION } from "./window-session.js";
 
 const passwordStore = preferredPasswordStore(
   process.platform,
@@ -53,8 +53,18 @@ app
     api = runningApi;
     runningApi.process.once("exit", () => app.quit());
     const localAccess = localAccessClient(runningApi.process);
-    const launchState = launchStateFrom(await localAccess.requestSession());
+    const launchAnswer = await localAccess.requestSession();
+    const launchState = launchStateFrom(launchAnswer);
     const windowSession = session.fromPartition(WINDOW_PARTITION);
+    const placeSession = (refreshToken: string) =>
+      placeRefreshCookie(
+        windowSession.cookies,
+        runningApi.origin,
+        refreshToken,
+      );
+    if (launchAnswer.type === "session") {
+      await placeSession(launchAnswer.refreshToken);
+    }
     registerHostBridge(
       ipcMain,
       hostBridgeHandlers(localAccess, { launchState }),
