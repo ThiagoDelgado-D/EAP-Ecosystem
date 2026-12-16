@@ -1,0 +1,124 @@
+import { randomBytes } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LocalAccessAnswer } from "desktop-channel";
+import {
+  hostBridgeHandlers,
+  launchStateFrom,
+  LocalAccessUnavailableError,
+  type BridgeHandlers,
+  type HostBridgeState,
+} from "./host-bridge.js";
+import type { LocalAccessClient } from "./local-access.js";
+
+const sessionAnswer = (): LocalAccessAnswer => ({
+  type: "session",
+  refreshToken: randomBytes(32).toString("hex"),
+});
+
+describe("launchStateFrom", () => {
+  it("should ask for a profile when the API has none", () => {
+    const launchState = launchStateFrom({ type: "no-profile" });
+
+    expect(launchState).toEqual({ step: "profile-needed" });
+  });
+
+  it("should be ready when the API opens the profile's session", () => {
+    const launchState = launchStateFrom(sessionAnswer());
+
+    expect(launchState).toEqual({ step: "ready" });
+  });
+
+  it("should fail with the API's reason when it can't tell", () => {
+    const failure: LocalAccessAnswer = {
+      type: "local-access-failed",
+      reason: "database is locked",
+    };
+
+    expect(() => launchStateFrom(failure)).toThrow(
+      new LocalAccessUnavailableError(failure.reason).message,
+    );
+  });
+});
+
+describe("hostBridgeHandlers", () => {
+  let localAccess: {
+    requestSession: ReturnType<typeof vi.fn>;
+    createProfile: ReturnType<typeof vi.fn>;
+  };
+  let state: HostBridgeState;
+  let handlers: BridgeHandlers;
+
+  beforeEach(() => {
+    localAccess = { requestSession: vi.fn(), createProfile: vi.fn() };
+    state = { launchState: { step: "profile-needed" } };
+    handlers = hostBridgeHandlers(localAccess as LocalAccessClient, state);
+  });
+
+  it("should say the host supports neither updates in place nor backups yet", async () => {
+    const hostFacts = await handlers.getHostFacts();
+
+    expect(hostFacts).toEqual({ inPlaceUpdates: false, backups: false });
+  });
+
+  it("should tell the current launch state", async () => {
+    const launchState = await handlers.getLaunchState();
+
+    expect(launchState).toEqual({ step: "profile-needed" });
+  });
+
+  it("should create the profile and become ready", async () => {
+    const profile = { firstName: "Soledad", lastName: "Núñez" };
+    localAccess.createProfile.mockResolvedValue(sessionAnswer());
+
+    const creation = await handlers.createProfile(profile);
+
+    expect(localAccess.createProfile).toHaveBeenCalledWith(profile);
+    expect(creation).toEqual({ created: true });
+    expect(await handlers.getLaunchState()).toEqual({ step: "ready" });
+  });
+
+  it("should pass on the API's refusal and stay waiting for a profile", async () => {
+    localAccess.createProfile.mockResolvedValue({
+      type: "profile-refused",
+      reason: "invalid-name",
+    });
+
+    const creation = await handlers.createProfile({ firstName: "   " });
+
+    expect(creation).toEqual({ created: false, reason: "invalid-name" });
+    expect(state.launchState).toEqual({ step: "profile-needed" });
+  });
+
+  it("should refuse a second profile without asking the API", async () => {
+    state.launchState = { step: "ready" };
+
+    const creation = await handlers.createProfile({ firstName: "Tomás" });
+
+    expect(creation).toEqual({ created: false, reason: "profile-exists" });
+    expect(localAccess.createProfile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no profile at all", undefined],
+    ["a plain string", "Valentina"],
+    ["a first name that isn't text", { firstName: 42 }],
+    [
+      "a last name that isn't text",
+      { firstName: "Valentina", lastName: ["Ríos"] },
+    ],
+  ])("should refuse %s without asking the API", async (_, malformedProfile) => {
+    const creation = await handlers.createProfile(malformedProfile);
+
+    expect(creation).toEqual({ created: false, reason: "invalid-name" });
+    expect(localAccess.createProfile).not.toHaveBeenCalled();
+  });
+
+  it("should say creating the profile is unavailable when the API doesn't answer", async () => {
+    localAccess.createProfile.mockRejectedValue(new Error("timed out"));
+
+    const creation = await handlers.createProfile({ firstName: "Agustín" });
+
+    expect(creation).toEqual({ created: false, reason: "unavailable" });
+    expect(state.launchState).toEqual({ step: "profile-needed" });
+  });
+});
