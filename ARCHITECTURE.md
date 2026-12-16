@@ -52,17 +52,17 @@ token in memory and the refresh token in an `httpOnly` cookie scoped to
 
 A Yarn workspaces monorepo (ADR-0001), ESM throughout (ADR-0006).
 
-| Package                     | Layer                     | May depend on                                           |
-| --------------------------- | ------------------------- | ------------------------------------------------------- |
-| `shared/domain-lib`         | Shared kernel             | Nothing internal                                        |
-| `shared/infrastructure-lib` | Shared adapters           | `domain-lib`                                            |
-| `<area>/domain`             | Domain                    | `domain-lib`                                            |
-| `<area>/application`        | Application               | Its own `domain`, `domain-lib`                          |
-| `<area>/infrastructure`     | Infrastructure            | Its own `domain` and `application`, the shared packages |
-| `apps/api`                  | Composition root and HTTP | Every package                                           |
-| `apps/web`                  | Client                    | Type-only imports of the error types (ADR-0030)         |
-| `apps/desktop/electron`     | Desktop shell             | `desktop-channel` types, Electron                       |
-| `shared/desktop-channel`    | Shell and API contract    | Nothing internal; types only                            |
+| Package                     | Layer                              | May depend on                                                                                |
+| --------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `shared/domain-lib`         | Shared kernel                      | Nothing internal                                                                             |
+| `shared/infrastructure-lib` | Shared adapters                    | `domain-lib`                                                                                 |
+| `<area>/domain`             | Domain                             | `domain-lib`                                                                                 |
+| `<area>/application`        | Application                        | Its own `domain`, `domain-lib`                                                               |
+| `<area>/infrastructure`     | Infrastructure                     | Its own `domain` and `application`, the shared packages                                      |
+| `apps/api`                  | Composition root and HTTP          | Every package                                                                                |
+| `apps/web`                  | Client                             | Type-only imports of the error types (ADR-0030) and of the host bridge's contract (ADR-0018) |
+| `apps/desktop/electron`     | Desktop shell                      | `desktop-channel` types, Electron                                                            |
+| `shared/desktop-channel`    | Shell, API and web client contract | Nothing internal                                                                             |
 
 No area's package depends on another area's package. How areas still read
 each other's data is described in [Across modules](#across-modules).

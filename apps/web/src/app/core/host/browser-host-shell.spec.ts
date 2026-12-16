@@ -1,0 +1,25 @@
+import { BrowserHostShell } from './browser-host-shell';
+import type { HostShell } from './host-shell';
+import { NOTHING_SUPPORTED } from './host.fixtures';
+
+describe('BrowserHostShell', () => {
+  test('should support nothing', async () => {
+    const host = new BrowserHostShell();
+
+    await expect(host.getHostFacts()).resolves.toEqual(NOTHING_SUPPORTED);
+  });
+
+  test('should have nothing to do before the app starts', async () => {
+    const host = new BrowserHostShell();
+
+    await expect(host.getLaunchState()).resolves.toEqual({ step: 'ready' });
+  });
+
+  test('should not create a profile', async () => {
+    const host: HostShell = new BrowserHostShell();
+
+    const creation = await host.createProfile({ firstName: 'Lucía' });
+
+    expect(creation).toEqual({ created: false, reason: 'unavailable' });
+  });
+});

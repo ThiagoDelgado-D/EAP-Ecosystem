@@ -53,6 +53,9 @@
   named operations: what the host supports, the launch state, and creating the
   profile. The shell answers only the app's main frame at the API's current
   origin, and the smoke test creates the profile through it
+- The web client asks its host through a port: on the desktop it answers from
+  the shell's bridge, and in a browser it supports nothing. The deployment the
+  page names picks the answer, never whether a bridge is there
 
 ### Changed
 

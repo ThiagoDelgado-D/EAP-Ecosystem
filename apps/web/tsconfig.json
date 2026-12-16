@@ -28,6 +28,9 @@
       "domain-lib": [
         "../../shared/domain-lib/src/index.ts"
       ],
+      "desktop-channel": [
+        "../../shared/desktop-channel/src/index.ts"
+      ],
       "@learning-resource/domain": [
         "../../learning-resource/domain/src/index.ts"
       ],
