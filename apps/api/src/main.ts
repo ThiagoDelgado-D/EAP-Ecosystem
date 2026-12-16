@@ -4,7 +4,12 @@ import { configureRequestHandling } from "./app-setup.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { serveWebClient } from "./web-client.js";
 import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-shell.js";
-import { isDesktopDeployment, useShellSecrets } from "./shell-secrets.js";
+import {
+  DESKTOP_DEPLOYMENT,
+  isDesktopDeployment,
+  SERVER_DEPLOYMENT,
+  useShellSecrets,
+} from "./shell-secrets.js";
 import { rejectForeignHost } from "./desktop-host.js";
 import { sendApiResponsesUncached } from "./no-store.js";
 import { sendContentSecurityPolicy } from "./content-security-policy.js";
@@ -28,7 +33,7 @@ async function bootstrap() {
   }
   configureRequestHandling(app);
   if (process.env.WEB_DIST) {
-    serveWebClient(app, process.env.WEB_DIST);
+    serveWebClient(app, process.env.WEB_DIST, isDesktop ? DESKTOP_DEPLOYMENT : SERVER_DEPLOYMENT);
   }
   if (!isDesktop) {
     app.enableCors({

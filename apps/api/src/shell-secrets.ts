@@ -1,6 +1,7 @@
 import type { ShellSecrets } from "desktop-channel";
 
 export const DESKTOP_DEPLOYMENT = "desktop";
+export const SERVER_DEPLOYMENT = "server";
 
 let secretsFromShell: ShellSecrets | undefined;
 
