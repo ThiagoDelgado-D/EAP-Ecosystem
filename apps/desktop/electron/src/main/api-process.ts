@@ -97,6 +97,7 @@ export const startApi = (
         api.kill();
         return;
       }
+      if (message.type !== "listening") return;
       settle();
       resolve({ process: api, origin: `http://${LOOPBACK_HOST}:${message.port}` });
     });

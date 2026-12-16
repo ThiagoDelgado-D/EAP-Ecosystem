@@ -4,9 +4,27 @@ export interface ShellSecrets {
   refreshTokenSecret: string;
 }
 
-export type ShellMessage = { type: "shutdown" } | { type: "secrets"; secrets: ShellSecrets };
+export interface LocalProfileName {
+  firstName: string;
+  lastName?: string | null;
+}
+
+export type ProfileRefusal = "profile-exists" | "invalid-name";
+
+export type ShellMessage =
+  | { type: "shutdown" }
+  | { type: "secrets"; secrets: ShellSecrets }
+  | { type: "session-request" }
+  | { type: "create-profile"; profile: LocalProfileName };
+
+export type LocalAccessAnswer =
+  | { type: "session"; refreshToken: string }
+  | { type: "no-profile" }
+  | { type: "profile-refused"; reason: ProfileRefusal }
+  | { type: "local-access-failed"; reason: string };
 
 export type ApiMessage =
   | { type: "listening"; port: number }
   | { type: "secrets-request" }
-  | { type: "startup-failed"; reason: string };
+  | { type: "startup-failed"; reason: string }
+  | LocalAccessAnswer;

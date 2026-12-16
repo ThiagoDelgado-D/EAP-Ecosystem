@@ -130,6 +130,18 @@ describe("startApi", () => {
     });
   });
 
+  it("should keep waiting for the port when another message arrives first", async () => {
+    const starting = startApi(launch, secrets);
+    const unrelatedAnswer: ApiMessage = { type: "no-profile" };
+
+    api.emit("message", unrelatedAnswer);
+    reportListening();
+
+    await expect(starting).resolves.toMatchObject({
+      origin: `http://127.0.0.1:${assignedPort}`,
+    });
+  });
+
   it("should hand its secrets over the channel when the API asks for them", () => {
     void startApi(launch, secrets);
 
