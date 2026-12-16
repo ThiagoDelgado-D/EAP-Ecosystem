@@ -1,4 +1,9 @@
-import { BrowserWindow, shell, type WebPreferences } from "electron";
+import {
+  BrowserWindow,
+  shell,
+  type Session,
+  type WebPreferences,
+} from "electron";
 import {
   externalLink,
   isAppUrl,
@@ -25,11 +30,16 @@ const openInSystem = (url: string, appOrigin: string): void => {
 export const openLockedDownWindow = (
   appOrigin: string,
   preload: string,
+  windowSession: Session,
 ): BrowserWindow => {
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
-    webPreferences: { ...lockedDownPreferences, preload },
+    webPreferences: {
+      ...lockedDownPreferences,
+      preload,
+      session: windowSession,
+    },
   });
   const { webContents } = window;
 

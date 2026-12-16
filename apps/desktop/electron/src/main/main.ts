@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { app, dialog, ipcMain } from "electron";
+import { app, dialog, ipcMain, session } from "electron";
 import { startApi, stopApi, type RunningApi } from "./api-process.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
@@ -9,6 +9,7 @@ import { preferredPasswordStore } from "./password-store.js";
 import { registerHostBridge } from "./register-host-bridge.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
+import { WINDOW_PARTITION } from "./window-session.js";
 
 const passwordStore = preferredPasswordStore(
   process.platform,
@@ -53,12 +54,13 @@ app
     runningApi.process.once("exit", () => app.quit());
     const localAccess = localAccessClient(runningApi.process);
     const launchState = launchStateFrom(await localAccess.requestSession());
+    const windowSession = session.fromPartition(WINDOW_PARTITION);
     registerHostBridge(
       ipcMain,
       hostBridgeHandlers(localAccess, { launchState }),
       () => runningApi.origin,
     );
-    openLockedDownWindow(runningApi.origin, bridgePreload);
+    openLockedDownWindow(runningApi.origin, bridgePreload, windowSession);
   })
   .catch((error: unknown) => {
     showStartupError(error);

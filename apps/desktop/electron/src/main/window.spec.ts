@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import type { Session } from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type WindowOpenHandler = (details: { url: string }) => { action: string };
@@ -72,6 +73,7 @@ const { CONTENT_SECURITY_FLOOR } = await import("./window-policy.js");
 const appOrigin = `http://127.0.0.1:${49_152 + Math.floor(Math.random() * 16_000)}`;
 const savedArticle = "https://example.org/articles/spaced-repetition";
 const bridgePreload = "/opt/Cauce/resources/app/dist/preload/preload.cjs";
+const windowSession = { partition: "cauce-window" };
 
 const navigation = (url: string) => ({ url, preventDefault: vi.fn() });
 
@@ -81,7 +83,11 @@ describe("openLockedDownWindow", () => {
   beforeEach(() => {
     electron.windows.length = 0;
     electron.openExternal.mockReset();
-    const window = openLockedDownWindow(appOrigin, bridgePreload) as unknown as { webContents: FakeWebContents };
+    const window = openLockedDownWindow(
+      appOrigin,
+      bridgePreload,
+      windowSession as unknown as Session,
+    ) as unknown as { webContents: FakeWebContents };
     webContents = window.webContents;
   });
 
@@ -100,6 +106,10 @@ describe("openLockedDownWindow", () => {
       sandbox: true,
       contextIsolation: true,
     });
+  });
+
+  it("should keep the window in the session it was given", () => {
+    expect(electron.windows[0].options.webPreferences.session).toBe(windowSession);
   });
 
   it("should let the app reach its own API", () => {
