@@ -49,6 +49,10 @@
   only the app's scripts and loads fonts, sounds and data only from the app
 - The page the API serves says which deployment it runs in, desktop or server,
   so the web client knows it before anyone signs in
+- The desktop window reaches the shell through a preload that exposes only
+  named operations: what the host supports, the launch state, and creating the
+  profile. The shell answers only the app's main frame at the API's current
+  origin, and the smoke test creates the profile through it
 
 ### Changed
 
