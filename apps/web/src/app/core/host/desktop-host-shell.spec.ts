@@ -1,0 +1,28 @@
+import type { LocalProfileName } from 'desktop-channel';
+import { DesktopHostShell } from './desktop-host-shell';
+import { EVERYTHING_SUPPORTED, shellBridge } from './host.fixtures';
+
+describe('DesktopHostShell', () => {
+  test('should support what the shell says', async () => {
+    const host = new DesktopHostShell(shellBridge());
+
+    await expect(host.getHostFacts()).resolves.toEqual(EVERYTHING_SUPPORTED);
+  });
+
+  test("should start from the shell's launch state", async () => {
+    const host = new DesktopHostShell(shellBridge());
+
+    await expect(host.getLaunchState()).resolves.toEqual({ step: 'profile-needed' });
+  });
+
+  test("should hand the learner's name to the shell when creating the profile", async () => {
+    const bridge = shellBridge();
+    const host = new DesktopHostShell(bridge);
+    const newcomer: LocalProfileName = { firstName: 'Joaquín', lastName: 'Müller' };
+
+    const creation = await host.createProfile(newcomer);
+
+    expect(creation).toEqual({ created: true });
+    expect(bridge.createProfile).toHaveBeenCalledWith(newcomer);
+  });
+});

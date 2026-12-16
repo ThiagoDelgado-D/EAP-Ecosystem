@@ -1,0 +1,26 @@
+import type {
+  HostBridge,
+  HostFacts,
+  LaunchState,
+  LocalProfileName,
+  ProfileCreation,
+} from 'desktop-channel';
+import { HostShell } from './host-shell';
+
+export class DesktopHostShell extends HostShell {
+  constructor(private readonly bridge: HostBridge) {
+    super();
+  }
+
+  getHostFacts(): Promise<HostFacts> {
+    return this.bridge.getHostFacts();
+  }
+
+  getLaunchState(): Promise<LaunchState> {
+    return this.bridge.getLaunchState();
+  }
+
+  createProfile(profile: LocalProfileName): Promise<ProfileCreation> {
+    return this.bridge.createProfile(profile);
+  }
+}
