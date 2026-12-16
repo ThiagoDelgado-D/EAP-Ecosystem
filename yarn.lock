@@ -6655,6 +6655,7 @@ __metadata:
   dependencies:
     desktop-channel: "workspace:^"
     electron: "npm:45.6.2"
+    esbuild: "npm:^0.28.1"
     typescript: "npm:^5.9.3"
     vitest: "npm:^4.1.12"
   languageName: unknown
