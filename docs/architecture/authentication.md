@@ -119,6 +119,12 @@ as an injected `CurrentUser`, never as a field of the request model
   429, 5xx) is retried twice before the learner is sent to sign-in with the
   error: after one and then two seconds, or, on a 429, after the
   `retryAfterSeconds` the API sends, up to five seconds.
+- On the desktop's first launch there's no session to refresh. When the host
+  port says a profile is needed, `authGuard` sends the learner to the
+  onboarding instead of sign-in, and `onboardingGuard` lets them in. Its
+  name step then asks for a first name and an optional last name, creates
+  the profile through the host port, and refreshes, which opens the session
+  the shell just placed.
 - `tokenRefreshInterceptor` handles a 401: it retries with the current token
   if another refresh already renewed it, and otherwise refreshes and
   retries.
@@ -237,11 +243,16 @@ computer, as the 2026-11-17 revision of ADR-0020 decided. The cookie's name
 and path are named once in the shell's contract and the API keeps its copy
 checked against it ([#501]).
 
+### 2026-12-16 — The desktop's first launch asks for the profile
+
+The shell could create the profile, but nothing in the window asked for it.
+The onboarding's name step now does it on the desktop's first launch, rather
+than a separate welcome screen before it: the guards send a learner without
+a session there when the host says a profile is needed, and the step creates
+the profile and opens its session before the intake goes on.
+
 ## Known limits and deferred
 
-- **The desktop's first launch has no form yet.** The shell can create the
-  profile and place its session, but the web client doesn't ask for the
-  learner's name yet ([#500]).
 - **Reuse detection is deferred.** A rotated token presented after the grace
   window is rejected, but the learner's other sessions aren't revoked. It
   belongs to the post-MVP "Advanced Auth & Profile" item on the wiki's
@@ -286,5 +297,4 @@ checked against it ([#501]).
 [#372]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/372
 [#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
 [#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494
-[#500]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/500
 [#501]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/501
