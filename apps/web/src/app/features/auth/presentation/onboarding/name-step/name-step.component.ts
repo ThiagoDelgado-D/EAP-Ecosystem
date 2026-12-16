@@ -1,6 +1,11 @@
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MODULE_CARDS } from '../module-cards';
+
+export interface LearnerName {
+  firstName: string;
+  lastName: string | null;
+}
 
 @Component({
   selector: 'app-name-step',
@@ -11,14 +16,27 @@ import { MODULE_CARDS } from '../module-cards';
 export class NameStepComponent {
   readonly initialName = input('');
   readonly email = input('');
-  readonly nameSubmit = output<string>();
+  readonly firstLaunch = input(false);
+  readonly loading = input(false);
+  readonly error = input<string | null>(null);
+  readonly nameSubmit = output<LearnerName>();
 
   readonly modules = MODULE_CARDS;
   readonly nameValue = linkedSignal(() => this.initialName());
+  readonly lastNameValue = signal('');
   readonly isValid = computed(() => this.nameValue().trim().length > 0);
+  readonly nameMissing = signal(false);
 
   submit(): void {
-    if (!this.isValid()) return;
-    this.nameSubmit.emit(this.nameValue().trim());
+    if (this.loading()) return;
+    if (!this.isValid()) {
+      this.nameMissing.set(true);
+      return;
+    }
+    this.nameMissing.set(false);
+    this.nameSubmit.emit({
+      firstName: this.nameValue().trim(),
+      lastName: this.lastNameValue().trim() || null,
+    });
   }
 }

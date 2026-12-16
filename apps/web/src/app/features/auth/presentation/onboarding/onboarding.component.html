@@ -10,6 +10,9 @@
           <app-name-step
             [initialName]="firstName()"
             [email]="email"
+            [firstLaunch]="firstLaunch()"
+            [loading]="loading()"
+            [error]="error()"
             (nameSubmit)="onNameSubmit($event)"
           />
         }
