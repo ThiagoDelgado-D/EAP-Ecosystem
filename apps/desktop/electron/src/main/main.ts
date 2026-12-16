@@ -1,9 +1,12 @@
 import { join } from "node:path";
-import { app, dialog } from "electron";
+import { app, dialog, ipcMain } from "electron";
 import { startApi, stopApi, type RunningApi } from "./api-process.js";
 import { loadDatabaseKey } from "./database-key.js";
+import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { electronKeystore } from "./keystore.js";
+import { localAccessClient } from "./local-access.js";
 import { preferredPasswordStore } from "./password-store.js";
+import { registerHostBridge } from "./register-host-bridge.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
 
@@ -17,6 +20,7 @@ if (passwordStore) {
 }
 
 const repositoryRoot = join(import.meta.dirname, "..", "..", "..", "..", "..");
+const bridgePreload = join(import.meta.dirname, "..", "preload", "preload.cjs");
 const apiFolder = join(repositoryRoot, "apps", "api");
 const dataFolder = app.getPath("userData");
 
@@ -44,9 +48,17 @@ app
   .whenReady()
   .then(async () => {
     const databaseKey = await loadDatabaseKey(electronKeystore, databaseKeyLocation);
-    api = await startApi(launch, deriveShellSecrets(databaseKey));
-    api.process.once("exit", () => app.quit());
-    openLockedDownWindow(api.origin);
+    const runningApi = await startApi(launch, deriveShellSecrets(databaseKey));
+    api = runningApi;
+    runningApi.process.once("exit", () => app.quit());
+    const localAccess = localAccessClient(runningApi.process);
+    const launchState = launchStateFrom(await localAccess.requestSession());
+    registerHostBridge(
+      ipcMain,
+      hostBridgeHandlers(localAccess, { launchState }),
+      () => runningApi.origin,
+    );
+    openLockedDownWindow(runningApi.origin, bridgePreload);
   })
   .catch((error: unknown) => {
     showStartupError(error);
