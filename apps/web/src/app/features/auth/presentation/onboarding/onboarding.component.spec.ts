@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { HostShell } from '@core/host/host-shell';
 import { AuthStore } from '@features/auth/application/auth.store';
 import { OPTIONAL_MODULES } from '@features/auth/domain/auth.model';
+import { AuthHttpService } from '@features/auth/infrastructure/auth-http.service';
 import { IntakeHttpService } from '@features/auth/infrastructure/intake-http.service';
 import { OnboardingHttpService } from '@features/auth/infrastructure/onboarding-http.service';
 import {
@@ -21,12 +23,14 @@ const OFFLINE_STATUS = 0;
 describe('OnboardingComponent', () => {
   const intakeService = { previewSetup: vi.fn() };
   const onboardingService = { completeOnboarding: vi.fn() };
+  const host = { createProfile: vi.fn() };
+  const authHttp = { refresh: vi.fn() };
   const onboardedLearner = learner(LEARNER_NAME);
   let component: OnboardingComponent;
   let navigate: ReturnType<typeof vi.spyOn>;
 
   async function answerIntake(): Promise<void> {
-    component.onNameSubmit(LEARNER_ANSWER);
+    await component.onNameSubmit(LEARNER_ANSWER);
     component.onGoalsSubmit(examPrepAnswers.goals);
     await component.onStyleSubmit([examPrepAnswers.studyStyle]);
   }
@@ -38,6 +42,8 @@ describe('OnboardingComponent', () => {
         provideRouter([]),
         { provide: IntakeHttpService, useValue: intakeService },
         { provide: OnboardingHttpService, useValue: onboardingService },
+        { provide: HostShell, useValue: host },
+        { provide: AuthHttpService, useValue: authHttp },
       ],
     });
     TestBed.inject(AuthStore).setSession(learner(LEARNER_NAME), crypto.randomUUID());
@@ -95,7 +101,7 @@ describe('OnboardingComponent', () => {
 
   test('completes onboarding with every module on when the learner skips the intake', async () => {
     onboardingService.completeOnboarding.mockResolvedValue(onboardedLearner);
-    component.onNameSubmit(LEARNER_ANSWER);
+    await component.onNameSubmit(LEARNER_ANSWER);
 
     await component.onSkip();
 
@@ -132,5 +138,72 @@ describe('OnboardingComponent', () => {
     component.goTo('goals');
 
     expect(component.error()).toBeNull();
+  });
+
+  test("doesn't create a profile for a learner who already has a session", async () => {
+    await component.onNameSubmit(LEARNER_ANSWER);
+
+    expect(host.createProfile).not.toHaveBeenCalled();
+    expect(component.step()).toBe('goals');
+  });
+
+  describe('on the first launch of the desktop app', () => {
+    const newcomer = { firstName: 'Joaquín', lastName: 'Müller' };
+
+    beforeEach(() => {
+      TestBed.inject(AuthStore).clearSession();
+      component = TestBed.createComponent(OnboardingComponent).componentInstance;
+    });
+
+    test('creates the profile, opens its session and moves on to the goals', async () => {
+      const firstSession = { user: learner(newcomer.firstName), accessToken: crypto.randomUUID() };
+      host.createProfile.mockResolvedValue({ created: true });
+      authHttp.refresh.mockResolvedValue(firstSession);
+
+      await component.onNameSubmit(newcomer);
+
+      expect(host.createProfile).toHaveBeenCalledWith(newcomer);
+      expect(TestBed.inject(AuthStore).accessToken()).toBe(firstSession.accessToken);
+      expect(component.firstLaunch()).toBe(false);
+      expect(component.step()).toBe('goals');
+    });
+
+    test('stays on the name with the reason when the name is refused', async () => {
+      host.createProfile.mockResolvedValue({ created: false, reason: 'invalid-name' });
+
+      await component.onNameSubmit({ firstName: 'x'.repeat(101), lastName: null });
+
+      expect(component.step()).toBe('name');
+      expect(component.error()).toBe('Enter a first name of up to 100 characters.');
+      expect(authHttp.refresh).not.toHaveBeenCalled();
+    });
+
+    test('lets the learner try again when the profile is unavailable', async () => {
+      host.createProfile.mockResolvedValue({ created: false, reason: 'unavailable' });
+
+      await component.onNameSubmit(newcomer);
+
+      expect(component.step()).toBe('name');
+      expect(component.error()).toBe("Couldn't create your profile. Try again.");
+      expect(component.loading()).toBe(false);
+    });
+
+    test('goes to the app when the profile already exists', async () => {
+      host.createProfile.mockResolvedValue({ created: false, reason: 'profile-exists' });
+
+      await component.onNameSubmit(newcomer);
+
+      expect(navigate).toHaveBeenCalledWith(['/']);
+    });
+
+    test('stays on the name with the reason when the new session fails to open', async () => {
+      host.createProfile.mockResolvedValue({ created: true });
+      authHttp.refresh.mockRejectedValue(new ApiError(NETWORK_ERROR, OFFLINE_STATUS, undefined));
+
+      await component.onNameSubmit(newcomer);
+
+      expect(component.step()).toBe('name');
+      expect(component.error()).toBe(ERROR_MESSAGES[NETWORK_ERROR]);
+    });
   });
 });

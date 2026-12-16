@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import type { ProfileCreation } from 'desktop-channel';
+import { HostShell } from '@core/host/host-shell';
 import { AuthStore } from '@features/auth/application/auth.store';
+import { AuthHttpService } from '@features/auth/infrastructure/auth-http.service';
 import {
   OnboardingHttpService,
   type CompleteOnboardingRequest,
@@ -25,6 +28,13 @@ const STEPS = ['name', 'goals', 'style', 'setup'] as const;
 
 type OnboardingStep = (typeof STEPS)[number];
 
+type CreationRefusal = Extract<ProfileCreation, { created: false }>['reason'];
+
+const PROFILE_REFUSAL_MESSAGES: Record<Exclude<CreationRefusal, 'profile-exists'>, string> = {
+  'invalid-name': 'Enter a first name of up to 100 characters.',
+  unavailable: "Couldn't create your profile. Try again.",
+};
+
 @Component({
   selector: 'app-onboarding',
   standalone: true,
@@ -41,6 +51,8 @@ export class OnboardingComponent {
   private readonly onboardingService = inject(OnboardingHttpService);
   private readonly intakeService = inject(IntakeHttpService);
   private readonly authStore = inject(AuthStore);
+  private readonly authHttp = inject(AuthHttpService);
+  private readonly host = inject(HostShell);
   private readonly router = inject(Router);
 
   readonly STEPS = STEPS;
@@ -48,6 +60,7 @@ export class OnboardingComponent {
   readonly STUDY_STYLE_OPTIONS = STUDY_STYLE_OPTIONS;
   readonly step = signal<OnboardingStep>('name');
   readonly stepNumber = computed(() => STEPS.indexOf(this.step()) + 1);
+  readonly firstLaunch = signal(!this.authStore.isAuthenticated());
   readonly firstName = signal(this.authStore.currentUser()?.firstName ?? '');
   readonly email = this.authStore.currentUser()?.email ?? '';
   readonly goals = signal<IntakeGoal[]>([]);
@@ -65,9 +78,41 @@ export class OnboardingComponent {
     this.step.set(step);
   }
 
-  onNameSubmit({ firstName }: LearnerName): void {
+  async onNameSubmit({ firstName, lastName }: LearnerName): Promise<void> {
     this.firstName.set(firstName);
+    if (this.firstLaunch()) {
+      await this.createProfile({ firstName, lastName });
+      return;
+    }
     this.goTo('goals');
+  }
+
+  private async createProfile(profile: LearnerName): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      const creation = await this.host.createProfile(profile);
+      if (!creation.created) {
+        await this.refuseProfile(creation.reason);
+        return;
+      }
+      const session = await this.authHttp.refresh();
+      this.authStore.setSession(session.user, session.accessToken);
+      this.firstLaunch.set(false);
+      this.goTo('goals');
+    } catch (error) {
+      this.error.set(messageOf(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async refuseProfile(reason: CreationRefusal): Promise<void> {
+    if (reason === 'profile-exists') {
+      await this.router.navigate(['/']);
+      return;
+    }
+    this.error.set(PROFILE_REFUSAL_MESSAGES[reason]);
   }
 
   onGoalsSubmit(goals: IntakeGoal[]): void {
