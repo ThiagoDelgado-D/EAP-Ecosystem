@@ -23,6 +23,7 @@ interface Scenario {
   prepare?: (userData: string) => void;
   expect: Expectation;
   probeWindow?: boolean;
+  probeSession?: boolean;
   waitSeconds?: number;
 }
 
@@ -61,6 +62,7 @@ const scenarios: Scenario[] = [
     sandbox: "learner",
     keyring: "unlocked",
     expect: { starts: true },
+    probeSession: true,
   },
   {
     name: "a database without its key is refused",
@@ -270,6 +272,27 @@ const appRendered = async (
   }
 };
 
+const REFRESH_STATUS = "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
+
+const probeSession = async (port: number): Promise<string[]> => {
+  const evaluate = await evaluateInWindow(port);
+  const failures: string[] = [];
+  const page = await appPage(port);
+  await appRendered(evaluate, page ? new URL(page.url).origin : undefined);
+  const check = (label: string, actual: unknown, expected: unknown) => {
+    if (actual !== expected) failures.push(`${label}: expected ${String(expected)}, got ${String(actual)}`);
+  };
+
+  check("launch state on the next launch", await evaluate("window.cauceHost.getLaunchState().then((state) => state.step)"), "ready");
+  check("refresh on the next launch", await evaluate(REFRESH_STATUS), 200);
+  return failures;
+};
+
+const refreshCookieOnDisk = (userData: string): boolean =>
+  readdirSync(userData, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .some((entry) => readFileSync(join(entry.parentPath, entry.name)).includes("refreshToken"));
+
 const probeWindow = async (port: number): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
   const failures: string[] = [];
@@ -294,6 +317,7 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "undefined",
   );
+  check("refresh before the profile exists", await evaluate(REFRESH_STATUS), 401);
   check(
     "launch state on the first launch",
     await evaluate(
@@ -308,6 +332,7 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "true",
   );
+  check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
   check(
     "launch state once the profile exists",
     await evaluate(
@@ -381,6 +406,7 @@ const run = async (scenario: Scenario): Promise<string[]> => {
       failures.push("a key was written without a keystore to protect it");
     }
     if (outcome.started && scenario.probeWindow) failures.push(...(await probeWindow(port)));
+    if (outcome.started && scenario.probeSession) failures.push(...(await probeSession(port)));
     if (outcome.started) await closeWindow(child, port);
     if (failures.length > 0) console.error(outcome.log.split("\n").slice(-30).join("\n"));
     return failures;
@@ -392,6 +418,9 @@ const run = async (scenario: Scenario): Promise<string[]> => {
 let failed = false;
 for (const scenario of scenarios.filter((candidate) => candidate.platforms.includes(process.platform))) {
   const failures = await run(scenario);
+  if (scenario.probeSession && refreshCookieOnDisk(join(runRoot, scenario.sandbox, "user-data"))) {
+    failures.push("the refresh cookie was written to disk");
+  }
   failed ||= failures.length > 0;
   console.log(`${failures.length === 0 ? "ok  " : "FAIL"} ${scenario.name}`);
   for (const failure of failures) console.log(`     ${failure}`);
