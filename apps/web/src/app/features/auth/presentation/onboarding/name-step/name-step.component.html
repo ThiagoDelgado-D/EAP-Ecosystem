@@ -71,12 +71,22 @@
     }
   </div>
 
+  @if (error()) {
+    <p class="text-xs text-energy-high" role="alert">{{ error() }}</p>
+  }
+
   <button
     type="button"
     (click)="submit()"
+    [disabled]="loading()"
+    [attr.aria-busy]="loading()"
     class="btn btn-primary w-full justify-center py-3! disabled:cursor-not-allowed disabled:opacity-40"
   >
-    Continue
+    @if (loading()) {
+      Creating your profile...
+    } @else {
+      Continue
+    }
     <svg
       width="16"
       height="16"

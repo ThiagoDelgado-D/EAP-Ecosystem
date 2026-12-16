@@ -17,6 +17,8 @@ export class NameStepComponent {
   readonly initialName = input('');
   readonly email = input('');
   readonly firstLaunch = input(false);
+  readonly loading = input(false);
+  readonly error = input<string | null>(null);
   readonly nameSubmit = output<LearnerName>();
 
   readonly modules = MODULE_CARDS;
@@ -26,6 +28,7 @@ export class NameStepComponent {
   readonly nameMissing = signal(false);
 
   submit(): void {
+    if (this.loading()) return;
     if (!this.isValid()) {
       this.nameMissing.set(true);
       return;

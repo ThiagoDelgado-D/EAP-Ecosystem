@@ -45,6 +45,17 @@ describe('NameStepComponent', () => {
     );
   });
 
+  test("doesn't send the name twice while the profile is being created", () => {
+    const nameSubmit = vi.fn();
+    component.nameSubmit.subscribe(nameSubmit);
+    fixture.componentRef.setInput('loading', true);
+
+    component.nameValue.set(TYPED_NAME);
+    component.submit();
+
+    expect(nameSubmit).not.toHaveBeenCalled();
+  });
+
   test('asks for an optional last name instead of the email on a first launch', () => {
     fixture.componentRef.setInput('firstLaunch', true);
     fixture.componentRef.setInput('email', LEARNER_EMAIL);
@@ -63,6 +74,16 @@ describe('NameStepComponent', () => {
     component.submit();
 
     expect(nameSubmit).toHaveBeenCalledWith({ firstName: 'Soledad', lastName: 'Núñez' });
+  });
+
+  test("shows why the profile couldn't be created", () => {
+    const unavailable = "Couldn't create your profile. Try again.";
+    fixture.componentRef.setInput('error', unavailable);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      unavailable,
+    );
   });
 
   test('shows the email the learner signed in with', () => {
