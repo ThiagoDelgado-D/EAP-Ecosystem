@@ -52,6 +52,15 @@ export const authGuard: CanActivateFn = async () => {
   return router.createUrlTree([REDIRECTS.signIn]);
 };
 
+export const onboardingGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const host = inject(HostShell);
+
+  if (await restoreSession()) return true;
+  if (await profileNeeded(host)) return true;
+  return router.createUrlTree([REDIRECTS.signIn]);
+};
+
 async function refreshRetryingTransientFailures(
   authHttp: AuthHttpService,
   retryDelaysMs: readonly number[] = REFRESH_RETRY_DELAYS_MS,

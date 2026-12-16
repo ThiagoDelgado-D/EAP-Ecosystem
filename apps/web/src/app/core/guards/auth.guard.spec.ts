@@ -17,7 +17,12 @@ import {
 } from '@features/auth/infrastructure/mocks/refresh-response.fixture';
 import { learner } from '@features/recommendation/application/mocks/learner.fixture';
 import { HostShell } from '@core/host/host-shell';
-import { authGuard, MAX_REFRESH_RETRY_AFTER_MS, REFRESH_RETRY_DELAYS_MS } from './auth.guard';
+import {
+  authGuard,
+  MAX_REFRESH_RETRY_AFTER_MS,
+  onboardingGuard,
+  REFRESH_RETRY_DELAYS_MS,
+} from './auth.guard';
 
 const REDIRECT_URLS = {
   signIn: '/auth/sign-in',
@@ -61,8 +66,8 @@ describe('authGuard', () => {
     vi.useRealTimers();
   });
 
-  const runGuard = () =>
-    TestBed.runInInjectionContext(() => authGuard({} as never, {} as never)) as Promise<
+  const runGuard = (guard = authGuard) =>
+    TestBed.runInInjectionContext(() => guard({} as never, {} as never)) as Promise<
       boolean | UrlTree
     >;
 
@@ -156,5 +161,30 @@ describe('authGuard', () => {
     rejectRefresh(await nextRefresh());
 
     expect(urlOf(await guard)).toBe(REDIRECT_URLS.onboarding);
+  });
+
+  describe('onboardingGuard', () => {
+    test('lets a learner with a session into the onboarding', async () => {
+      authStore.setSession(learner('Ada'), crypto.randomUUID());
+
+      expect(await runGuard(onboardingGuard)).toBe(true);
+    });
+
+    test('lets a first launch on the desktop into the onboarding without a session', async () => {
+      host.getLaunchState.mockResolvedValue({ step: 'profile-needed' });
+      const guard = runGuard(onboardingGuard);
+
+      rejectRefresh(await nextRefresh());
+
+      expect(await guard).toBe(true);
+    });
+
+    test('sends someone without a session to sign in when no profile is needed', async () => {
+      const guard = runGuard(onboardingGuard);
+
+      rejectRefresh(await nextRefresh());
+
+      expect(urlOf(await guard)).toBe(REDIRECT_URLS.signIn);
+    });
   });
 });
