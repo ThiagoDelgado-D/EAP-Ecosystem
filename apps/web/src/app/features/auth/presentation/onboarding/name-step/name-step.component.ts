@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MODULE_CARDS } from '../module-cards';
 
@@ -16,9 +16,14 @@ export class NameStepComponent {
   readonly modules = MODULE_CARDS;
   readonly nameValue = linkedSignal(() => this.initialName());
   readonly isValid = computed(() => this.nameValue().trim().length > 0);
+  readonly nameMissing = signal(false);
 
   submit(): void {
-    if (!this.isValid()) return;
+    if (!this.isValid()) {
+      this.nameMissing.set(true);
+      return;
+    }
+    this.nameMissing.set(false);
     this.nameSubmit.emit(this.nameValue().trim());
   }
 }

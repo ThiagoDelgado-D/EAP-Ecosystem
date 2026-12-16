@@ -17,9 +17,15 @@
       placeholder="Your first name"
       autocomplete="given-name"
       [(ngModel)]="nameValue"
+      (ngModelChange)="nameMissing.set(false)"
       (keydown.enter)="submit()"
+      [attr.aria-invalid]="nameMissing()"
+      [attr.aria-describedby]="nameMissing() ? 'first-name-missing' : null"
       class="input py-3! text-base"
     />
+    @if (nameMissing()) {
+      <p id="first-name-missing" class="text-xs text-energy-high">Enter your first name.</p>
+    }
   </div>
 
   @if (email()) {
@@ -50,7 +56,6 @@
   <button
     type="button"
     (click)="submit()"
-    [disabled]="!isValid()"
     class="btn btn-primary w-full justify-center py-3! disabled:cursor-not-allowed disabled:opacity-40"
   >
     Continue

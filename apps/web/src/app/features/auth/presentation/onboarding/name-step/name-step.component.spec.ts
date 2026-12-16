@@ -31,14 +31,18 @@ describe('NameStepComponent', () => {
     expect(nameSubmit).toHaveBeenCalledWith(TYPED_NAME);
   });
 
-  test("doesn't continue with a blank name", () => {
+  test("doesn't continue with a blank name, and says what's missing", () => {
     const nameSubmit = vi.fn();
     component.nameSubmit.subscribe(nameSubmit);
 
     component.nameValue.set('   ');
     component.submit();
+    fixture.detectChanges();
 
     expect(nameSubmit).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('#first-name-missing').textContent).toContain(
+      'Enter your first name.',
+    );
   });
 
   test('shows the email the learner signed in with', () => {
