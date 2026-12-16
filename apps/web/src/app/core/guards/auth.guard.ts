@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { type AnyApiError, isApiError } from '@core/errors/api-error';
 import { messageFor } from '@core/errors/error-messages';
+import { HostShell } from '@core/host/host-shell';
 import { ToastService } from '@core/toast/toast.service';
 import { AuthStore } from '@features/auth/application/auth.store';
 import {
@@ -13,10 +14,14 @@ import {
 export const REFRESH_RETRY_DELAYS_MS: readonly number[] = [1000, 2000];
 export const MAX_REFRESH_RETRY_AFTER_MS = 5000;
 
-export const authGuard: CanActivateFn = async () => {
+const REDIRECTS = {
+  signIn: '/auth/sign-in',
+  onboarding: '/onboarding',
+} as const;
+
+async function restoreSession(): Promise<boolean> {
   const store = inject(AuthStore);
   const authHttp = inject(AuthHttpService);
-  const router = inject(Router);
   const toast = inject(ToastService);
 
   if (store.isAuthenticated()) return true;
@@ -29,8 +34,22 @@ export const authGuard: CanActivateFn = async () => {
     if (isApiError(refreshError) && !isSessionRejected(refreshError)) {
       toast.show(messageFor(refreshError), 'error');
     }
-    return router.createUrlTree(['/auth/sign-in']);
+    return false;
   }
+}
+
+async function profileNeeded(host: HostShell): Promise<boolean> {
+  const launchState = await host.getLaunchState();
+  return launchState.step === 'profile-needed';
+}
+
+export const authGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const host = inject(HostShell);
+
+  if (await restoreSession()) return true;
+  if (await profileNeeded(host)) return router.createUrlTree([REDIRECTS.onboarding]);
+  return router.createUrlTree([REDIRECTS.signIn]);
 };
 
 async function refreshRetryingTransientFailures(

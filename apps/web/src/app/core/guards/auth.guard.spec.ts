@@ -16,13 +16,24 @@ import {
   refreshResponseFor,
 } from '@features/auth/infrastructure/mocks/refresh-response.fixture';
 import { learner } from '@features/recommendation/application/mocks/learner.fixture';
+import { HostShell } from '@core/host/host-shell';
 import { authGuard, MAX_REFRESH_RETRY_AFTER_MS, REFRESH_RETRY_DELAYS_MS } from './auth.guard';
 
-const SIGN_IN_URL = '/auth/sign-in';
+const REDIRECT_URLS = {
+  signIn: '/auth/sign-in',
+  onboarding: '/onboarding',
+} as const;
+const SESSION_REJECTED_RESPONSE = { status: 401, statusText: 'Unauthorized' };
 const REJECTED_REFRESH_ERROR = 'INVALID_OR_EXPIRED_CODE_ERROR' satisfies ApiErrorName;
 const RATE_LIMITED_ERROR = 'TOO_MANY_REQUESTS_ERROR' satisfies ApiErrorName;
+const SESSION_REJECTED_ERROR = 'UNAUTHORIZED_ERROR' satisfies ApiErrorName;
 const RATE_LIMITED_RESPONSE = { status: 429, statusText: 'Too Many Requests' };
 const [FIRST_RETRY_DELAY_MS, SECOND_RETRY_DELAY_MS] = REFRESH_RETRY_DELAYS_MS;
+
+const host = { getLaunchState: vi.fn() };
+
+const rejectRefresh = (refresh: TestRequest) =>
+  refresh.flush({ error: SESSION_REJECTED_ERROR }, SESSION_REJECTED_RESPONSE);
 
 describe('authGuard', () => {
   let httpController: HttpTestingController;
@@ -31,11 +42,13 @@ describe('authGuard', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    host.getLaunchState.mockResolvedValue({ step: 'ready' });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
+        { provide: HostShell, useValue: host },
       ],
     });
     httpController = TestBed.inject(HttpTestingController);
@@ -86,7 +99,7 @@ describe('authGuard', () => {
       { status: 400, statusText: 'Bad Request' },
     );
 
-    expect(urlOf(await guard)).toBe(SIGN_IN_URL);
+    expect(urlOf(await guard)).toBe(REDIRECT_URLS.signIn);
     httpController.expectNone(REFRESH_URL);
     expect(toast.toasts()).toEqual([]);
   });
@@ -114,7 +127,7 @@ describe('authGuard', () => {
     await vi.advanceTimersByTimeAsync(SECOND_RETRY_DELAY_MS);
     await failWithNetworkError();
 
-    expect(urlOf(await guard)).toBe(SIGN_IN_URL);
+    expect(urlOf(await guard)).toBe(REDIRECT_URLS.signIn);
     expect(toast.toasts().map((t) => t.message)).toEqual([
       messageFor(new ApiError(NETWORK_ERROR, 0, undefined)),
     ]);
@@ -134,5 +147,14 @@ describe('authGuard', () => {
     (await nextRefresh()).flush(refreshResponseFor('Ada'));
 
     expect(await guard).toBe(true);
+  });
+
+  test('sends a first launch on the desktop to the onboarding instead of sign in', async () => {
+    host.getLaunchState.mockResolvedValue({ step: 'profile-needed' });
+    const guard = runGuard();
+
+    rejectRefresh(await nextRefresh());
+
+    expect(urlOf(await guard)).toBe(REDIRECT_URLS.onboarding);
   });
 });
