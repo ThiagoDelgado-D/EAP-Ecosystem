@@ -40,6 +40,10 @@
 - The desktop app's profile signs in with an identity of its own, `local`,
   whose subject is the profile's id, and needs only a first name: email and
   last name became optional, and an email is still unique when present
+- The desktop shell opens the profile's session over the channel between the
+  processes, never through an HTTP route: the API creates the profile when
+  there is none yet and hands back a refresh token, revoking the previous
+  launch's session
 - The desktop window has a content security policy: the API sends it in the
   desktop deployment and the shell adds a floor of its own, so the page runs
   only the app's scripts and loads fonts, sounds and data only from the app
