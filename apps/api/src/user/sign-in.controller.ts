@@ -38,6 +38,7 @@ import { VerifySignInDto } from "./dto/request/verify-sign-in.dto.js";
 import { toHttpException } from "../errors/domain-error-mapper.js";
 import { EnvironmentService } from "../config/environment.service.js";
 import { clientIp, readCookie } from "./request-details.js";
+import { REFRESH_COOKIE } from "./refresh-cookie.js";
 import type { Response, Request } from "express";
 
 const GOOGLE_OAUTH_STATE_COOKIE = "google_oauth_state";
@@ -110,11 +111,11 @@ export class SignInController {
     );
     if (result instanceof BaseError) toHttpException(result);
 
-    res.cookie("refreshToken", result.refreshToken, {
+    res.cookie(REFRESH_COOKIE.name, result.refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      path: "/api/v1/auth",
+      path: REFRESH_COOKIE.path,
       maxAge: 30 * 24 * 60 * 60 * 1000,
     });
 
@@ -202,11 +203,11 @@ export class SignInController {
       return;
     }
 
-    res.cookie("refreshToken", result.refreshToken, {
+    res.cookie(REFRESH_COOKIE.name, result.refreshToken, {
       httpOnly: true,
       secure: this.env.isProduction,
       sameSite: "strict",
-      path: "/api/v1/auth",
+      path: REFRESH_COOKIE.path,
       maxAge: 30 * 24 * 60 * 60 * 1000,
     });
 
