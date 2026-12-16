@@ -5,3 +5,4 @@ export * from "./handle-google-oauth.js";
 export * from "./refresh-session.js";
 export * from "./sign-out.js";
 export * from "./open-local-session.js";
+export * from "./create-local-profile.js";
