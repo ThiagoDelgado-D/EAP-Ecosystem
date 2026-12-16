@@ -57,7 +57,14 @@ sequenceDiagram
    is the learner's own id, and needs only a first name: `email` and
    `lastName` are optional on `User` and on the shared `Person`, and an email
    stays unique when present. Linking by email never matches a learner
-   without one.
+   without one. No HTTP route creates the profile or opens its session: the
+   shell asks over the channel between the processes (`local-access.ts`).
+   `createLocalProfile` trims the names, refuses a blank or overlong one and
+   a second profile, and stores a blank last name as none. `openLocalSession`
+   finds the `local` identity, revokes the profile's active sessions and
+   hands the shell a new refresh token, so each launch leaves one session.
+   With no profile yet the shell is told so, which is how it knows to ask
+   for one.
 
 ### Tokens and sessions
 
@@ -135,6 +142,7 @@ as an injected `CurrentUser`, never as a field of the request model
 | Persistence    | `user/infrastructure/src/repositories/typeorm-session-repository.ts`, `apps/api/src/database/migrations/`                                |
 | Crypto and JWT | `shared/infrastructure-lib/src/services/crypto-service-impl.ts`, `shared/infrastructure-lib/src/services/jwt-service-impl.ts`            |
 | HTTP           | `apps/api/src/user/auth.controller.ts`, `apps/api/src/auth/`                                                                             |
+| Desktop        | `apps/api/src/local-access.ts`, `apps/desktop/electron/src/main/local-access.ts`, `shared/desktop-channel/src/index.ts`                  |
 | Configuration  | `apps/api/src/config/environment.service.ts`, `apps/api/.env.example`                                                                    |
 | Web client     | `features/auth/`, `core/guards/auth.guard.ts`, `core/interceptors/auth.interceptor.ts`, `core/interceptors/token-refresh.interceptor.ts` |
 
@@ -204,12 +212,21 @@ revision of ADR-0020 decided. On SQLite, dropping a `NOT NULL` rebuilds the
 dropping the old table would otherwise delete every row that references a
 learner ([#481]).
 
+### 2026-12-16 — The shell opens the desktop session
+
+The profile could sign in but nothing opened its session. The shell now asks
+the API for one over the channel between the processes, or creates the
+profile and gets its first session in the same answer, as the 2026-11-17
+revision of ADR-0020 decided instead of an HTTP route that works without a
+session. Each launch revokes the previous one's session. The shell sends one
+request at a time and gives up after ten seconds, and the API answers a
+failure instead of leaving it waiting ([#494]).
+
 ## Known limits and deferred
 
-- **The desktop profile can't open a session yet.** The `local` identity
-  exists, but the shell asking the API for a session over the channel between
-  the processes, and the first-launch profile form, are still to come
-  (ADR-0020, 2026-11-17 revision).
+- **The desktop window doesn't use the session yet.** The shell can open it,
+  but placing the refresh cookie in the window and the first-launch profile
+  form are still to come (ADR-0020, 2026-11-17 revision).
 - **Reuse detection is deferred.** A rotated token presented after the grace
   window is rejected, but the learner's other sessions aren't revoked. It
   belongs to the post-MVP "Advanced Auth & Profile" item on the wiki's
@@ -253,3 +270,4 @@ learner ([#481]).
 [#371]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/371
 [#372]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/372
 [#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
+[#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494

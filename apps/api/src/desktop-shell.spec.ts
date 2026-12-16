@@ -11,6 +11,7 @@ import {
   SecretsTimeoutError,
   type ShellPort,
 } from "./desktop-shell.js";
+import type { LocalAccess } from "./local-access.js";
 
 class FakeShellPort implements ShellPort {
   readonly received: ApiMessage[] = [];
@@ -18,6 +19,11 @@ class FakeShellPort implements ShellPort {
 
   postMessage(message: ApiMessage): void {
     this.received.push(message);
+    this.events.emit("posted", message);
+  }
+
+  nextMessage(): Promise<ApiMessage> {
+    return new Promise((resolve) => this.events.once("posted", resolve));
   }
 
   on(event: "message", listener: (event: { data: ShellMessage }) => void): void {
@@ -28,6 +34,11 @@ class FakeShellPort implements ShellPort {
     this.events.emit("message", { data });
   }
 }
+
+const unusedLocalAccess: LocalAccess = {
+  openSession: () => Promise.reject(new Error("not expected in this test")),
+  createProfile: () => Promise.reject(new Error("not expected in this test")),
+};
 
 describe("connectToShell", () => {
   let app: INestApplication;
@@ -48,7 +59,7 @@ describe("connectToShell", () => {
   it("should tell the shell the port the operating system assigned", () => {
     const assignedPort = (app.getHttpServer().address() as { port: number }).port;
 
-    connectToShell(app, shell);
+    connectToShell(app, shell, unusedLocalAccess);
 
     expect(shell.received).toEqual([{ type: "listening", port: assignedPort }]);
   });
@@ -61,13 +72,29 @@ describe("connectToShell", () => {
       });
     });
     const close = jest.spyOn(app, "close");
-    connectToShell(app, shell);
+    connectToShell(app, shell, unusedLocalAccess);
 
     shell.send({ type: "shutdown" });
     await closing;
 
     expect(close).toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(0);
+  });
+
+  it("should answer the shell's session request over the channel", async () => {
+    const issuedRefreshToken = randomBytes(32).toString("hex");
+    connectToShell(app, shell, {
+      ...unusedLocalAccess,
+      openSession: () => Promise.resolve({ refreshToken: issuedRefreshToken }),
+    });
+    const answering = shell.nextMessage();
+
+    shell.send({ type: "session-request" });
+
+    expect(await answering).toEqual({
+      type: "session",
+      refreshToken: issuedRefreshToken,
+    });
   });
 
   it("should do nothing when the API runs without a shell", () => {

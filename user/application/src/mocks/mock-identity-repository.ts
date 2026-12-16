@@ -41,6 +41,12 @@ export function mockIdentityRepository(
       return this.identities.filter((i) => i.userId === userId);
     },
 
+    async findOneByProvider(
+      provider: IdentityProvider,
+    ): Promise<Identity | null> {
+      return this.identities.find((i) => i.provider === provider) ?? null;
+    },
+
     reset(): void {
       this.identities = [];
     },

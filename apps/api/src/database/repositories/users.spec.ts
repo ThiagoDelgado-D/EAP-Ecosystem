@@ -29,6 +29,19 @@ import { insertLearner } from "../testing/insert-learner.js";
 type UserEntities = ConstructorParameters<typeof TypeOrmUserRepository>[0];
 type IdentityEntities = ConstructorParameters<typeof TypeOrmIdentityRepository>[0];
 
+const userRepositories = (testDatabase: TestDatabase) => ({
+  users: new TypeOrmUserRepository(
+    testDatabase.dataSource.getRepository(
+      UserEntity,
+    ) as unknown as UserEntities,
+  ),
+  identities: new TypeOrmIdentityRepository(
+    testDatabase.dataSource.getRepository(
+      IdentityEntity,
+    ) as unknown as IdentityEntities,
+  ),
+});
+
 describe(`learner preferences on ${testDatabaseEngine}`, () => {
   let testDatabase: TestDatabase;
   let users: TypeOrmUserRepository;
@@ -104,16 +117,7 @@ describe(`local profiles on ${testDatabaseEngine}`, () => {
 
   beforeAll(async () => {
     testDatabase = await createTestDatabase();
-    users = new TypeOrmUserRepository(
-      testDatabase.dataSource.getRepository(
-        UserEntity,
-      ) as unknown as UserEntities,
-    );
-    identities = new TypeOrmIdentityRepository(
-      testDatabase.dataSource.getRepository(
-        IdentityEntity,
-      ) as unknown as IdentityEntities,
-    );
+    ({ users, identities } = userRepositories(testDatabase));
   });
 
   afterAll(async () => {
@@ -166,6 +170,47 @@ describe(`local profiles on ${testDatabaseEngine}`, () => {
     const foundIdentity = await identities.findByProvider(
       IdentityProvider.LOCAL,
       localProfile.id,
+    );
+
+    expect(foundIdentity?.userId).toBe(localProfile.id);
+  });
+});
+
+describe(`the local identity on ${testDatabaseEngine}`, () => {
+  let testDatabase: TestDatabase;
+  let users: TypeOrmUserRepository;
+  let identities: TypeOrmIdentityRepository;
+
+  beforeAll(async () => {
+    testDatabase = await createTestDatabase();
+    ({ users, identities } = userRepositories(testDatabase));
+  });
+
+  afterAll(async () => {
+    await testDatabase.destroy();
+  });
+
+  test("should find no local identity before the profile exists, even with other learners", async () => {
+    const magicLinkLearner = generateUser();
+    await users.save(magicLinkLearner);
+    await identities.save({
+      ...generateLocalIdentity(magicLinkLearner),
+      provider: IdentityProvider.MAGIC_LINK,
+      providerSubject: magicLinkLearner.email ?? generateEmail(),
+    });
+
+    expect(
+      await identities.findOneByProvider(IdentityProvider.LOCAL),
+    ).toBeNull();
+  });
+
+  test("should find the profile's local identity without knowing its id", async () => {
+    const localProfile = generateLocalProfile();
+    await users.save(localProfile);
+    await identities.save(generateLocalIdentity(localProfile));
+
+    const foundIdentity = await identities.findOneByProvider(
+      IdentityProvider.LOCAL,
     );
 
     expect(foundIdentity?.userId).toBe(localProfile.id);
