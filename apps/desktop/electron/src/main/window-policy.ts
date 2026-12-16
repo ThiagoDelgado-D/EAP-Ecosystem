@@ -17,6 +17,23 @@ const parse = (url: string): URL | undefined => {
 export const isAppUrl = (url: string, appOrigin: string): boolean =>
   parse(url)?.origin === appOrigin;
 
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "0.0.0.0", "[::1]"]);
+const IPV4_LOOPBACK = /^127\.\d+\.\d+\.\d+$/;
+const IPV4_MAPPED_LOOPBACK = /^\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\]$/;
+
+const isLoopbackHostname = (hostname: string): boolean =>
+  LOOPBACK_HOSTNAMES.has(hostname) ||
+  hostname.endsWith(".localhost") ||
+  IPV4_LOOPBACK.test(hostname) ||
+  IPV4_MAPPED_LOOPBACK.test(hostname);
+
+export const isForeignLoopback = (url: string, appOrigin: string): boolean => {
+  const parsed = parse(url);
+  if (!parsed) return false;
+  if (!isLoopbackHostname(parsed.hostname)) return false;
+  return parsed.origin !== appOrigin;
+};
+
 export const externalLink = (
   url: string,
   appOrigin: string,
