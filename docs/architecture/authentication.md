@@ -64,7 +64,11 @@ sequenceDiagram
    finds the `local` identity, revokes the profile's active sessions and
    hands the shell a new refresh token, so each launch leaves one session.
    With no profile yet the shell is told so, which is how it knows to ask
-   for one.
+   for one. The shell places the token as the refresh cookie in the
+   window's session, which lives only in memory, before loading the app at
+   each launch and right after the profile is created. The window then
+   refreshes as it does on a server. Since a cookie isn't tied to a port,
+   the window blocks every request to another loopback address or port.
 
 ### Tokens and sessions
 
@@ -135,16 +139,16 @@ as an injected `CurrentUser`, never as a field of the request model
 
 ### Key files
 
-| Where          | File                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Entities       | `user/domain/src/entities/user.ts`, `identity.ts`, `session.ts`, `sign-in-challenge.ts`                                                  |
-| Use cases      | `user/application/src/use-cases/auth/`, `user/application/src/use-cases/sessions/`                                                       |
-| Persistence    | `user/infrastructure/src/repositories/typeorm-session-repository.ts`, `apps/api/src/database/migrations/`                                |
-| Crypto and JWT | `shared/infrastructure-lib/src/services/crypto-service-impl.ts`, `shared/infrastructure-lib/src/services/jwt-service-impl.ts`            |
-| HTTP           | `apps/api/src/user/auth.controller.ts`, `apps/api/src/auth/`                                                                             |
-| Desktop        | `apps/api/src/local-access.ts`, `apps/desktop/electron/src/main/local-access.ts`, `shared/desktop-channel/src/index.ts`                  |
-| Configuration  | `apps/api/src/config/environment.service.ts`, `apps/api/.env.example`                                                                    |
-| Web client     | `features/auth/`, `core/guards/auth.guard.ts`, `core/interceptors/auth.interceptor.ts`, `core/interceptors/token-refresh.interceptor.ts` |
+| Where          | File                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Entities       | `user/domain/src/entities/user.ts`, `identity.ts`, `session.ts`, `sign-in-challenge.ts`                                                                                              |
+| Use cases      | `user/application/src/use-cases/auth/`, `user/application/src/use-cases/sessions/`                                                                                                   |
+| Persistence    | `user/infrastructure/src/repositories/typeorm-session-repository.ts`, `apps/api/src/database/migrations/`                                                                            |
+| Crypto and JWT | `shared/infrastructure-lib/src/services/crypto-service-impl.ts`, `shared/infrastructure-lib/src/services/jwt-service-impl.ts`                                                        |
+| HTTP           | `apps/api/src/user/auth.controller.ts`, `apps/api/src/auth/`                                                                                                                         |
+| Desktop        | `apps/api/src/local-access.ts`, `apps/desktop/electron/src/main/local-access.ts`, `apps/desktop/electron/src/main/window-session.ts`, `shared/desktop-channel/src/refresh-cookie.ts` |
+| Configuration  | `apps/api/src/config/environment.service.ts`, `apps/api/.env.example`                                                                                                                |
+| Web client     | `features/auth/`, `core/guards/auth.guard.ts`, `core/interceptors/auth.interceptor.ts`, `core/interceptors/token-refresh.interceptor.ts`                                             |
 
 ## Evolution
 
@@ -222,11 +226,22 @@ session. Each launch revokes the previous one's session. The shell sends one
 request at a time and gives up after ten seconds, and the API answers a
 failure instead of leaving it waiting ([#494]).
 
+### 2026-12-16 — The desktop window gets its session
+
+The shell could open the session but the window never saw it. The shell now
+places the refresh token as a cookie in a window session that lives only in
+memory, at each launch and right after creating the profile, so the window
+refreshes as it does on a server. The window blocks every other loopback
+address and port, since the cookie would otherwise reach any program on the
+computer, as the 2026-11-17 revision of ADR-0020 decided. The cookie's name
+and path are named once in the shell's contract and the API keeps its copy
+checked against it.
+
 ## Known limits and deferred
 
-- **The desktop window doesn't use the session yet.** The shell can open it,
-  but placing the refresh cookie in the window and the first-launch profile
-  form are still to come (ADR-0020, 2026-11-17 revision).
+- **The desktop's first launch has no form yet.** The shell can create the
+  profile and place its session, but the web client doesn't ask for the
+  learner's name yet ([#500]).
 - **Reuse detection is deferred.** A rotated token presented after the grace
   window is rejected, but the learner's other sessions aren't revoked. It
   belongs to the post-MVP "Advanced Auth & Profile" item on the wiki's
@@ -271,3 +286,4 @@ failure instead of leaving it waiting ([#494]).
 [#372]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/372
 [#481]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/481
 [#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494
+[#500]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues/500
