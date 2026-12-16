@@ -15,6 +15,7 @@ import { ERROR_MESSAGES } from '@core/errors/error-messages';
 import { OnboardingComponent } from './onboarding.component';
 
 const LEARNER_NAME = 'Ada';
+const LEARNER_ANSWER = { firstName: LEARNER_NAME, lastName: null };
 const OFFLINE_STATUS = 0;
 
 describe('OnboardingComponent', () => {
@@ -25,7 +26,7 @@ describe('OnboardingComponent', () => {
   let navigate: ReturnType<typeof vi.spyOn>;
 
   async function answerIntake(): Promise<void> {
-    component.onNameSubmit(LEARNER_NAME);
+    component.onNameSubmit(LEARNER_ANSWER);
     component.onGoalsSubmit(examPrepAnswers.goals);
     await component.onStyleSubmit([examPrepAnswers.studyStyle]);
   }
@@ -94,7 +95,7 @@ describe('OnboardingComponent', () => {
 
   test('completes onboarding with every module on when the learner skips the intake', async () => {
     onboardingService.completeOnboarding.mockResolvedValue(onboardedLearner);
-    component.onNameSubmit(LEARNER_NAME);
+    component.onNameSubmit(LEARNER_ANSWER);
 
     await component.onSkip();
 

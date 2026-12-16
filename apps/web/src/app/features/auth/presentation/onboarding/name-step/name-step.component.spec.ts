@@ -28,7 +28,7 @@ describe('NameStepComponent', () => {
     component.nameValue.set(`  ${TYPED_NAME}  `);
     component.submit();
 
-    expect(nameSubmit).toHaveBeenCalledWith(TYPED_NAME);
+    expect(nameSubmit).toHaveBeenCalledWith({ firstName: TYPED_NAME, lastName: null });
   });
 
   test("doesn't continue with a blank name, and says what's missing", () => {
@@ -43,6 +43,26 @@ describe('NameStepComponent', () => {
     expect(fixture.nativeElement.querySelector('#first-name-missing').textContent).toContain(
       'Enter your first name.',
     );
+  });
+
+  test('asks for an optional last name instead of the email on a first launch', () => {
+    fixture.componentRef.setInput('firstLaunch', true);
+    fixture.componentRef.setInput('email', LEARNER_EMAIL);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#last-name-input')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#email-input')).toBeNull();
+  });
+
+  test('sends the last name without surrounding spaces when there is one', () => {
+    const nameSubmit = vi.fn();
+    component.nameSubmit.subscribe(nameSubmit);
+
+    component.nameValue.set('Soledad');
+    component.lastNameValue.set('  Núñez ');
+    component.submit();
+
+    expect(nameSubmit).toHaveBeenCalledWith({ firstName: 'Soledad', lastName: 'Núñez' });
   });
 
   test('shows the email the learner signed in with', () => {

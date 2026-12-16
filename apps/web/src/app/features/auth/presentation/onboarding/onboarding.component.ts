@@ -14,7 +14,7 @@ import type {
   StudyStyle,
 } from '@features/auth/domain/intake.model';
 import { messageOf } from '@core/errors/error-messages';
-import { NameStepComponent } from './name-step/name-step.component';
+import { NameStepComponent, type LearnerName } from './name-step/name-step.component';
 import { IntakeStepComponent } from './intake-step/intake-step.component';
 import { SetupStepComponent } from './setup-step/setup-step.component';
 import { OnboardingProgressComponent } from './onboarding-progress/onboarding-progress.component';
@@ -65,8 +65,8 @@ export class OnboardingComponent {
     this.step.set(step);
   }
 
-  onNameSubmit(name: string): void {
-    this.firstName.set(name);
+  onNameSubmit({ firstName }: LearnerName): void {
+    this.firstName.set(firstName);
     this.goTo('goals');
   }
 
