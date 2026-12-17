@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { LocalAccessAnswer } from "desktop-channel";
 import {
@@ -13,6 +13,7 @@ import type { LocalAccessClient } from "./local-access.js";
 const sessionAnswer = (): LocalAccessAnswer => ({
   type: "session",
   refreshToken: randomBytes(32).toString("hex"),
+  profileId: randomUUID(),
 });
 
 describe("launchStateFrom", () => {
@@ -89,6 +90,7 @@ describe("hostBridgeHandlers", () => {
     localAccess.createProfile.mockResolvedValue({
       type: "session",
       refreshToken: firstRefreshToken,
+      profileId: randomUUID(),
     });
 
     await handlers.createProfile({ firstName: "Ignacio" });

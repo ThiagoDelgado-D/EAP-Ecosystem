@@ -18,7 +18,7 @@ export type ShellMessage =
   | { type: "create-profile"; profile: LocalProfileName };
 
 export type LocalAccessAnswer =
-  | { type: "session"; refreshToken: string }
+  | { type: "session"; refreshToken: string; profileId: string }
   | { type: "no-profile" }
   | { type: "profile-refused"; reason: ProfileRefusal }
   | { type: "local-access-failed"; reason: string };
