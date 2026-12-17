@@ -41,10 +41,14 @@ export class RecoveryKeyNotShownError extends Error {
 
 interface Showing {
   challenge: RecoveryKeyChallenge;
+  check(typedWords: unknown): RecoveryKeyCheck;
+  onConfirmed(): void;
   window: RecoveryKeyWindow;
   outcome: Promise<RecoveryKeyOutcome>;
   settle(outcome: RecoveryKeyOutcome): void;
 }
+
+type ShowingPlan = Pick<Showing, "challenge" | "check" | "onConfirmed">;
 
 export const recoveryKeyHost = (
   dependencies: RecoveryKeyHostDependencies,
@@ -60,22 +64,40 @@ export const recoveryKeyHost = (
     current.window.close();
   };
 
-  const openShowing = (challenge: RecoveryKeyChallenge): Showing => {
+  const open = (plan: ShowingPlan): Promise<RecoveryKeyOutcome> => {
     let settle: (outcome: RecoveryKeyOutcome) => void = () => undefined;
     const outcome = new Promise<RecoveryKeyOutcome>((resolve) => {
       settle = resolve;
     });
     const window = dependencies.openWindow();
-    const opened: Showing = { challenge, window, outcome, settle };
+    const opened: Showing = {
+      challenge: plan.challenge,
+      check: plan.check,
+      onConfirmed: plan.onConfirmed,
+      window,
+      outcome,
+      settle,
+    };
     window.onClosed(() => {
       if (showing === opened) finish("closed");
     });
-    return opened;
+    showing = opened;
+    return outcome;
   };
 
   const showingNow = (): Showing => {
     if (!showing) throw new RecoveryKeyNotShownError();
     return showing;
+  };
+
+  const markConfirmed = (): void => {
+    state = { status: "confirmed" };
+  };
+
+  const alreadyShowing = (): Promise<RecoveryKeyOutcome> | undefined => {
+    if (!showing) return undefined;
+    showing.window.focus();
+    return showing.outcome;
   };
 
   return {
@@ -84,24 +106,29 @@ export const recoveryKeyHost = (
     },
     status: () => state?.status ?? "none",
     show: () => {
-      if (showing) {
-        showing.window.focus();
-        return showing.outcome;
-      }
+      const current = alreadyShowing();
+      if (current) return current;
       if (state?.status !== "pending") {
         return Promise.resolve(state ? "confirmed" : "closed");
       }
-      showing = openShowing(challengeFor(state.recoveryKey, "show"));
-      return showing.outcome;
+      const challenge = challengeFor(state.recoveryKey, "show");
+      return open({
+        challenge,
+        check: (typedWords) => checkChallenge(challenge, typedWords),
+        onConfirmed: () => {
+          dependencies.confirm();
+          markConfirmed();
+        },
+      });
     },
     screen: {
       getChallenge: () => Promise.resolve().then(() => showingNow().challenge),
       confirm: (typedWords) =>
         Promise.resolve().then(() => {
-          const check = checkChallenge(showingNow().challenge, typedWords);
+          const current = showingNow();
+          const check = current.check(typedWords);
           if (check.confirmed) {
-            dependencies.confirm();
-            state = { status: "confirmed" };
+            current.onConfirmed();
             finish("confirmed");
           }
           return check;
