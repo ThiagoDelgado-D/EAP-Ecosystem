@@ -4,14 +4,14 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   entropyToMnemonic,
   mnemonicToEntropy,
   validateMnemonic,
 } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
+import { writePrivateFile } from "../private-file.js";
 
 export interface RecoveryKey {
   words: string;
@@ -221,12 +221,7 @@ export const wrappedDatabaseKeyFrom = (value: unknown): WrappedDatabaseKey => {
 export const writeWrappedDatabaseKey = (
   file: string,
   wrapped: WrappedDatabaseKey,
-): void => {
-  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  const temporaryFile = `${file}.tmp`;
-  writeFileSync(temporaryFile, JSON.stringify(wrapped), { mode: 0o600 });
-  renameSync(temporaryFile, file);
-};
+): void => writePrivateFile(file, JSON.stringify(wrapped));
 
 export const readWrappedDatabaseKey = (file: string): WrappedDatabaseKey => {
   let contents: unknown;
