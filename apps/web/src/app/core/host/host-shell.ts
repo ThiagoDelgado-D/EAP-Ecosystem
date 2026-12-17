@@ -14,4 +14,5 @@ export abstract class HostShell implements HostBridge {
   abstract createProfile(profile: LocalProfileName): Promise<ProfileCreation>;
   abstract getRecoveryKeyStatus(): Promise<RecoveryKeyStatus>;
   abstract showRecoveryKey(): Promise<RecoveryKeyOutcome>;
+  abstract testRecoveryKey(): Promise<RecoveryKeyOutcome>;
 }

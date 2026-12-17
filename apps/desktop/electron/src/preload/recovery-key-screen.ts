@@ -17,4 +17,5 @@ export const recoveryKeyScreen = (invoke: Invoke): RecoveryKeyScreen => ({
       typedWords.map(String),
     ) as Promise<RecoveryKeyCheck>,
   later: () => invoke(RECOVERY_KEY_SCREEN_OPERATIONS.later) as Promise<void>,
+  cancel: () => invoke(RECOVERY_KEY_SCREEN_OPERATIONS.cancel) as Promise<void>,
 });

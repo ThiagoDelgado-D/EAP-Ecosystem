@@ -1,4 +1,7 @@
+export type RecoveryKeyScreenMode = "show" | "test";
+
 export interface RecoveryKeyChallenge {
+  mode: RecoveryKeyScreenMode;
   words: string[];
   positions: number[];
 }
@@ -11,6 +14,7 @@ export interface RecoveryKeyScreen {
   getChallenge(): Promise<RecoveryKeyChallenge>;
   confirm(typedWords: string[]): Promise<RecoveryKeyCheck>;
   later(): Promise<void>;
+  cancel(): Promise<void>;
 }
 
 export type RecoveryKeyScreenOperation = keyof RecoveryKeyScreen;
@@ -21,6 +25,7 @@ export const RECOVERY_KEY_SCREEN_OPERATIONS = {
   getChallenge: "recovery-key:get-challenge",
   confirm: "recovery-key:confirm",
   later: "recovery-key:later",
+  cancel: "recovery-key:cancel",
 } as const satisfies Record<RecoveryKeyScreenOperation, string>;
 
 export const SHELL_SCREEN_SCHEME = "cauce-shell";

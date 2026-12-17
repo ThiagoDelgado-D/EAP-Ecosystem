@@ -2,21 +2,34 @@ import { randomInt } from "node:crypto";
 import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
+  RecoveryKeyScreenMode,
 } from "../../screens/recovery-key/contract.js";
 import type { RecoveryKey } from "./recovery-key.js";
 
 export const WORDS_TO_TYPE_BACK = 3;
 
+export const RECOVERY_KEY_WORDS = 12;
+
 export const challengeFor = (
   recoveryKey: RecoveryKey,
+  mode: Exclude<RecoveryKeyScreenMode, "test">,
 ): RecoveryKeyChallenge => {
   const words = recoveryKey.words.split(" ");
   const positions = new Set<number>();
   while (positions.size < WORDS_TO_TYPE_BACK) {
     positions.add(randomInt(1, words.length + 1));
   }
-  return { words, positions: [...positions].sort((a, b) => a - b) };
+  return { mode, words, positions: [...positions].sort((a, b) => a - b) };
 };
+
+export const testChallenge = (): RecoveryKeyChallenge => ({
+  mode: "test",
+  words: [],
+  positions: Array.from(
+    { length: RECOVERY_KEY_WORDS },
+    (_, index) => index + 1,
+  ),
+});
 
 const normalize = (typed: string): string => typed.trim().toLowerCase();
 

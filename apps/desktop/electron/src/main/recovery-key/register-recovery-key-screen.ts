@@ -26,6 +26,7 @@ export const registerRecoveryKeyScreen = (
     getChallenge: () => handlers.getChallenge(),
     confirm: (typedWords) => handlers.confirm(typedWords),
     later: () => handlers.later(),
+    cancel: () => handlers.cancel(),
   };
   (
     Object.keys(RECOVERY_KEY_SCREEN_OPERATIONS) as RecoveryKeyScreenOperation[]

@@ -3,7 +3,13 @@ import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
 } from "../../screens/recovery-key/contract.js";
-import { challengeFor, checkChallenge } from "./recovery-key-challenge.js";
+import { readRecoveryKey, type RecoveryKey } from "./recovery-key.js";
+import {
+  challengeFor,
+  checkChallenge,
+  RECOVERY_KEY_WORDS,
+  testChallenge,
+} from "./recovery-key-challenge.js";
 import type { RecoveryKeyState } from "./recovery-key-store.js";
 
 export interface RecoveryKeyWindow {
@@ -15,6 +21,7 @@ export interface RecoveryKeyWindow {
 export interface RecoveryKeyHostDependencies {
   prepare(profileId: string): Promise<RecoveryKeyState>;
   confirm(): void;
+  opens(recoveryKey: RecoveryKey, profileId: string): boolean;
   openWindow(): RecoveryKeyWindow;
 }
 
@@ -22,12 +29,14 @@ export interface RecoveryKeyScreenHandlers {
   getChallenge(): Promise<RecoveryKeyChallenge>;
   confirm(typedWords: unknown): Promise<RecoveryKeyCheck>;
   later(): Promise<void>;
+  cancel(): Promise<void>;
 }
 
 export interface RecoveryKeyHost {
   prepare(profileId: string): Promise<void>;
   status(): RecoveryKeyStatus;
   show(): Promise<RecoveryKeyOutcome>;
+  test(): Promise<RecoveryKeyOutcome>;
   readonly screen: RecoveryKeyScreenHandlers;
 }
 
@@ -38,17 +47,40 @@ export class RecoveryKeyNotShownError extends Error {
   }
 }
 
+export class RecoveryKeyCantWaitError extends Error {
+  constructor() {
+    super(
+      "Only the recovery key being shown for the first time can be left for later.",
+    );
+    this.name = "RecoveryKeyCantWaitError";
+  }
+}
+
 interface Showing {
   challenge: RecoveryKeyChallenge;
+  check(typedWords: unknown): RecoveryKeyCheck;
+  onConfirmed(): void;
   window: RecoveryKeyWindow;
   outcome: Promise<RecoveryKeyOutcome>;
   settle(outcome: RecoveryKeyOutcome): void;
 }
 
+type ShowingPlan = Pick<Showing, "challenge" | "check" | "onConfirmed">;
+
+const NOT_OPENED: RecoveryKeyCheck = { confirmed: false, wrongPositions: [] };
+
+const typedRecoveryKey = (typedWords: unknown): RecoveryKey | undefined => {
+  if (!Array.isArray(typedWords)) return undefined;
+  if (typedWords.length !== RECOVERY_KEY_WORDS) return undefined;
+  if (!typedWords.every((word) => typeof word === "string")) return undefined;
+  return readRecoveryKey(typedWords.join(" "));
+};
+
 export const recoveryKeyHost = (
   dependencies: RecoveryKeyHostDependencies,
 ): RecoveryKeyHost => {
   let state: RecoveryKeyState | undefined;
+  let profileId: string | undefined;
   let showing: Showing | undefined;
 
   const finish = (outcome: RecoveryKeyOutcome): void => {
@@ -59,17 +91,25 @@ export const recoveryKeyHost = (
     current.window.close();
   };
 
-  const openShowing = (challenge: RecoveryKeyChallenge): Showing => {
+  const open = (plan: ShowingPlan): Promise<RecoveryKeyOutcome> => {
     let settle: (outcome: RecoveryKeyOutcome) => void = () => undefined;
     const outcome = new Promise<RecoveryKeyOutcome>((resolve) => {
       settle = resolve;
     });
     const window = dependencies.openWindow();
-    const opened: Showing = { challenge, window, outcome, settle };
+    const opened: Showing = {
+      challenge: plan.challenge,
+      check: plan.check,
+      onConfirmed: plan.onConfirmed,
+      window,
+      outcome,
+      settle,
+    };
     window.onClosed(() => {
       if (showing === opened) finish("closed");
     });
-    return opened;
+    showing = opened;
+    return outcome;
   };
 
   const showingNow = (): Showing => {
@@ -77,38 +117,78 @@ export const recoveryKeyHost = (
     return showing;
   };
 
+  const markConfirmed = (): void => {
+    state = { status: "confirmed" };
+  };
+
+  const alreadyShowing = (): Promise<RecoveryKeyOutcome> | undefined => {
+    if (!showing) return undefined;
+    showing.window.focus();
+    return showing.outcome;
+  };
+
   return {
-    prepare: async (profileId) => {
-      state = await dependencies.prepare(profileId);
+    prepare: async (preparedProfileId) => {
+      state = await dependencies.prepare(preparedProfileId);
+      profileId = preparedProfileId;
     },
     status: () => state?.status ?? "none",
     show: () => {
-      if (showing) {
-        showing.window.focus();
-        return showing.outcome;
-      }
+      const current = alreadyShowing();
+      if (current) return current;
       if (state?.status !== "pending") {
         return Promise.resolve(state ? "confirmed" : "closed");
       }
-      showing = openShowing(challengeFor(state.recoveryKey));
-      return showing.outcome;
+      const challenge = challengeFor(state.recoveryKey, "show");
+      return open({
+        challenge,
+        check: (typedWords) => checkChallenge(challenge, typedWords),
+        onConfirmed: () => {
+          dependencies.confirm();
+          markConfirmed();
+        },
+      });
+    },
+    test: () => {
+      const current = alreadyShowing();
+      if (current) return current;
+      const testedProfileId = profileId;
+      if (!testedProfileId) return Promise.resolve("closed");
+      return open({
+        challenge: testChallenge(),
+        check: (typedWords) => {
+          const typed = typedRecoveryKey(typedWords);
+          if (!typed || !dependencies.opens(typed, testedProfileId)) {
+            return NOT_OPENED;
+          }
+          return { confirmed: true };
+        },
+        onConfirmed: () => undefined,
+      });
     },
     screen: {
       getChallenge: () => Promise.resolve().then(() => showingNow().challenge),
       confirm: (typedWords) =>
         Promise.resolve().then(() => {
-          const check = checkChallenge(showingNow().challenge, typedWords);
+          const current = showingNow();
+          const check = current.check(typedWords);
           if (check.confirmed) {
-            dependencies.confirm();
-            state = { status: "confirmed" };
+            current.onConfirmed();
             finish("confirmed");
           }
           return check;
         }),
       later: () =>
         Promise.resolve().then(() => {
-          showingNow();
+          if (showingNow().challenge.mode !== "show") {
+            throw new RecoveryKeyCantWaitError();
+          }
           finish("later");
+        }),
+      cancel: () =>
+        Promise.resolve().then(() => {
+          showingNow();
+          finish("closed");
         }),
     },
   };

@@ -52,25 +52,68 @@ const showFields = (challenge: RecoveryKeyChallenge): HTMLInputElement[] => {
   return inputs;
 };
 
+const NOT_OPENED_MESSAGE =
+  "These words don't open your data. Check each one against your copy. If you can't find the right words, create a new recovery key.";
+
+const setText = (id: string, text: string): void => {
+  element(id).textContent = text;
+};
+
+const describeMode = (challenge: RecoveryKeyChallenge): void => {
+  if (challenge.mode === "test") {
+    setText("check-eyebrow", "Test your recovery key");
+    setText("check-title", "Type your 12 words");
+    setText(
+      "check-lead",
+      "From your copy, in order. Cauce checks that they open your data, the same way it would on a new computer.",
+    );
+    setText("back", "Cancel");
+    setText("confirm", "Test");
+  }
+};
+
+type Step = "words" | "check";
+
 const start = async (): Promise<void> => {
   const screen = window.cauceRecoveryKey;
   const challenge = await screen.getChallenge();
+  describeMode(challenge);
   showWords(challenge);
   const inputs = showFields(challenge);
-  const wordsStep = element("words-step");
-  const checkStep = element("check-step");
+  const steps: Record<Step, HTMLElement> = {
+    words: element("words-step"),
+    check: element("check-step"),
+  };
   const error = element("check-error");
   const confirm = element<HTMLButtonElement>("confirm");
 
-  const goTo = (step: "words" | "check"): void => {
-    wordsStep.hidden = step !== "words";
-    checkStep.hidden = step !== "check";
-    (step === "words" ? element("written") : inputs[0]).focus();
+  const goTo = (step: Step): void => {
+    (Object.keys(steps) as Step[]).forEach((name) => {
+      steps[name].hidden = name !== step;
+    });
+    const focusTarget: Record<Step, HTMLElement> = {
+      words: element("written"),
+      check: inputs[0],
+    };
+    focusTarget[step].focus();
+  };
+
+  const firstStep: Record<RecoveryKeyChallenge["mode"], Step> = {
+    show: "words",
+    test: "check",
   };
 
   element("written").addEventListener("click", () => goTo("check"));
-  element("back").addEventListener("click", () => goTo("words"));
-  element("later").addEventListener("click", () => void screen.later());
+  element("later").addEventListener("click", () => {
+    void screen.later();
+  });
+  element("back").addEventListener("click", () => {
+    if (challenge.mode === "test") {
+      void screen.cancel();
+      return;
+    }
+    goTo("words");
+  });
   inputs.forEach((input) =>
     input.addEventListener("input", () =>
       input.removeAttribute("aria-invalid"),
@@ -85,6 +128,11 @@ const start = async (): Promise<void> => {
       .confirm(inputs.map((input) => input.value))
       .then((check) => {
         if (check.confirmed) return;
+        if (check.wrongPositions.length === 0) {
+          error.textContent = NOT_OPENED_MESSAGE;
+          inputs[0].focus();
+          return;
+        }
         challenge.positions.forEach((position, index) =>
           inputs[index].setAttribute(
             "aria-invalid",
@@ -99,7 +147,7 @@ const start = async (): Promise<void> => {
       });
   });
 
-  goTo("words");
+  goTo(firstStep[challenge.mode]);
 };
 
 await start();

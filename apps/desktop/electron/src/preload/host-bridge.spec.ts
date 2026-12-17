@@ -61,4 +61,14 @@ describe("hostBridge", () => {
     expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.showRecoveryKey);
     expect(outcome).toBe("closed");
   });
+
+  it("should ask the shell to test the recovery key on its own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue("confirmed");
+
+    const outcome = await hostBridge(invoke).testRecoveryKey();
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.testRecoveryKey);
+    expect(outcome).toBe("confirmed");
+  });
+
 });
