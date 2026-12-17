@@ -4,6 +4,8 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import {
   entropyToMnemonic,
   mnemonicToEntropy,
@@ -175,4 +177,63 @@ export const unwrapDatabaseKey = (
   }
 
   return databaseKey;
+};
+
+const isString = (value: unknown): value is string => typeof value === "string";
+
+export const wrappedDatabaseKeyFrom = (value: unknown): WrappedDatabaseKey => {
+  if (typeof value !== "object" || value === null) {
+    throw new WrappedKeyUnreadableError();
+  }
+
+  const candidate = value as Record<string, unknown>;
+  if (candidate.format !== WRAPPED_KEY_FORMAT) {
+    throw new WrappedKeyUnreadableError();
+  }
+  if (candidate.keyDerivation !== KEY_DERIVATION) {
+    throw new WrappedKeyUnreadableError();
+  }
+  if (candidate.cipher !== CIPHER) throw new WrappedKeyUnreadableError();
+
+  const { fingerprint, salt, nonce, ciphertext, tag } = candidate;
+  if (
+    !isString(fingerprint) ||
+    !isString(salt) ||
+    !isString(nonce) ||
+    !isString(ciphertext) ||
+    !isString(tag)
+  ) {
+    throw new WrappedKeyUnreadableError();
+  }
+
+  return {
+    format: WRAPPED_KEY_FORMAT,
+    keyDerivation: KEY_DERIVATION,
+    cipher: CIPHER,
+    fingerprint,
+    salt,
+    nonce,
+    ciphertext,
+    tag,
+  };
+};
+
+export const writeWrappedDatabaseKey = (
+  file: string,
+  wrapped: WrappedDatabaseKey,
+): void => {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const temporaryFile = `${file}.tmp`;
+  writeFileSync(temporaryFile, JSON.stringify(wrapped), { mode: 0o600 });
+  renameSync(temporaryFile, file);
+};
+
+export const readWrappedDatabaseKey = (file: string): WrappedDatabaseKey => {
+  let contents: unknown;
+  try {
+    contents = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    throw new WrappedKeyUnreadableError();
+  }
+  return wrappedDatabaseKeyFrom(contents);
 };
