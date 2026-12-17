@@ -578,6 +578,63 @@ the app also takes a backup; this closes that open question in ADR-0034.
   into backups, and it needs a slow, memory-hard derivation because a PIN is
   short. Tracked in #437.
 
+## Revision 2026-12-17 — Confirming the recovery key can wait
+
+### What prompted this revision
+
+Designing the screen that shows the recovery key at the desktop's first launch (#504) made the cost of the 2026-11-17 revision concrete. The learner meets it in the first minute, right after typing their name, and has to stop, write 12 words down and type three of them back before they see anything of the app.
+
+### What the 2026-11-17 revision assumed
+
+That the recovery key is shown once during onboarding and confirmed before onboarding ends, and that a key that was never confirmed is never stored: if the app closed first, the next launch would show a new one.
+
+### Why it changed
+
+- The stop lands at the worst moment, before the learner knows whether the app is worth keeping. Some will close the window or the app rather than look for a pen.
+- Throwing an unconfirmed key away punishes the careful learner: someone who wrote the words down but closed the app before typing them back would hold words that no longer open anything, with nothing telling them so.
+- Closing the window had no good answer. Quitting the app punishes an accidental close, and a window that can't be closed traps the learner and can still be closed by the system.
+
+### New decision
+
+#### The wrapped key is written as soon as the key exists
+
+Once the profile exists, the shell generates the recovery key and writes the wrapped key file at once, bound to the profile's id. Words written down work from the first minute, confirmed or not.
+
+#### Until it's confirmed, the keystore keeps the key
+
+The recovery key's random bits are kept encrypted by the operating system keystore, in a file of their own next to the database key's, so the same words can be shown again on a later launch. This adds no exposure: whoever can read that keystore can already read the database key itself. If the keystore can't read them back, or they no longer open the wrapped key, a new recovery key replaces both. Confirming deletes the kept copy.
+
+#### The shell shows it in a window of its own, with two ways out
+
+The words appear in a small window the shell ships and owns, above the app's window and movable. It offers to confirm by typing three of the words back, or to leave it for later. Closing the window doesn't quit the app: the web client says the key isn't saved yet and offers to show it again, with the same words.
+
+#### Leaving it for later keeps a reminder in the app
+
+A learner who leaves it for later goes on with onboarding and uses the app normally, with a reminder that stays until the key is confirmed and offers to show it.
+
+#### The web client learns the state, never the words
+
+Two operations join the host bridge (ADR-0018, 2026-12-15 revision): the recovery key's status, which is none before a profile exists, pending or confirmed, and a request to show it, which answers with how the window ended: confirmed, left for later or closed. Neither carries the words.
+
+### Consequences of the revision
+
+#### Positive
+
+- The first launch doesn't stop the learner before they've seen the app.
+- Words that were written down always keep working, whether or not they were confirmed.
+- Closing the window by accident costs nothing.
+
+#### Negative
+
+- A learner can use the app for a long time without a confirmed recovery key, with only the reminder pushing them.
+- The keystore holds a second secret until the key is confirmed.
+
+### Alternatives rejected in this revision
+
+- **Closing the window quits the app:** strict, but an accidental close throws the learner out, and with the earlier rule they'd come back to different words.
+- **A window that can't be closed:** it traps the learner, and the operating system can still close it.
+- **Showing the key only from Settings:** most learners would never open it.
+
 ## References
 
 - ADR-0010: Auth integrated within user module
@@ -601,3 +658,7 @@ Revision 2026-11-17 — local access mode for the desktop app:
 - ADR-0018: Desktop client strategy (revision 2026-12-04, the app updates
   itself and trusts updates as far as the publishing account) — what stays
   exposed while installers are unsigned
+
+Revision 2026-12-17 — confirming the recovery key can wait:
+
+- ADR-0018: Desktop client strategy (revision 2026-12-15, the host bridge and the screens the shell owns)
