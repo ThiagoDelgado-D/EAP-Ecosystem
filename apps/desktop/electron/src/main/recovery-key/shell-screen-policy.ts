@@ -31,7 +31,7 @@ export const shellScreenFile = (
   screensFolder: string,
 ): ShellScreenFile | undefined => {
   const parsed = parse(url);
-  if (!parsed || parsed.protocol !== `${SHELL_SCREEN_SCHEME}:`) {
+  if (parsed?.protocol !== `${SHELL_SCREEN_SCHEME}:`) {
     return undefined;
   }
   if (parsed.host !== RECOVERY_KEY_SCREEN) return undefined;
@@ -48,7 +48,7 @@ export const shellScreenFile = (
 export const isFromRecoveryKeyScreen = (
   senderFrame: SenderFrame | null,
 ): boolean => {
-  if (senderFrame === null || senderFrame.parent !== null) return false;
+  if (senderFrame?.parent !== null) return false;
   const parsed = parse(senderFrame.url);
   return (
     parsed?.protocol === `${SHELL_SCREEN_SCHEME}:` &&
