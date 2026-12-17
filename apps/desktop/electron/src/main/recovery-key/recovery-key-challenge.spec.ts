@@ -8,7 +8,7 @@ import {
 
 describe("challengeFor", () => {
   it("should ask for three different positions among the 12 words, in order", () => {
-    const challenge = challengeFor(generateRecoveryKey());
+    const challenge = challengeFor(generateRecoveryKey(), "show");
 
     expect(challenge.words).toHaveLength(12);
     expect(new Set(challenge.positions).size).toBe(WORDS_TO_TYPE_BACK);
@@ -25,7 +25,7 @@ describe("challengeFor", () => {
 
     const askedPositions = new Set(
       Array.from({ length: 40 }, () =>
-        challengeFor(recoveryKey).positions.join(),
+        challengeFor(recoveryKey, "show").positions.join(),
       ),
     );
 
@@ -35,6 +35,7 @@ describe("challengeFor", () => {
 
 describe("checkChallenge", () => {
   const challenge = {
+    mode: "show" as const,
     words:
       "legal winner thank year wave sausage worth useful legal winner thank yellow".split(
         " ",

@@ -90,7 +90,7 @@ export const recoveryKeyHost = (
       if (state?.status !== "pending") {
         return Promise.resolve(state ? "confirmed" : "closed");
       }
-      showing = openShowing(challengeFor(state.recoveryKey));
+      showing = openShowing(challengeFor(state.recoveryKey, "show"));
       return showing.outcome;
     },
     screen: {

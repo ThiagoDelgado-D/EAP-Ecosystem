@@ -1,4 +1,7 @@
+export type RecoveryKeyScreenMode = "show";
+
 export interface RecoveryKeyChallenge {
+  mode: RecoveryKeyScreenMode;
   words: string[];
   positions: number[];
 }
