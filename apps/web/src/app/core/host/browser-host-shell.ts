@@ -1,4 +1,10 @@
-import type { HostFacts, LaunchState, ProfileCreation } from 'desktop-channel';
+import type {
+  HostFacts,
+  LaunchState,
+  ProfileCreation,
+  RecoveryKeyOutcome,
+  RecoveryKeyStatus,
+} from 'desktop-channel';
 import { HostShell } from './host-shell';
 
 const NOTHING_SUPPORTED: HostFacts = { inPlaceUpdates: false, backups: false };
@@ -14,5 +20,13 @@ export class BrowserHostShell extends HostShell {
 
   createProfile(): Promise<ProfileCreation> {
     return Promise.resolve({ created: false, reason: 'unavailable' });
+  }
+
+  getRecoveryKeyStatus(): Promise<RecoveryKeyStatus> {
+    return Promise.resolve('none');
+  }
+
+  showRecoveryKey(): Promise<RecoveryKeyOutcome> {
+    return Promise.resolve('closed');
   }
 }

@@ -22,4 +22,16 @@ describe('BrowserHostShell', () => {
 
     expect(creation).toEqual({ created: false, reason: 'unavailable' });
   });
+
+  test('should have no recovery key', async () => {
+    const host = new BrowserHostShell();
+
+    await expect(host.getRecoveryKeyStatus()).resolves.toBe('none');
+  });
+
+  test('should show no recovery key', async () => {
+    const host = new BrowserHostShell();
+
+    await expect(host.showRecoveryKey()).resolves.toBe('closed');
+  });
 });
