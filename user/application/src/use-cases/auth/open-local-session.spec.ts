@@ -32,6 +32,15 @@ describe("openLocalSession", () => {
     );
   });
 
+  test("should name the profile whose session it opened", async () => {
+    const localProfile = await saveLocalProfile(dependencies);
+
+    const result = await openLocalSession(dependencies);
+
+    if (result instanceof BaseError) throw result;
+    expect(result.profileId).toBe(localProfile.id);
+  });
+
   test("should revoke the previous launch's session when it opens a new one", async () => {
     const localProfile = await saveLocalProfile(dependencies);
     const previousLaunch = await openLocalSession(dependencies);

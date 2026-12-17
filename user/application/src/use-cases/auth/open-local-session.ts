@@ -19,6 +19,7 @@ export interface OpenLocalSessionDependencies {
 
 export interface LocalSession {
   refreshToken: string;
+  profileId: string;
 }
 
 export const startLocalSession = async (
@@ -43,7 +44,7 @@ export const startLocalSession = async (
   };
   await sessionRepository.save(session);
 
-  return { refreshToken };
+  return { refreshToken, profileId };
 };
 
 export const openLocalSession = async (
