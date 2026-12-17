@@ -28,4 +28,6 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
     invoke(HOST_OPERATIONS.showRecoveryKey) as Promise<RecoveryKeyOutcome>,
   testRecoveryKey: () =>
     invoke(HOST_OPERATIONS.testRecoveryKey) as Promise<RecoveryKeyOutcome>,
+  replaceRecoveryKey: () =>
+    invoke(HOST_OPERATIONS.replaceRecoveryKey) as Promise<RecoveryKeyOutcome>,
 });

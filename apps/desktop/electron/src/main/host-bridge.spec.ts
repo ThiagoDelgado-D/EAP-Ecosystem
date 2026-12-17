@@ -57,6 +57,7 @@ describe("hostBridgeHandlers", () => {
     status: Mock<() => RecoveryKeyStatus>;
     show: Mock<() => Promise<RecoveryKeyOutcome>>;
     test: Mock<() => Promise<RecoveryKeyOutcome>>;
+    replace: Mock<() => Promise<RecoveryKeyOutcome>>;
   };
   let handlers: BridgeHandlers;
 
@@ -70,6 +71,7 @@ describe("hostBridgeHandlers", () => {
       status: vi.fn<() => RecoveryKeyStatus>(),
       show: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
       test: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
+      replace: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
     };
     recoveryKey.prepare.mockResolvedValue(undefined);
     handlers = hostBridgeHandlers(

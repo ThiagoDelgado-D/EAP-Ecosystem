@@ -22,6 +22,7 @@ export interface HostBridge {
   getRecoveryKeyStatus(): Promise<RecoveryKeyStatus>;
   showRecoveryKey(): Promise<RecoveryKeyOutcome>;
   testRecoveryKey(): Promise<RecoveryKeyOutcome>;
+  replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
 }
 
 export type HostOperation = keyof HostBridge;
@@ -35,4 +36,5 @@ export const HOST_OPERATIONS = {
   getRecoveryKeyStatus: "host:get-recovery-key-status",
   showRecoveryKey: "host:show-recovery-key",
   testRecoveryKey: "host:test-recovery-key",
+  replaceRecoveryKey: "host:replace-recovery-key",
 } as const satisfies Record<HostOperation, string>;

@@ -55,7 +55,10 @@ export const hostBridgeHandlers = (
   localAccess: LocalAccessClient,
   state: HostBridgeState,
   placeSession: (refreshToken: string) => Promise<void>,
-  recoveryKey: Pick<RecoveryKeyHost, "prepare" | "status" | "show" | "test">,
+  recoveryKey: Pick<
+    RecoveryKeyHost,
+    "prepare" | "status" | "show" | "test" | "replace"
+  >,
 ): BridgeHandlers => ({
   getHostFacts: () => Promise.resolve(HOST_FACTS),
   getLaunchState: () => Promise.resolve(state.launchState),
@@ -85,4 +88,5 @@ export const hostBridgeHandlers = (
   getRecoveryKeyStatus: () => Promise.resolve(recoveryKey.status()),
   showRecoveryKey: () => recoveryKey.show(),
   testRecoveryKey: () => recoveryKey.test(),
+  replaceRecoveryKey: () => recoveryKey.replace(),
 });
