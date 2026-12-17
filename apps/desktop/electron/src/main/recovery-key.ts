@@ -69,7 +69,7 @@ export const generateRecoveryKey = (): RecoveryKey =>
   recoveryKeyFrom(new Uint8Array(randomBytes(RECOVERY_KEY_BYTES)));
 
 export const readRecoveryKey = (typed: string): RecoveryKey | undefined => {
-  const words = typed.trim().toLowerCase().split(/\s+/).join(" ");
+  const words = typed.trim().toLowerCase().replaceAll(/\s+/g, " ");
   if (!validateMnemonic(words, wordlist)) return undefined;
 
   const secret = mnemonicToEntropy(words, wordlist);
