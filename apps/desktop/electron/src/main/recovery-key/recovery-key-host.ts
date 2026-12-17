@@ -3,7 +3,13 @@ import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
 } from "../../screens/recovery-key/contract.js";
-import { challengeFor, checkChallenge } from "./recovery-key-challenge.js";
+import { readRecoveryKey, type RecoveryKey } from "./recovery-key.js";
+import {
+  challengeFor,
+  checkChallenge,
+  RECOVERY_KEY_WORDS,
+  testChallenge,
+} from "./recovery-key-challenge.js";
 import type { RecoveryKeyState } from "./recovery-key-store.js";
 
 export interface RecoveryKeyWindow {
@@ -15,6 +21,7 @@ export interface RecoveryKeyWindow {
 export interface RecoveryKeyHostDependencies {
   prepare(profileId: string): Promise<RecoveryKeyState>;
   confirm(): void;
+  opens(recoveryKey: RecoveryKey, profileId: string): boolean;
   openWindow(): RecoveryKeyWindow;
 }
 
@@ -29,6 +36,7 @@ export interface RecoveryKeyHost {
   prepare(profileId: string): Promise<void>;
   status(): RecoveryKeyStatus;
   show(): Promise<RecoveryKeyOutcome>;
+  test(): Promise<RecoveryKeyOutcome>;
   readonly screen: RecoveryKeyScreenHandlers;
 }
 
@@ -36,6 +44,15 @@ export class RecoveryKeyNotShownError extends Error {
   constructor() {
     super("The recovery key isn't being shown.");
     this.name = "RecoveryKeyNotShownError";
+  }
+}
+
+export class RecoveryKeyCantWaitError extends Error {
+  constructor() {
+    super(
+      "Only the recovery key being shown for the first time can be left for later.",
+    );
+    this.name = "RecoveryKeyCantWaitError";
   }
 }
 
@@ -50,10 +67,20 @@ interface Showing {
 
 type ShowingPlan = Pick<Showing, "challenge" | "check" | "onConfirmed">;
 
+const NOT_OPENED: RecoveryKeyCheck = { confirmed: false, wrongPositions: [] };
+
+const typedRecoveryKey = (typedWords: unknown): RecoveryKey | undefined => {
+  if (!Array.isArray(typedWords)) return undefined;
+  if (typedWords.length !== RECOVERY_KEY_WORDS) return undefined;
+  if (!typedWords.every((word) => typeof word === "string")) return undefined;
+  return readRecoveryKey(typedWords.join(" "));
+};
+
 export const recoveryKeyHost = (
   dependencies: RecoveryKeyHostDependencies,
 ): RecoveryKeyHost => {
   let state: RecoveryKeyState | undefined;
+  let profileId: string | undefined;
   let showing: Showing | undefined;
 
   const finish = (outcome: RecoveryKeyOutcome): void => {
@@ -101,8 +128,9 @@ export const recoveryKeyHost = (
   };
 
   return {
-    prepare: async (profileId) => {
-      state = await dependencies.prepare(profileId);
+    prepare: async (preparedProfileId) => {
+      state = await dependencies.prepare(preparedProfileId);
+      profileId = preparedProfileId;
     },
     status: () => state?.status ?? "none",
     show: () => {
@@ -121,6 +149,23 @@ export const recoveryKeyHost = (
         },
       });
     },
+    test: () => {
+      const current = alreadyShowing();
+      if (current) return current;
+      const testedProfileId = profileId;
+      if (!testedProfileId) return Promise.resolve("closed");
+      return open({
+        challenge: testChallenge(),
+        check: (typedWords) => {
+          const typed = typedRecoveryKey(typedWords);
+          if (!typed || !dependencies.opens(typed, testedProfileId)) {
+            return NOT_OPENED;
+          }
+          return { confirmed: true };
+        },
+        onConfirmed: () => undefined,
+      });
+    },
     screen: {
       getChallenge: () => Promise.resolve().then(() => showingNow().challenge),
       confirm: (typedWords) =>
@@ -135,7 +180,9 @@ export const recoveryKeyHost = (
         }),
       later: () =>
         Promise.resolve().then(() => {
-          showingNow();
+          if (showingNow().challenge.mode !== "show") {
+            throw new RecoveryKeyCantWaitError();
+          }
           finish("later");
         }),
       cancel: () =>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { generateRecoveryKey, type RecoveryKey } from "./recovery-key.js";
 import {
+  RecoveryKeyCantWaitError,
   recoveryKeyHost,
   RecoveryKeyNotShownError,
   type RecoveryKeyHost,
@@ -28,6 +29,8 @@ class FakeRecoveryKeyWindow implements RecoveryKeyWindow {
   }
 }
 
+const LOCAL_PROFILE_ID = "local-profile";
+
 const typedBack = (recoveryKey: RecoveryKey, positions: number[]): string[] =>
   positions.map((position) => recoveryKey.words.split(" ")[position - 1]);
 
@@ -36,6 +39,7 @@ describe("recoveryKeyHost", () => {
   let prepared: RecoveryKeyState;
   let windows: FakeRecoveryKeyWindow[];
   let confirm: Mock<() => void>;
+  let workingKey: RecoveryKey;
   let host: RecoveryKeyHost;
 
   beforeEach(() => {
@@ -43,9 +47,12 @@ describe("recoveryKeyHost", () => {
     prepared = { status: "pending", recoveryKey };
     windows = [];
     confirm = vi.fn<() => void>();
+    workingKey = recoveryKey;
     host = recoveryKeyHost({
       prepare: () => Promise.resolve(prepared),
       confirm,
+      opens: (typed, profileId) =>
+        profileId === LOCAL_PROFILE_ID && typed.words === workingKey.words,
       openWindow: () => {
         const window = new FakeRecoveryKeyWindow();
         windows.push(window);
@@ -167,5 +174,80 @@ describe("recoveryKeyHost", () => {
     await expect(host.screen.later()).rejects.toThrow(
       new RecoveryKeyNotShownError(),
     );
+  });
+
+  describe("testing the recovery key", () => {
+    beforeEach(async () => {
+      prepared = { status: "confirmed" };
+      await host.prepare(LOCAL_PROFILE_ID);
+    });
+
+    it("should ask for all 12 words in a window", async () => {
+      void host.test();
+
+      expect(await host.screen.getChallenge()).toEqual(
+        expect.objectContaining({ mode: "test", words: [] }),
+      );
+      expect(windows).toHaveLength(1);
+    });
+
+    it("should pass the words that open the database key, typed in capitals", async () => {
+      const outcome = host.test();
+
+      const check = await host.screen.confirm(
+        recoveryKey.words.toUpperCase().split(" "),
+      );
+
+      expect(check).toEqual({ confirmed: true });
+      expect(await outcome).toBe("confirmed");
+      expect(windows[0].closed).toBe(true);
+    });
+
+    it("should refuse another key's words without naming a word", async () => {
+      void host.test();
+
+      const check = await host.screen.confirm(
+        generateRecoveryKey().words.split(" "),
+      );
+
+      expect(check).toEqual({ confirmed: false, wrongPositions: [] });
+      expect(windows[0].closed).toBe(false);
+    });
+
+    it("should refuse words whose checksum doesn't match", async () => {
+      void host.test();
+      const [, ...rest] = recoveryKey.words.split(" ");
+
+      const check = await host.screen.confirm(["zoo", ...rest]);
+
+      expect(check).toEqual({ confirmed: false, wrongPositions: [] });
+    });
+
+    it("should refuse fewer than 12 words", async () => {
+      void host.test();
+
+      const check = await host.screen.confirm(
+        recoveryKey.words.split(" ").slice(0, 11),
+      );
+
+      expect(check).toEqual({ confirmed: false, wrongPositions: [] });
+    });
+
+    it("should end as closed when cancelled, and not offer later", async () => {
+      const outcome = host.test();
+
+      await expect(host.screen.later()).rejects.toThrow(
+        new RecoveryKeyCantWaitError(),
+      );
+      await host.screen.cancel();
+
+      expect(await outcome).toBe("closed");
+      expect(host.status()).toBe("confirmed");
+    });
+  });
+
+  it("should not test before a profile exists", async () => {
+    expect(await host.test()).toBe("closed");
+    expect(windows).toHaveLength(0);
   });
 });

@@ -9,6 +9,7 @@ import { preferredPasswordStore } from "./password-store.js";
 import { recoveryKeyHost } from "./recovery-key/recovery-key-host.js";
 import {
   confirmRecoveryKey,
+  opensDatabaseKey,
   prepareRecoveryKey,
 } from "./recovery-key/recovery-key-store.js";
 import {
@@ -90,6 +91,13 @@ app
           profileId,
         ),
       confirm: () => confirmRecoveryKey(recoveryKeyFiles),
+      opens: (recoveryKey, profileId) =>
+        opensDatabaseKey(
+          recoveryKeyFiles.wrappedKeyFile,
+          recoveryKey,
+          databaseKey,
+          profileId,
+        ),
       openWindow: () =>
         openRecoveryKeyWindow(appWindow, recoveryKeyPreload, screens),
     });
