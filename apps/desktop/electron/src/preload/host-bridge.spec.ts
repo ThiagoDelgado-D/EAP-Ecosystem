@@ -71,4 +71,12 @@ describe("hostBridge", () => {
     expect(outcome).toBe("confirmed");
   });
 
+  it("should ask the shell to replace the recovery key on its own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue("confirmed");
+
+    const outcome = await hostBridge(invoke).replaceRecoveryKey();
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.replaceRecoveryKey);
+    expect(outcome).toBe("confirmed");
+  });
 });
