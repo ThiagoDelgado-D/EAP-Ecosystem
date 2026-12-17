@@ -354,17 +354,23 @@ const SUBMIT_FIRST_LAUNCH_FORM =
 const REFRESH_STATUS =
   "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
 
-const probeSession = async (port: number): Promise<string[]> => {
-  const evaluate = await evaluateInWindow(port);
+const collectFailures = () => {
   const failures: string[] = [];
-  const page = await appPage(port);
-  await appRendered(evaluate, page ? new URL(page.url).origin : undefined);
   const check = (label: string, actual: unknown, expected: unknown) => {
-    if (actual !== expected)
+    if (actual !== expected) {
       failures.push(
         `${label}: expected ${String(expected)}, got ${String(actual)}`,
       );
+    }
   };
+  return { failures, check };
+};
+
+const probeSession = async (port: number): Promise<string[]> => {
+  const evaluate = await evaluateInWindow(port);
+  const { failures, check } = collectFailures();
+  const page = await appPage(port);
+  await appRendered(evaluate, page ? new URL(page.url).origin : undefined);
 
   check(
     "launch state on the next launch",
@@ -386,16 +392,10 @@ const refreshCookieOnDisk = (userData: string): boolean =>
 
 const probeWindow = async (port: number): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
-  const failures: string[] = [];
+  const { failures, check } = collectFailures();
   const page = await appPage(port);
   const appOrigin = page ? new URL(page.url).origin : undefined;
   await appRendered(evaluate, appOrigin);
-  const check = (label: string, actual: unknown, expected: unknown) => {
-    if (actual !== expected)
-      failures.push(
-        `${label}: expected ${String(expected)}, got ${String(actual)}`,
-      );
-  };
 
   check(
     "Node in the page",
