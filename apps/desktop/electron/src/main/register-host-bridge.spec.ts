@@ -28,6 +28,7 @@ describe("registerHostBridge", () => {
       createProfile: vi.fn().mockResolvedValue({ created: true }),
       getRecoveryKeyStatus: vi.fn().mockResolvedValue("pending"),
       showRecoveryKey: vi.fn().mockResolvedValue("confirmed"),
+      testRecoveryKey: vi.fn().mockResolvedValue("confirmed"),
     };
     currentOrigin = appOrigin;
     registerHostBridge(registry, handlers, () => currentOrigin);

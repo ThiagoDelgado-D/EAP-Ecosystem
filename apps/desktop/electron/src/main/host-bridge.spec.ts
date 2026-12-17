@@ -56,6 +56,7 @@ describe("hostBridgeHandlers", () => {
     prepare: Mock<(profileId: string) => Promise<void>>;
     status: Mock<() => RecoveryKeyStatus>;
     show: Mock<() => Promise<RecoveryKeyOutcome>>;
+    test: Mock<() => Promise<RecoveryKeyOutcome>>;
   };
   let handlers: BridgeHandlers;
 
@@ -68,6 +69,7 @@ describe("hostBridgeHandlers", () => {
       prepare: vi.fn<(profileId: string) => Promise<void>>(),
       status: vi.fn<() => RecoveryKeyStatus>(),
       show: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
+      test: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
     };
     recoveryKey.prepare.mockResolvedValue(undefined);
     handlers = hostBridgeHandlers(
@@ -147,6 +149,12 @@ describe("hostBridgeHandlers", () => {
     recoveryKey.status.mockReturnValue("pending");
 
     expect(await handlers.getRecoveryKeyStatus()).toBe("pending");
+  });
+
+  it("should test the recovery key and answer with how it ended", async () => {
+    recoveryKey.test.mockResolvedValue("confirmed");
+
+    expect(await handlers.testRecoveryKey()).toBe("confirmed");
   });
 
   it("should show the recovery key and answer with how it ended", async () => {
