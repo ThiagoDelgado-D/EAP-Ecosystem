@@ -11,6 +11,10 @@ export type ProfileCreation =
   | { created: true }
   | { created: false; reason: ProfileRefusal | "unavailable" };
 
+export type RecoveryKeyStatus = "none" | "pending" | "confirmed";
+
+export type RecoveryKeyOutcome = "confirmed" | "later" | "closed";
+
 export interface HostBridge {
   getHostFacts(): Promise<HostFacts>;
   getLaunchState(): Promise<LaunchState>;
