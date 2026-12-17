@@ -126,6 +126,7 @@ as an injected `CurrentUser`, never as a field of the request model
   the profile through the host port, and refreshes, which opens the session
   the shell just placed.
 - Once the profile exists, the onboarding asks the host port to show the recovery key and waits: the shell shows it in a window of its own, so the words never reach the web client. Confirmed or left for later, the onboarding goes on; a closed window leaves a screen that shows it again. While the key isn't confirmed, `RecoveryKeyReminderComponent` keeps a reminder at the top of the app.
+- On the desktop, Settings → Login & security holds the recovery key: a pending one can be shown again, a confirmed one tested or replaced. Testing asks for all 12 words in the shell's window and checks they open the database key; replacing shows new words and keeps the current key until three of them are typed back.
 - `tokenRefreshInterceptor` handles a 401: it retries with the current token
   if another refresh already renewed it, and otherwise refreshes and
   retries.
@@ -256,6 +257,10 @@ the profile and opens its session before the intake goes on ([#502]).
 
 The recovery key existed only as a module. Right after the profile is created, the shell now generates it, writes the wrapped database key at once and shows the words in a window it owns, where they can be confirmed or left for later. The 2026-12-17 revision of ADR-0020 decided that confirming can wait: until it's done the keystore keeps the key so the same words come back, and the app shows a reminder. The API now tells the shell the profile's id with each session, which the wrapped key is bound to ([#511], [#512], [#513], [#514], [#516]).
 
+### 2026-12-17 — Testing and replacing the recovery key from Settings
+
+Settings could only reach the recovery key through the first launch. Its Login & security section now shows the key's state on the desktop and offers to test it, by typing all 12 words in the shell's window, or to replace it. A replacement is generated in memory and written only once three of its words are typed back, so cancelling at any step keeps the current key working ([#519], [#520]).
+
 ## Known limits and deferred
 
 - **The recovery key can stay unconfirmed.** A learner who leaves it for later uses the app with only a reminder; nothing forces the confirmation (ADR-0020, 2026-12-17 revision).
@@ -310,3 +315,5 @@ The recovery key existed only as a module. Right after the profile is created, t
 [#513]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/513
 [#514]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/514
 [#516]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/516
+[#519]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/519
+[#520]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/520
