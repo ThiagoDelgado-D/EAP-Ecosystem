@@ -19,6 +19,7 @@ import {
   confirmRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
+  replaceRecoveryKey,
   RecoveryKeyUnprotectedError,
   type RecoveryKeyFiles,
   type RecoveryKeyState,
@@ -218,4 +219,49 @@ describe("prepareRecoveryKey", () => {
     ).toBe(false);
   });
 
+  it("should replace the recovery key so only the new words open the database key", async () => {
+    const firstLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+    confirmRecoveryKey(files);
+    const newRecoveryKey = generateRecoveryKey();
+
+    replaceRecoveryKey(files, databaseKey, profileId, newRecoveryKey);
+
+    expect(
+      opensDatabaseKey(
+        files.wrappedKeyFile,
+        newRecoveryKey,
+        databaseKey,
+        profileId,
+      ),
+    ).toBe(true);
+    expect(
+      opensDatabaseKey(
+        files.wrappedKeyFile,
+        pendingKeyOf(firstLaunch),
+        databaseKey,
+        profileId,
+      ),
+    ).toBe(false);
+    expect(
+      await prepareRecoveryKey(
+        new FakeKeystore(),
+        files,
+        databaseKey,
+        profileId,
+      ),
+    ).toEqual({ status: "confirmed" });
+  });
+
+  it("should drop a pending key once the recovery key is replaced", async () => {
+    await prepareRecoveryKey(new FakeKeystore(), files, databaseKey, profileId);
+
+    replaceRecoveryKey(files, databaseKey, profileId, generateRecoveryKey());
+
+    expect(existsSync(files.pendingKeyFile)).toBe(false);
+  });
 });

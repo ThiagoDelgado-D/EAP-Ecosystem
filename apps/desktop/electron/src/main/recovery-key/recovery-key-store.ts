@@ -145,3 +145,16 @@ export const prepareRecoveryKey = async (
 export const confirmRecoveryKey = (files: RecoveryKeyFiles): void => {
   rmSync(files.pendingKeyFile, { force: true });
 };
+
+export const replaceRecoveryKey = (
+  files: RecoveryKeyFiles,
+  databaseKey: string,
+  profileId: string,
+  recoveryKey: RecoveryKey,
+): void => {
+  writeWrappedDatabaseKey(
+    files.wrappedKeyFile,
+    wrapDatabaseKey(databaseKey, recoveryKey, profileId),
+  );
+  rmSync(files.pendingKeyFile, { force: true });
+};
