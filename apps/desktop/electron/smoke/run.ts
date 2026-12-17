@@ -302,6 +302,13 @@ const recoveryKeyPage = async (
 const evaluateInWindow = (port: number): Promise<Evaluate> =>
   evaluateIn(port, appPage);
 
+const pageLoaded = async (evaluate: Evaluate): Promise<void> => {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if ((await evaluate("document.readyState")) === "complete") return;
+    await sleep(250);
+  }
+};
+
 const evaluateIn = async (
   port: number,
   findPage: (port: number) => Promise<DebuggingTarget | undefined>,
@@ -335,7 +342,7 @@ const evaluateIn = async (
           );
           pending.delete(message.id);
         });
-        return (expression) =>
+        const evaluate: Evaluate = (expression) =>
           new Promise((resolve) => {
             const id = ++nextId;
             pending.set(id, resolve);
@@ -347,6 +354,8 @@ const evaluateIn = async (
               }),
             );
           });
+        await pageLoaded(evaluate);
+        return evaluate;
       }
     } catch {
       await sleep(500);
