@@ -1,6 +1,14 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -100,7 +108,10 @@ const scenarios: Scenario[] = [
     platforms: linuxOnly,
     sandbox: "locked-keyring",
     keyring: "locked",
-    expect: { starts: false, errors: ["KeystoreTimeoutError", "KeystoreUnavailableError"] },
+    expect: {
+      starts: false,
+      errors: ["KeystoreTimeoutError", "KeystoreUnavailableError"],
+    },
     waitSeconds: 140,
   },
 ];
@@ -110,13 +121,27 @@ const freePort = (): Promise<number> =>
     const server = createServer();
     server.listen(0, "127.0.0.1", () => {
       const address = server.address();
-      server.close(() => (typeof address === "object" && address ? resolve(address.port) : reject(new Error("no port"))));
+      server.close(() =>
+        typeof address === "object" && address
+          ? resolve(address.port)
+          : reject(new Error("no port")),
+      );
     });
   });
 
 const sandboxEnvironment = (sandbox: string): NodeJS.ProcessEnv => {
-  const environment: NodeJS.ProcessEnv = { ...process.env, SMOKE_SANDBOX: sandbox, SMOKE_OPENED_LOG: openedLog };
-  for (const secret of ["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET", "DISPLAY", "WAYLAND_DISPLAY"]) {
+  const environment: NodeJS.ProcessEnv = {
+    ...process.env,
+    SMOKE_SANDBOX: sandbox,
+    SMOKE_OPENED_LOG: openedLog,
+  };
+  for (const secret of [
+    "DB_KEY",
+    "JWT_SECRET",
+    "REFRESH_TOKEN_SECRET",
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+  ]) {
     delete environment[secret];
   }
   if (!isLinux) return environment;
@@ -130,7 +155,11 @@ const sandboxEnvironment = (sandbox: string): NodeJS.ProcessEnv => {
   };
 };
 
-const launch = (scenario: Scenario, sandbox: string, debuggingPort: number): ChildProcess => {
+const launch = (
+  scenario: Scenario,
+  sandbox: string,
+  debuggingPort: number,
+): ChildProcess => {
   const electronArgs = [
     ".",
     `--user-data-dir=${join(sandbox, "user-data")}`,
@@ -139,7 +168,15 @@ const launch = (scenario: Scenario, sandbox: string, debuggingPort: number): Chi
     ...(scenario.args ?? []),
   ];
   const [command, args] = isLinux
-    ? ["bash", [join(smokeFolder, "linux-session.sh"), scenario.keyring ?? "unlocked", electronBinary, ...electronArgs]]
+    ? [
+        "bash",
+        [
+          join(smokeFolder, "linux-session.sh"),
+          scenario.keyring ?? "unlocked",
+          electronBinary,
+          ...electronArgs,
+        ],
+      ]
     : [electronBinary, electronArgs];
   return spawn(command, args, {
     cwd: shellFolder,
@@ -159,7 +196,9 @@ const killIfAlive = (pid: number): void => {
 
 const belongsToSandbox = (pid: string, sandbox: string): boolean => {
   try {
-    return readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").includes(`SMOKE_SANDBOX=${sandbox}`);
+    return readFileSync(`/proc/${pid}/environ`, "utf8")
+      .split("\0")
+      .includes(`SMOKE_SANDBOX=${sandbox}`);
   } catch {
     return false;
   }
@@ -170,10 +209,15 @@ const exited = (child: ChildProcess): Promise<void> =>
     ? new Promise((resolve) => child.once("exit", () => resolve()))
     : Promise.resolve();
 
-const closeWindow = async (child: ChildProcess, port: number): Promise<void> => {
+const closeWindow = async (
+  child: ChildProcess,
+  port: number,
+): Promise<void> => {
   const page = await appPage(port);
   if (!page) return;
-  await fetch(`http://127.0.0.1:${port}/json/close/${page.id}`).catch(() => undefined);
+  await fetch(`http://127.0.0.1:${port}/json/close/${page.id}`).catch(
+    () => undefined,
+  );
   await Promise.race([exited(child), sleep(20_000)]);
 };
 
@@ -182,7 +226,9 @@ const stop = async (child: ChildProcess, sandbox: string): Promise<void> => {
   const exit = exited(child);
   if (isLinux) {
     killIfAlive(-child.pid);
-    for (const pid of readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
+    for (const pid of readdirSync("/proc").filter((entry) =>
+      /^\d+$/.test(entry),
+    )) {
       if (belongsToSandbox(pid, sandbox)) killIfAlive(Number(pid));
     }
   } else {
@@ -202,8 +248,13 @@ interface DebuggingTarget {
 
 const appPage = async (port: number): Promise<DebuggingTarget | undefined> => {
   try {
-    const targets = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as DebuggingTarget[];
-    return targets.find((target) => target.type === "page" && target.url.startsWith("http://127.0.0.1"));
+    const targets = (await (
+      await fetch(`http://127.0.0.1:${port}/json`)
+    ).json()) as DebuggingTarget[];
+    return targets.find(
+      (target) =>
+        target.type === "page" && target.url.startsWith("http://127.0.0.1"),
+    );
   } catch {
     return undefined;
   }
@@ -211,7 +262,11 @@ const appPage = async (port: number): Promise<DebuggingTarget | undefined> => {
 
 const STARTUP_ERROR = /(?<![A-Za-z])((?:Keystore|DatabaseKey|Api)\w*Error): /;
 
-const waitForOutcome = async (child: ChildProcess, port: number, waitSeconds: number): Promise<Outcome> => {
+const waitForOutcome = async (
+  child: ChildProcess,
+  port: number,
+  waitSeconds: number,
+): Promise<Outcome> => {
   let log = "";
   child.stdout?.on("data", (chunk) => (log += chunk));
   child.stderr?.on("data", (chunk) => (log += chunk));
@@ -225,23 +280,35 @@ const waitForOutcome = async (child: ChildProcess, port: number, waitSeconds: nu
   return { started: false, error: "no outcome before the deadline", log };
 };
 
-const evaluateInWindow = async (port: number): Promise<(expression: string) => Promise<unknown>> => {
+const evaluateInWindow = async (
+  port: number,
+): Promise<(expression: string) => Promise<unknown>> => {
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
       const page = await appPage(port);
       if (page) {
         const socket = new WebSocket(page.webSocketDebuggerUrl);
-        await new Promise((resolve) => socket.addEventListener("open", resolve));
+        await new Promise((resolve) =>
+          socket.addEventListener("open", resolve),
+        );
         let nextId = 0;
         const pending = new Map<number, (value: unknown) => void>();
         socket.addEventListener("message", (event) => {
           const message = JSON.parse(String(event.data)) as {
             id: number;
-            result?: { result?: { value?: unknown }; exceptionDetails?: { exception?: { description?: string }; text?: string } };
+            result?: {
+              result?: { value?: unknown };
+              exceptionDetails?: {
+                exception?: { description?: string };
+                text?: string;
+              };
+            };
           };
           const failure = message.result?.exceptionDetails;
           pending.get(message.id)?.(
-            failure ? `exception: ${failure.exception?.description ?? failure.text}` : message.result?.result?.value,
+            failure
+              ? `exception: ${failure.exception?.description ?? failure.text}`
+              : message.result?.result?.value,
           );
           pending.delete(message.id);
         });
@@ -249,7 +316,13 @@ const evaluateInWindow = async (port: number): Promise<(expression: string) => P
           new Promise((resolve) => {
             const id = ++nextId;
             pending.set(id, resolve);
-            socket.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
+            socket.send(
+              JSON.stringify({
+                id,
+                method: "Runtime.evaluate",
+                params: { expression, awaitPromise: true, returnByValue: true },
+              }),
+            );
           });
       }
     } catch {
@@ -278,7 +351,8 @@ const FIRST_LAUNCH_FORM =
 const SUBMIT_FIRST_LAUNCH_FORM =
   "new Promise((resolve) => { const fill = (id, value) => { const field = document.getElementById(id); field.value = value; field.dispatchEvent(new Event('input')); }; fill('first-name-input', 'Smoke'); fill('last-name-input', 'Test'); [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Continue')).click(); const started = Date.now(); const poll = () => { if (document.body.textContent.includes('What are you here for')) resolve('goals'); else if (Date.now() - started > 10000) resolve(document.querySelector('[role=alert]')?.textContent ?? 'still on the name'); else setTimeout(poll, 100); }; poll(); })";
 
-const REFRESH_STATUS = "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
+const REFRESH_STATUS =
+  "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
 
 const probeSession = async (port: number): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
@@ -286,10 +360,19 @@ const probeSession = async (port: number): Promise<string[]> => {
   const page = await appPage(port);
   await appRendered(evaluate, page ? new URL(page.url).origin : undefined);
   const check = (label: string, actual: unknown, expected: unknown) => {
-    if (actual !== expected) failures.push(`${label}: expected ${String(expected)}, got ${String(actual)}`);
+    if (actual !== expected)
+      failures.push(
+        `${label}: expected ${String(expected)}, got ${String(actual)}`,
+      );
   };
 
-  check("launch state on the next launch", await evaluate("window.cauceHost.getLaunchState().then((state) => state.step)"), "ready");
+  check(
+    "launch state on the next launch",
+    await evaluate(
+      "window.cauceHost.getLaunchState().then((state) => state.step)",
+    ),
+    "ready",
+  );
   check("refresh on the next launch", await evaluate(REFRESH_STATUS), 200);
   return failures;
 };
@@ -297,7 +380,9 @@ const probeSession = async (port: number): Promise<string[]> => {
 const refreshCookieOnDisk = (userData: string): boolean =>
   readdirSync(userData, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .some((entry) => readFileSync(join(entry.parentPath, entry.name)).includes("refreshToken"));
+    .some((entry) =>
+      readFileSync(join(entry.parentPath, entry.name)).includes("refreshToken"),
+    );
 
 const probeWindow = async (port: number): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
@@ -306,11 +391,38 @@ const probeWindow = async (port: number): Promise<string[]> => {
   const appOrigin = page ? new URL(page.url).origin : undefined;
   await appRendered(evaluate, appOrigin);
   const check = (label: string, actual: unknown, expected: unknown) => {
-    if (actual !== expected) failures.push(`${label}: expected ${String(expected)}, got ${String(actual)}`);
+    if (actual !== expected)
+      failures.push(
+        `${label}: expected ${String(expected)}, got ${String(actual)}`,
+      );
   };
 
-  check("Node in the page", await evaluate("typeof require + typeof process + typeof module"), "undefinedundefinedundefined");
-  check("deployment told to the page", await evaluate("document.querySelector('meta[name=\"cauce-deployment\"]')?.content"), "desktop");
+  check(
+    "Node in the page",
+    await evaluate("typeof require + typeof process + typeof module"),
+    "undefinedundefinedundefined",
+  );
+  check(
+    "stylesheets on screen",
+    await evaluate(
+      "[...document.querySelectorAll('link[rel=stylesheet]')].filter((link) => matchMedia(link.media || 'all').matches).length",
+    ),
+    1,
+  );
+  check(
+    "inline handlers in the page",
+    await evaluate(
+      "document.querySelectorAll('[onload], [onerror], [onclick]').length",
+    ),
+    0,
+  );
+  check(
+    "deployment told to the page",
+    await evaluate(
+      "document.querySelector('meta[name=\"cauce-deployment\"]')?.content",
+    ),
+    "desktop",
+  );
   check(
     "host bridge operations",
     await evaluate("Object.keys(window.cauceHost).sort().join()"),
@@ -323,7 +435,11 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "undefined",
   );
-  check("refresh before the profile exists", await evaluate(REFRESH_STATUS), 401);
+  check(
+    "refresh before the profile exists",
+    await evaluate(REFRESH_STATUS),
+    401,
+  );
   check(
     "launch state on the first launch",
     await evaluate(
@@ -331,11 +447,23 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "profile-needed",
   );
-  check("recovery key before the profile exists", await evaluate("window.cauceHost.getRecoveryKeyStatus()"), "none");
+  check(
+    "recovery key before the profile exists",
+    await evaluate("window.cauceHost.getRecoveryKeyStatus()"),
+    "none",
+  );
   check("first launch form", await evaluate(FIRST_LAUNCH_FORM), "/onboarding");
-  check("creating the profile from the form", await evaluate(SUBMIT_FIRST_LAUNCH_FORM), "goals");
+  check(
+    "creating the profile from the form",
+    await evaluate(SUBMIT_FIRST_LAUNCH_FORM),
+    "goals",
+  );
   check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
-  check("recovery key once the profile exists", await evaluate("window.cauceHost.getRecoveryKeyStatus()"), "pending");
+  check(
+    "recovery key once the profile exists",
+    await evaluate("window.cauceHost.getRecoveryKeyStatus()"),
+    "pending",
+  );
   check(
     "launch state once the profile exists",
     await evaluate(
@@ -364,22 +492,59 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "img-src",
   );
-  check("window.open", await evaluate("String(window.open('https://example.org/smoke-window-open'))"), "null");
+  check(
+    "window.open",
+    await evaluate(
+      "String(window.open('https://example.org/smoke-window-open'))",
+    ),
+    "null",
+  );
   await evaluate("location.href = 'file:///etc/hosts'; 1");
   await sleep(1500);
-  check("origin after a local file", await evaluate("location.origin"), appOrigin);
-  check("geolocation", await evaluate("navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state)"), "denied");
-  check("camera", await evaluate("navigator.permissions.query({ name: 'camera' }).then((p) => p.state)"), "denied");
-  await evaluate("window.smokeLeftBehind = true; location.href = location.origin + '/auth/sign-in'; 1");
+  check(
+    "origin after a local file",
+    await evaluate("location.origin"),
+    appOrigin,
+  );
+  check(
+    "geolocation",
+    await evaluate(
+      "navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state)",
+    ),
+    "denied",
+  );
+  check(
+    "camera",
+    await evaluate(
+      "navigator.permissions.query({ name: 'camera' }).then((p) => p.state)",
+    ),
+    "denied",
+  );
+  await evaluate(
+    "window.smokeLeftBehind = true; location.href = location.origin + '/auth/sign-in'; 1",
+  );
   await appRendered(evaluate, appOrigin);
-  check("base for links on a deep page", await evaluate("document.baseURI"), `${appOrigin}/`);
+  check(
+    "base for links on a deep page",
+    await evaluate("document.baseURI"),
+    `${appOrigin}/`,
+  );
 
   if (isLinux) {
     await evaluate("location.href = 'https://example.org/smoke-navigation'; 1");
     await sleep(1500);
-    check("origin after a website", await evaluate("location.origin"), appOrigin);
+    check(
+      "origin after a website",
+      await evaluate("location.origin"),
+      appOrigin,
+    );
     const opened = existsSync(openedLog) ? readFileSync(openedLog, "utf8") : "";
-    check("links handed to the system", opened.includes("example.org/smoke-window-open") && opened.includes("example.org/smoke-navigation"), true);
+    check(
+      "links handed to the system",
+      opened.includes("example.org/smoke-window-open") &&
+        opened.includes("example.org/smoke-navigation"),
+      true,
+    );
     check("local file handed to the system", opened.includes("file:"), false);
   }
   return failures;
@@ -390,28 +555,51 @@ const run = async (scenario: Scenario): Promise<string[]> => {
   const userData = join(sandbox, "user-data");
   mkdirSync(userData, { recursive: true });
   scenario.prepare?.(userData);
-  const removeEvenIfStillClosing = { force: true, maxRetries: 20, retryDelay: 250 };
+  const removeEvenIfStillClosing = {
+    force: true,
+    maxRetries: 20,
+    retryDelay: 250,
+  };
   rmSync(join(userData, "cauce.db-wal"), removeEvenIfStillClosing);
   rmSync(join(userData, "cauce.db-shm"), removeEvenIfStillClosing);
 
   const port = await freePort();
   const child = launch(scenario, sandbox, port);
   try {
-    const outcome = await waitForOutcome(child, port, scenario.waitSeconds ?? 60);
+    const outcome = await waitForOutcome(
+      child,
+      port,
+      scenario.waitSeconds ?? 60,
+    );
     const failures: string[] = [];
     if (outcome.started !== scenario.expect.starts) {
-      failures.push(`expected the app ${scenario.expect.starts ? "to start" : "to refuse"}, got ${outcome.error ?? "a start"}`);
+      failures.push(
+        `expected the app ${scenario.expect.starts ? "to start" : "to refuse"}, got ${outcome.error ?? "a start"}`,
+      );
     }
-    if (!scenario.expect.starts && outcome.error && !scenario.expect.errors?.includes(outcome.error)) {
-      failures.push(`expected ${scenario.expect.errors?.join(" or ")}, got ${outcome.error}`);
+    if (
+      !scenario.expect.starts &&
+      outcome.error &&
+      !scenario.expect.errors?.includes(outcome.error)
+    ) {
+      failures.push(
+        `expected ${scenario.expect.errors?.join(" or ")}, got ${outcome.error}`,
+      );
     }
-    if (!scenario.expect.starts && scenario.keyring !== "unlocked" && existsSync(join(userData, "database-key.json"))) {
+    if (
+      !scenario.expect.starts &&
+      scenario.keyring !== "unlocked" &&
+      existsSync(join(userData, "database-key.json"))
+    ) {
       failures.push("a key was written without a keystore to protect it");
     }
-    if (outcome.started && scenario.probeWindow) failures.push(...(await probeWindow(port)));
-    if (outcome.started && scenario.probeSession) failures.push(...(await probeSession(port)));
+    if (outcome.started && scenario.probeWindow)
+      failures.push(...(await probeWindow(port)));
+    if (outcome.started && scenario.probeSession)
+      failures.push(...(await probeSession(port)));
     if (outcome.started) await closeWindow(child, port);
-    if (failures.length > 0) console.error(outcome.log.split("\n").slice(-30).join("\n"));
+    if (failures.length > 0)
+      console.error(outcome.log.split("\n").slice(-30).join("\n"));
     return failures;
   } finally {
     await stop(child, sandbox);
@@ -419,14 +607,24 @@ const run = async (scenario: Scenario): Promise<string[]> => {
 };
 
 let failed = false;
-for (const scenario of scenarios.filter((candidate) => candidate.platforms.includes(process.platform))) {
+for (const scenario of scenarios.filter((candidate) =>
+  candidate.platforms.includes(process.platform),
+)) {
   const failures = await run(scenario);
-  if (scenario.probeSession && refreshCookieOnDisk(join(runRoot, scenario.sandbox, "user-data"))) {
+  if (
+    scenario.probeSession &&
+    refreshCookieOnDisk(join(runRoot, scenario.sandbox, "user-data"))
+  ) {
     failures.push("the refresh cookie was written to disk");
   }
   failed ||= failures.length > 0;
   console.log(`${failures.length === 0 ? "ok  " : "FAIL"} ${scenario.name}`);
   for (const failure of failures) console.log(`     ${failure}`);
 }
-rmSync(runRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+rmSync(runRoot, {
+  recursive: true,
+  force: true,
+  maxRetries: 20,
+  retryDelay: 250,
+});
 process.exit(failed ? 1 : 0);
