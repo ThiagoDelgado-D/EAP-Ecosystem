@@ -1,0 +1,46 @@
+<div class="rise flex flex-col gap-6">
+  <header>
+    <p class="eyebrow">Welcome, {{ firstName() }}</p>
+    <h1 class="display mt-2 text-[clamp(1.9rem,4.4vw,2.7rem)] leading-tight font-semibold">
+      @if (state() === 'waiting') {
+        One more thing before we start
+      } @else {
+        Your recovery key isn't saved yet
+      }
+    </h1>
+    <p class="mt-2 text-[0.9rem] leading-relaxed text-ink-body">
+      @if (state() === 'waiting') {
+        Your profile is ready. Cauce opened a small window with your recovery key: the only way back
+        into your data if this computer's keychain is lost.
+      } @else {
+        Without it, Cauce can't open your data if this computer's keychain is ever lost. It takes a
+        minute: write down 12 words and type three of them back.
+      }
+    </p>
+  </header>
+
+  <div class="card flex items-start gap-3.5 p-5" aria-live="polite">
+    @if (state() === 'waiting') {
+      <span
+        class="mt-1.5 size-2.5 flex-none animate-pulse rounded-full bg-accent motion-reduce:animate-none"
+        aria-hidden="true"
+      ></span>
+      <div class="flex flex-col gap-3">
+        <div>
+          <p class="font-semibold text-ink-strong">Waiting for your recovery key</p>
+          <p class="mt-1 text-xs text-ink-dim">Finish in the recovery key window to continue.</p>
+        </div>
+        <button type="button" (click)="show.emit()" class="btn btn-secondary self-start">
+          Bring the window to the front
+        </button>
+      </div>
+    } @else {
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" (click)="show.emit()" class="btn btn-primary">
+          Show my recovery key
+        </button>
+        <span class="text-xs text-ink-dim">Same words as before, until you confirm them.</span>
+      </div>
+    }
+  </div>
+</div>

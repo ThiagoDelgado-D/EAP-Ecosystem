@@ -23,7 +23,7 @@ const OFFLINE_STATUS = 0;
 describe('OnboardingComponent', () => {
   const intakeService = { previewSetup: vi.fn() };
   const onboardingService = { completeOnboarding: vi.fn() };
-  const host = { createProfile: vi.fn() };
+  const host = { createProfile: vi.fn(), showRecoveryKey: vi.fn() };
   const authHttp = { refresh: vi.fn() };
   const onboardedLearner = learner(LEARNER_NAME);
   let component: OnboardingComponent;
@@ -155,17 +155,75 @@ describe('OnboardingComponent', () => {
       component = TestBed.createComponent(OnboardingComponent).componentInstance;
     });
 
-    test('creates the profile, opens its session and moves on to the goals', async () => {
+    test('creates the profile, opens its session, shows the recovery key and moves on to the goals', async () => {
       const firstSession = { user: learner(newcomer.firstName), accessToken: crypto.randomUUID() };
       host.createProfile.mockResolvedValue({ created: true });
+      host.showRecoveryKey.mockResolvedValue('confirmed');
       authHttp.refresh.mockResolvedValue(firstSession);
 
       await component.onNameSubmit(newcomer);
 
       expect(host.createProfile).toHaveBeenCalledWith(newcomer);
       expect(TestBed.inject(AuthStore).accessToken()).toBe(firstSession.accessToken);
+      expect(host.showRecoveryKey).toHaveBeenCalledOnce();
       expect(component.firstLaunch()).toBe(false);
+      expect(component.recoveryKey()).toBeNull();
       expect(component.step()).toBe('goals');
+    });
+
+    test('waits on the recovery key while its window is open', async () => {
+      host.createProfile.mockResolvedValue({ created: true });
+      authHttp.refresh.mockResolvedValue({
+        user: learner(newcomer.firstName),
+        accessToken: crypto.randomUUID(),
+      });
+      host.showRecoveryKey.mockReturnValue(new Promise(() => undefined));
+
+      void component.onNameSubmit(newcomer);
+      await vi.waitFor(() => expect(host.showRecoveryKey).toHaveBeenCalled());
+
+      expect(component.recoveryKey()).toBe('waiting');
+      expect(component.loading()).toBe(false);
+    });
+
+    test('moves on to the goals when the learner leaves the recovery key for later', async () => {
+      host.createProfile.mockResolvedValue({ created: true });
+      authHttp.refresh.mockResolvedValue({
+        user: learner('Renata'),
+        accessToken: crypto.randomUUID(),
+      });
+      host.showRecoveryKey.mockResolvedValue('later');
+
+      await component.onNameSubmit({ firstName: 'Renata', lastName: null });
+
+      expect(component.recoveryKey()).toBeNull();
+      expect(component.step()).toBe('goals');
+    });
+
+    test('offers the recovery key again when its window is closed, until it ends', async () => {
+      host.createProfile.mockResolvedValue({ created: true });
+      authHttp.refresh.mockResolvedValue({
+        user: learner('Ignacio'),
+        accessToken: crypto.randomUUID(),
+      });
+      host.showRecoveryKey.mockResolvedValueOnce('closed').mockResolvedValueOnce('confirmed');
+
+      await component.onNameSubmit({ firstName: 'Ignacio', lastName: 'Ávila' });
+      expect(component.recoveryKey()).toBe('closed');
+      expect(component.step()).toBe('name');
+
+      await component.showRecoveryKey();
+
+      expect(component.recoveryKey()).toBeNull();
+      expect(component.step()).toBe('goals');
+    });
+
+    test('offers the recovery key again when the shell fails to show it', async () => {
+      host.showRecoveryKey.mockRejectedValue(new Error('window failed'));
+
+      await component.showRecoveryKey();
+
+      expect(component.recoveryKey()).toBe('closed');
     });
 
     test('stays on the name with the reason when the name is refused', async () => {

@@ -280,12 +280,35 @@ const waitForOutcome = async (
   return { started: false, error: "no outcome before the deadline", log };
 };
 
-const evaluateInWindow = async (
+type Evaluate = (expression: string) => Promise<unknown>;
+
+const recoveryKeyPage = async (
   port: number,
-): Promise<(expression: string) => Promise<unknown>> => {
+): Promise<DebuggingTarget | undefined> => {
+  try {
+    const targets = (await (
+      await fetch(`http://127.0.0.1:${port}/json`)
+    ).json()) as DebuggingTarget[];
+    return targets.find(
+      (target) =>
+        target.type === "page" &&
+        target.url.startsWith("cauce-shell://recovery-key/"),
+    );
+  } catch {
+    return undefined;
+  }
+};
+
+const evaluateInWindow = (port: number): Promise<Evaluate> =>
+  evaluateIn(port, appPage);
+
+const evaluateIn = async (
+  port: number,
+  findPage: (port: number) => Promise<DebuggingTarget | undefined>,
+): Promise<Evaluate> => {
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
-      const page = await appPage(port);
+      const page = await findPage(port);
       if (page) {
         const socket = new WebSocket(page.webSocketDebuggerUrl);
         await new Promise((resolve) =>
@@ -349,10 +372,24 @@ const FIRST_LAUNCH_FORM =
   "new Promise((resolve) => { const started = Date.now(); const poll = () => { if (document.getElementById('last-name-input')) resolve(location.pathname); else if (Date.now() - started > 10000) resolve(location.pathname + ' without the form'); else setTimeout(poll, 100); }; poll(); })";
 
 const SUBMIT_FIRST_LAUNCH_FORM =
-  "new Promise((resolve) => { const fill = (id, value) => { const field = document.getElementById(id); field.value = value; field.dispatchEvent(new Event('input')); }; fill('first-name-input', 'Smoke'); fill('last-name-input', 'Test'); [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Continue')).click(); const started = Date.now(); const poll = () => { if (document.body.textContent.includes('What are you here for')) resolve('goals'); else if (Date.now() - started > 10000) resolve(document.querySelector('[role=alert]')?.textContent ?? 'still on the name'); else setTimeout(poll, 100); }; poll(); })";
+  "new Promise((resolve) => { const fill = (id, value) => { const field = document.getElementById(id); field.value = value; field.dispatchEvent(new Event('input')); }; fill('first-name-input', 'Smoke'); fill('last-name-input', 'Test'); [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Continue')).click(); const started = Date.now(); const poll = () => { if (document.body.textContent.includes('Waiting for your recovery key')) resolve('recovery key'); else if (Date.now() - started > 10000) resolve(document.querySelector('[role=alert]')?.textContent ?? 'still on the name'); else setTimeout(poll, 100); }; poll(); })";
 
-const REFRESH_STATUS =
-  "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
+const GOALS_STEP =
+  "new Promise((resolve) => { const started = Date.now(); const poll = () => { if (document.body.textContent.includes('What are you here for')) resolve('goals'); else if (Date.now() - started > 10000) resolve('no goals step'); else setTimeout(poll, 100); }; poll(); })";
+
+const RECOVERY_KEY_WORDS =
+  "new Promise((resolve) => { const started = Date.now(); const poll = () => { const words = [...document.querySelectorAll('#words li')].map((item) => item.textContent); if (words.length === 12) resolve(JSON.stringify(words)); else if (Date.now() - started > 10000) resolve('[]'); else setTimeout(poll, 100); }; poll(); })";
+
+const RECOVERY_KEY_POSITIONS =
+  "document.getElementById('written').click(), JSON.stringify([...document.querySelectorAll('#fields label')].map((label) => Number(label.textContent.replace('Word ', ''))))";
+
+const typeBackRecoveryKey = (typed: string[]): string =>
+  `new Promise((resolve) => { const inputs = [...document.querySelectorAll('#fields input')]; ${JSON.stringify(typed)}.forEach((word, index) => { inputs[index].value = word; }); document.getElementById('check').requestSubmit(); setTimeout(() => resolve(document.getElementById('check-error').textContent), 1000); })`;
+
+const filesMention = (folder: string, text: string): boolean =>
+  readdirSync(folder)
+    .filter((name) => name.endsWith(".json"))
+    .some((name) => readFileSync(join(folder, name), "utf8").includes(text));
 
 const collectFailures = () => {
   const failures: string[] = [];
@@ -365,6 +402,75 @@ const collectFailures = () => {
   };
   return { failures, check };
 };
+
+const confirmRecoveryKeyInItsWindow = async (
+  port: number,
+  userData: string,
+): Promise<string[]> => {
+  const { failures, check } = collectFailures();
+  const evaluate = await evaluateIn(port, recoveryKeyPage);
+  const words = JSON.parse(
+    String(await evaluate(RECOVERY_KEY_WORDS)),
+  ) as string[];
+  check("recovery key words shown", words.length, 12);
+  check(
+    "host bridge in the recovery key window",
+    await evaluate("typeof window.cauceHost"),
+    "undefined",
+  );
+  check(
+    "wrapped key written before confirming",
+    existsSync(join(userData, "wrapped-database-key.json")),
+    true,
+  );
+  check(
+    "pending recovery key kept until confirmed",
+    existsSync(join(userData, "pending-recovery-key.json")),
+    true,
+  );
+  check(
+    "recovery key words in the data folder",
+    filesMention(userData, words.slice(0, 3).join(" ")),
+    false,
+  );
+
+  const positions = JSON.parse(
+    String(await evaluate(RECOVERY_KEY_POSITIONS)),
+  ) as number[];
+  check("words asked back", positions.length, 3);
+  const rightWords = positions.map((position) => words[position - 1]);
+  const oneWrongWord = [`${rightWords[0]}x`, ...rightWords.slice(1)];
+  check(
+    "a wrong word",
+    String(await evaluate(typeBackRecoveryKey(oneWrongWord))).includes(
+      "doesn't match",
+    ),
+    true,
+  );
+  void evaluate(
+    typeBackRecoveryKey(rightWords.map((word) => word.toUpperCase())),
+  );
+  for (
+    let attempt = 0;
+    attempt < 20 && (await recoveryKeyPage(port));
+    attempt++
+  )
+    await sleep(250);
+  check(
+    "recovery key window after confirming",
+    Boolean(await recoveryKeyPage(port)),
+    false,
+  );
+  check(
+    "pending recovery key after confirming",
+    existsSync(join(userData, "pending-recovery-key.json")),
+    false,
+  );
+  return failures;
+};
+
+const REFRESH_STATUS =
+  "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
 
 const probeSession = async (port: number): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
@@ -379,6 +485,11 @@ const probeSession = async (port: number): Promise<string[]> => {
     ),
     "ready",
   );
+  check(
+    "recovery key on the next launch",
+    await evaluate("window.cauceHost.getRecoveryKeyStatus()"),
+    "confirmed",
+  );
   check("refresh on the next launch", await evaluate(REFRESH_STATUS), 200);
   return failures;
 };
@@ -390,7 +501,10 @@ const refreshCookieOnDisk = (userData: string): boolean =>
       readFileSync(join(entry.parentPath, entry.name)).includes("refreshToken"),
     );
 
-const probeWindow = async (port: number): Promise<string[]> => {
+const probeWindow = async (
+  port: number,
+  userData: string,
+): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
   const { failures, check } = collectFailures();
   const page = await appPage(port);
@@ -447,23 +561,34 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "profile-needed",
   );
+  check("first launch form", await evaluate(FIRST_LAUNCH_FORM), "/onboarding");
   check(
     "recovery key before the profile exists",
     await evaluate("window.cauceHost.getRecoveryKeyStatus()"),
     "none",
   );
-  check("first launch form", await evaluate(FIRST_LAUNCH_FORM), "/onboarding");
   check(
     "creating the profile from the form",
     await evaluate(SUBMIT_FIRST_LAUNCH_FORM),
-    "goals",
+    "recovery key",
   );
-  check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
   check(
-    "recovery key once the profile exists",
+    "recovery key while its window is open",
     await evaluate("window.cauceHost.getRecoveryKeyStatus()"),
     "pending",
   );
+  check(
+    "recovery key screen in the app window",
+    await evaluate("typeof window.cauceRecoveryKey"),
+    "undefined",
+  );
+  failures.push(...(await confirmRecoveryKeyInItsWindow(port, userData)));
+  check(
+    "goals once the recovery key is confirmed",
+    await evaluate(GOALS_STEP),
+    "goals",
+  );
+  check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
   check(
     "launch state once the profile exists",
     await evaluate(
@@ -594,7 +719,7 @@ const run = async (scenario: Scenario): Promise<string[]> => {
       failures.push("a key was written without a keystore to protect it");
     }
     if (outcome.started && scenario.probeWindow)
-      failures.push(...(await probeWindow(port)));
+      failures.push(...(await probeWindow(port, userData)));
     if (outcome.started && scenario.probeSession)
       failures.push(...(await probeSession(port)));
     if (outcome.started) await closeWindow(child, port);

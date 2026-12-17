@@ -125,6 +125,7 @@ as an injected `CurrentUser`, never as a field of the request model
   name step then asks for a first name and an optional last name, creates
   the profile through the host port, and refreshes, which opens the session
   the shell just placed.
+- Once the profile exists, the onboarding asks the host port to show the recovery key and waits: the shell shows it in a window of its own, so the words never reach the web client. Confirmed or left for later, the onboarding goes on; a closed window leaves a screen that shows it again. While the key isn't confirmed, `RecoveryKeyReminderComponent` keeps a reminder at the top of the app.
 - `tokenRefreshInterceptor` handles a 401: it retries with the current token
   if another refresh already renewed it, and otherwise refreshes and
   retries.
@@ -152,7 +153,7 @@ as an injected `CurrentUser`, never as a field of the request model
 | Persistence    | `user/infrastructure/src/repositories/typeorm-session-repository.ts`, `apps/api/src/database/migrations/`                                                                            |
 | Crypto and JWT | `shared/infrastructure-lib/src/services/crypto-service-impl.ts`, `shared/infrastructure-lib/src/services/jwt-service-impl.ts`                                                        |
 | HTTP           | `apps/api/src/user/auth.controller.ts`, `apps/api/src/auth/`                                                                                                                         |
-| Desktop        | `apps/api/src/local-access.ts`, `apps/desktop/electron/src/main/local-access.ts`, `apps/desktop/electron/src/main/window-session.ts`, `shared/desktop-channel/src/refresh-cookie.ts` |
+| Desktop        | `apps/api/src/local-access.ts`, `apps/desktop/electron/src/main/local-access.ts`, `apps/desktop/electron/src/main/window-session.ts`, `shared/desktop-channel/src/refresh-cookie.ts`, `apps/desktop/electron/src/main/recovery-key/` |
 | Configuration  | `apps/api/src/config/environment.service.ts`, `apps/api/.env.example`                                                                                                                |
 | Web client     | `features/auth/`, `core/guards/auth.guard.ts`, `core/interceptors/auth.interceptor.ts`, `core/interceptors/token-refresh.interceptor.ts`                                             |
 
@@ -251,8 +252,13 @@ than a separate welcome screen before it: the guards send a learner without
 a session there when the host says a profile is needed, and the step creates
 the profile and opens its session before the intake goes on ([#502]).
 
+### 2026-12-17 — The desktop's first launch shows the recovery key
+
+The recovery key existed only as a module. Right after the profile is created, the shell now generates it, writes the wrapped database key at once and shows the words in a window it owns, where they can be confirmed or left for later. The 2026-12-17 revision of ADR-0020 decided that confirming can wait: until it's done the keystore keeps the key so the same words come back, and the app shows a reminder. The API now tells the shell the profile's id with each session, which the wrapped key is bound to ([#511], [#512], [#513], [#514], [#516]).
+
 ## Known limits and deferred
 
+- **The recovery key can stay unconfirmed.** A learner who leaves it for later uses the app with only a reminder; nothing forces the confirmation (ADR-0020, 2026-12-17 revision).
 - **Reuse detection is deferred.** A rotated token presented after the grace
   window is rejected, but the learner's other sessions aren't revoked. It
   belongs to the post-MVP "Advanced Auth & Profile" item on the wiki's
@@ -299,3 +305,8 @@ the profile and opens its session before the intake goes on ([#502]).
 [#494]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/494
 [#501]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/501
 [#502]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/502
+[#511]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/511
+[#512]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/512
+[#513]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/513
+[#514]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/514
+[#516]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/516
