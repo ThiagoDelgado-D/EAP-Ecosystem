@@ -1,3 +1,4 @@
+import { cp } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 
 const shared: BuildOptions = {
@@ -8,6 +9,14 @@ const shared: BuildOptions = {
 };
 
 await Promise.all([
+  cp(
+    "src/screens/recovery-key/index.html",
+    "dist/screens/recovery-key/index.html",
+  ),
+  cp(
+    "src/screens/recovery-key/recovery-key.css",
+    "dist/screens/recovery-key/recovery-key.css",
+  ),
   build({
     ...shared,
     entryPoints: ["src/main/main.ts"],
@@ -22,6 +31,22 @@ await Promise.all([
     outfile: "dist/preload/preload.cjs",
     platform: "browser",
     format: "cjs",
+    target: "chrome140",
+  }),
+  build({
+    ...shared,
+    entryPoints: ["src/preload/recovery-key-preload.ts"],
+    outfile: "dist/preload/recovery-key-preload.cjs",
+    platform: "browser",
+    format: "cjs",
+    target: "chrome140",
+  }),
+  build({
+    ...shared,
+    entryPoints: ["src/screens/recovery-key/recovery-key.ts"],
+    outfile: "dist/screens/recovery-key/recovery-key.js",
+    platform: "browser",
+    format: "iife",
     target: "chrome140",
   }),
 ]);
