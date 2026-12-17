@@ -1,4 +1,4 @@
-export type RecoveryKeyScreenMode = "show";
+export type RecoveryKeyScreenMode = "show" | "test";
 
 export interface RecoveryKeyChallenge {
   mode: RecoveryKeyScreenMode;

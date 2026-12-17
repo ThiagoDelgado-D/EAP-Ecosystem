@@ -3,6 +3,7 @@ import { generateRecoveryKey } from "./recovery-key.js";
 import {
   challengeFor,
   checkChallenge,
+  testChallenge,
   WORDS_TO_TYPE_BACK,
 } from "./recovery-key-challenge.js";
 
@@ -30,6 +31,16 @@ describe("challengeFor", () => {
     );
 
     expect(askedPositions.size).toBeGreaterThan(1);
+  });
+});
+
+describe("testChallenge", () => {
+  it("should ask for all 12 words without showing any", () => {
+    expect(testChallenge()).toEqual({
+      mode: "test",
+      words: [],
+      positions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    });
   });
 });
 
