@@ -40,6 +40,7 @@ describe("recoveryKeyHost", () => {
   let windows: FakeRecoveryKeyWindow[];
   let confirm: Mock<() => void>;
   let workingKey: RecoveryKey;
+  let replace: Mock<(recoveryKey: RecoveryKey, profileId: string) => void>;
   let host: RecoveryKeyHost;
 
   beforeEach(() => {
@@ -48,11 +49,13 @@ describe("recoveryKeyHost", () => {
     windows = [];
     confirm = vi.fn<() => void>();
     workingKey = recoveryKey;
+    replace = vi.fn<(recoveryKey: RecoveryKey, profileId: string) => void>();
     host = recoveryKeyHost({
       prepare: () => Promise.resolve(prepared),
       confirm,
       opens: (typed, profileId) =>
         profileId === LOCAL_PROFILE_ID && typed.words === workingKey.words,
+      replace,
       openWindow: () => {
         const window = new FakeRecoveryKeyWindow();
         windows.push(window);

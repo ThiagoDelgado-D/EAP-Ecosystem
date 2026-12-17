@@ -3,7 +3,11 @@ import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
 } from "../../screens/recovery-key/contract.js";
-import { readRecoveryKey, type RecoveryKey } from "./recovery-key.js";
+import {
+  generateRecoveryKey,
+  readRecoveryKey,
+  type RecoveryKey,
+} from "./recovery-key.js";
 import {
   challengeFor,
   checkChallenge,
@@ -22,6 +26,7 @@ export interface RecoveryKeyHostDependencies {
   prepare(profileId: string): Promise<RecoveryKeyState>;
   confirm(): void;
   opens(recoveryKey: RecoveryKey, profileId: string): boolean;
+  replace(recoveryKey: RecoveryKey, profileId: string): void;
   openWindow(): RecoveryKeyWindow;
 }
 
@@ -37,6 +42,7 @@ export interface RecoveryKeyHost {
   status(): RecoveryKeyStatus;
   show(): Promise<RecoveryKeyOutcome>;
   test(): Promise<RecoveryKeyOutcome>;
+  replace(): Promise<RecoveryKeyOutcome>;
   readonly screen: RecoveryKeyScreenHandlers;
 }
 
@@ -164,6 +170,22 @@ export const recoveryKeyHost = (
           return { confirmed: true };
         },
         onConfirmed: () => undefined,
+      });
+    },
+    replace: () => {
+      const current = alreadyShowing();
+      if (current) return current;
+      const replacedProfileId = profileId;
+      if (!replacedProfileId) return Promise.resolve("closed");
+      const newRecoveryKey = generateRecoveryKey();
+      const challenge = challengeFor(newRecoveryKey, "replace");
+      return open({
+        challenge,
+        check: (typedWords) => checkChallenge(challenge, typedWords),
+        onConfirmed: () => {
+          dependencies.replace(newRecoveryKey, replacedProfileId);
+          markConfirmed();
+        },
       });
     },
     screen: {

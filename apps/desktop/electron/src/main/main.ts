@@ -11,6 +11,7 @@ import {
   confirmRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
+  replaceRecoveryKey,
 } from "./recovery-key/recovery-key-store.js";
 import {
   openRecoveryKeyWindow,
@@ -97,6 +98,13 @@ app
           recoveryKey,
           databaseKey,
           profileId,
+        ),
+      replace: (recoveryKey, profileId) =>
+        replaceRecoveryKey(
+          recoveryKeyFiles,
+          databaseKey,
+          profileId,
+          recoveryKey,
         ),
       openWindow: () =>
         openRecoveryKeyWindow(appWindow, recoveryKeyPreload, screens),
