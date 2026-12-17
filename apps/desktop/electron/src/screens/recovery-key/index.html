@@ -9,6 +9,29 @@
   </head>
   <body>
     <main>
+      <section id="replace-step" aria-labelledby="replace-title" hidden>
+        <header>
+          <p class="eyebrow">New recovery key</p>
+          <h1 id="replace-title">Replace your recovery key?</h1>
+          <p>
+            Do this if you lost your copy. You'll get 12 new words, and your
+            current key keeps working until you confirm them.
+          </p>
+        </header>
+        <p class="warning">
+          If someone else may have seen your words, a new key isn't enough:
+          backups made before still open with the old one.
+        </p>
+        <div class="actions">
+          <button id="replace-cancel" type="button" class="button ghost">
+            Cancel
+          </button>
+          <button id="replace-continue" type="button" class="button primary">
+            Show the new words
+          </button>
+        </div>
+      </section>
+
       <section id="words-step" aria-labelledby="words-title" hidden>
         <header>
           <p id="words-eyebrow" class="eyebrow">Recovery key</p>

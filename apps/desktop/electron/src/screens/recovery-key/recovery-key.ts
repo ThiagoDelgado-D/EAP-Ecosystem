@@ -60,6 +60,15 @@ const setText = (id: string, text: string): void => {
 };
 
 const describeMode = (challenge: RecoveryKeyChallenge): void => {
+  if (challenge.mode === "replace") {
+    setText("words-eyebrow", "New recovery key");
+    setText(
+      "words-lead",
+      "Then type three of them back. Until you do, your current key stays the one that works.",
+    );
+    setText("later", "Cancel");
+    setText("check-eyebrow", "New recovery key");
+  }
   if (challenge.mode === "test") {
     setText("check-eyebrow", "Test your recovery key");
     setText("check-title", "Type your 12 words");
@@ -72,7 +81,7 @@ const describeMode = (challenge: RecoveryKeyChallenge): void => {
   }
 };
 
-type Step = "words" | "check";
+type Step = "replace" | "words" | "check";
 
 const start = async (): Promise<void> => {
   const screen = window.cauceRecoveryKey;
@@ -81,6 +90,7 @@ const start = async (): Promise<void> => {
   showWords(challenge);
   const inputs = showFields(challenge);
   const steps: Record<Step, HTMLElement> = {
+    replace: element("replace-step"),
     words: element("words-step"),
     check: element("check-step"),
   };
@@ -92,6 +102,7 @@ const start = async (): Promise<void> => {
       steps[name].hidden = name !== step;
     });
     const focusTarget: Record<Step, HTMLElement> = {
+      replace: element("replace-continue"),
       words: element("written"),
       check: inputs[0],
     };
@@ -100,12 +111,18 @@ const start = async (): Promise<void> => {
 
   const firstStep: Record<RecoveryKeyChallenge["mode"], Step> = {
     show: "words",
+    replace: "replace",
     test: "check",
   };
 
+  element("replace-continue").addEventListener("click", () => goTo("words"));
+  element("replace-cancel").addEventListener(
+    "click",
+    () => void screen.cancel(),
+  );
   element("written").addEventListener("click", () => goTo("check"));
   element("later").addEventListener("click", () => {
-    void screen.later();
+    void (challenge.mode === "show" ? screen.later() : screen.cancel());
   });
   element("back").addEventListener("click", () => {
     if (challenge.mode === "test") {

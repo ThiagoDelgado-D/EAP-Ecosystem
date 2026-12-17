@@ -15,4 +15,5 @@ export abstract class HostShell implements HostBridge {
   abstract getRecoveryKeyStatus(): Promise<RecoveryKeyStatus>;
   abstract showRecoveryKey(): Promise<RecoveryKeyOutcome>;
   abstract testRecoveryKey(): Promise<RecoveryKeyOutcome>;
+  abstract replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
 }
