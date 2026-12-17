@@ -7,6 +7,7 @@ import type {
   ProfileCreation,
 } from "desktop-channel";
 import type { LocalAccessClient } from "./local-access.js";
+import type { RecoveryKeyHost } from "./recovery-key/recovery-key-host.js";
 
 export type BridgeHandlers = Record<
   HostOperation,
@@ -54,6 +55,7 @@ export const hostBridgeHandlers = (
   localAccess: LocalAccessClient,
   state: HostBridgeState,
   placeSession: (refreshToken: string) => Promise<void>,
+  recoveryKey: Pick<RecoveryKeyHost, "prepare" | "status" | "show">,
 ): BridgeHandlers => ({
   getHostFacts: () => Promise.resolve(HOST_FACTS),
   getLaunchState: () => Promise.resolve(state.launchState),
@@ -76,7 +78,10 @@ export const hostBridgeHandlers = (
     if (answer.type !== "session") return UNAVAILABLE;
 
     await placeSession(answer.refreshToken);
+    await recoveryKey.prepare(answer.profileId);
     state.launchState = { step: "ready" };
     return { created: true };
   },
+  getRecoveryKeyStatus: () => Promise.resolve(recoveryKey.status()),
+  showRecoveryKey: () => recoveryKey.show(),
 });

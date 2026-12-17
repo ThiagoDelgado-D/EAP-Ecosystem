@@ -43,4 +43,22 @@ describe("hostBridge", () => {
       lastName: "Szabó",
     });
   });
+
+  it("should ask for the recovery key's status on its own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue("pending");
+
+    const status = await hostBridge(invoke).getRecoveryKeyStatus();
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.getRecoveryKeyStatus);
+    expect(status).toBe("pending");
+  });
+
+  it("should ask the shell to show the recovery key on its own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue("closed");
+
+    const outcome = await hostBridge(invoke).showRecoveryKey();
+
+    expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.showRecoveryKey);
+    expect(outcome).toBe("closed");
+  });
 });

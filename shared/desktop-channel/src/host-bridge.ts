@@ -19,6 +19,8 @@ export interface HostBridge {
   getHostFacts(): Promise<HostFacts>;
   getLaunchState(): Promise<LaunchState>;
   createProfile(profile: LocalProfileName): Promise<ProfileCreation>;
+  getRecoveryKeyStatus(): Promise<RecoveryKeyStatus>;
+  showRecoveryKey(): Promise<RecoveryKeyOutcome>;
 }
 
 export type HostOperation = keyof HostBridge;
@@ -29,4 +31,6 @@ export const HOST_OPERATIONS = {
   getHostFacts: "host:get-facts",
   getLaunchState: "host:get-launch-state",
   createProfile: "host:create-profile",
+  getRecoveryKeyStatus: "host:get-recovery-key-status",
+  showRecoveryKey: "host:show-recovery-key",
 } as const satisfies Record<HostOperation, string>;

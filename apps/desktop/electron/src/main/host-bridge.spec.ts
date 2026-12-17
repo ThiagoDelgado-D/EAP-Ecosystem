@@ -1,6 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import type { LocalAccessAnswer } from "desktop-channel";
+import type {
+  LocalAccessAnswer,
+  RecoveryKeyOutcome,
+  RecoveryKeyStatus,
+} from "desktop-channel";
 import {
   hostBridgeHandlers,
   launchStateFrom,
@@ -48,6 +52,11 @@ describe("hostBridgeHandlers", () => {
   };
   let state: HostBridgeState;
   let placeSession: Mock<(refreshToken: string) => Promise<void>>;
+  let recoveryKey: {
+    prepare: Mock<(profileId: string) => Promise<void>>;
+    status: Mock<() => RecoveryKeyStatus>;
+    show: Mock<() => Promise<RecoveryKeyOutcome>>;
+  };
   let handlers: BridgeHandlers;
 
   beforeEach(() => {
@@ -55,10 +64,17 @@ describe("hostBridgeHandlers", () => {
     state = { launchState: { step: "profile-needed" } };
     placeSession = vi.fn<(refreshToken: string) => Promise<void>>();
     placeSession.mockResolvedValue(undefined);
+    recoveryKey = {
+      prepare: vi.fn<(profileId: string) => Promise<void>>(),
+      status: vi.fn<() => RecoveryKeyStatus>(),
+      show: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
+    };
+    recoveryKey.prepare.mockResolvedValue(undefined);
     handlers = hostBridgeHandlers(
       localAccess as LocalAccessClient,
       state,
       placeSession,
+      recoveryKey,
     );
   });
 
@@ -96,6 +112,47 @@ describe("hostBridgeHandlers", () => {
     await handlers.createProfile({ firstName: "Ignacio" });
 
     expect(placeSession).toHaveBeenCalledWith(firstRefreshToken);
+  });
+
+  it("should prepare the new profile's recovery key before becoming ready", async () => {
+    const createdProfileId = randomUUID();
+    localAccess.createProfile.mockResolvedValue({
+      type: "session",
+      refreshToken: randomBytes(32).toString("hex"),
+      profileId: createdProfileId,
+    });
+    recoveryKey.prepare.mockImplementation(() => {
+      expect(state.launchState).toEqual({ step: "profile-needed" });
+      return Promise.resolve();
+    });
+
+    await handlers.createProfile({ firstName: "Florencia" });
+
+    expect(recoveryKey.prepare).toHaveBeenCalledWith(createdProfileId);
+    expect(state.launchState).toEqual({ step: "ready" });
+  });
+
+  it("should not prepare a recovery key when the API refuses the profile", async () => {
+    localAccess.createProfile.mockResolvedValue({
+      type: "profile-refused",
+      reason: "profile-exists",
+    });
+
+    await handlers.createProfile({ firstName: "Martina" });
+
+    expect(recoveryKey.prepare).not.toHaveBeenCalled();
+  });
+
+  it("should tell the recovery key's status", async () => {
+    recoveryKey.status.mockReturnValue("pending");
+
+    expect(await handlers.getRecoveryKeyStatus()).toBe("pending");
+  });
+
+  it("should show the recovery key and answer with how it ended", async () => {
+    recoveryKey.show.mockResolvedValue("later");
+
+    expect(await handlers.showRecoveryKey()).toBe("later");
   });
 
   it("should pass on the API's refusal and stay waiting for a profile", async () => {

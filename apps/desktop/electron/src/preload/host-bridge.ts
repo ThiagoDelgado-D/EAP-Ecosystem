@@ -4,6 +4,8 @@ import {
   type HostFacts,
   type LaunchState,
   type ProfileCreation,
+  type RecoveryKeyOutcome,
+  type RecoveryKeyStatus,
 } from "desktop-channel";
 
 export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
@@ -18,4 +20,10 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
       firstName,
       lastName,
     }) as Promise<ProfileCreation>,
+  getRecoveryKeyStatus: () =>
+    invoke(
+      HOST_OPERATIONS.getRecoveryKeyStatus,
+    ) as Promise<RecoveryKeyStatus>,
+  showRecoveryKey: () =>
+    invoke(HOST_OPERATIONS.showRecoveryKey) as Promise<RecoveryKeyOutcome>,
 });
