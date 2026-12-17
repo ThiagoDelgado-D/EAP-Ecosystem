@@ -29,8 +29,8 @@ module.exports = {
       name: "only-the-main-process-imports-electron",
       severity: "error",
       comment:
-        "Electron's APIs belong to the shell's main process; the window, the API and the packages run without them (ADR-0018). The preload entry only exposes the host bridge's named operations, and the smoke test only takes the path to Electron's binary to launch the app.",
-      from: { pathNot: "^apps/desktop/electron/(src/main/|smoke/|src/preload/preload\\.ts$)" },
+        "Electron's APIs belong to the shell's main process; the window, the API and the packages run without them (ADR-0018). Each preload entry only exposes its window's named operations (the host bridge, or the recovery key screen), and the smoke test only takes the path to Electron's binary to launch the app.",
+      from: { pathNot: "^apps/desktop/electron/(src/main/|smoke/|src/preload/(preload|recovery-key-preload)\\.ts$)" },
       to: { path: "(^|/)node_modules/electron/" },
     },
   ],
