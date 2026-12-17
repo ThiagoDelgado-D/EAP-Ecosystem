@@ -4,10 +4,14 @@ import type {
   LaunchState,
   LocalProfileName,
   ProfileCreation,
+  RecoveryKeyOutcome,
+  RecoveryKeyStatus,
 } from 'desktop-channel';
 
 export abstract class HostShell implements HostBridge {
   abstract getHostFacts(): Promise<HostFacts>;
   abstract getLaunchState(): Promise<LaunchState>;
   abstract createProfile(profile: LocalProfileName): Promise<ProfileCreation>;
+  abstract getRecoveryKeyStatus(): Promise<RecoveryKeyStatus>;
+  abstract showRecoveryKey(): Promise<RecoveryKeyOutcome>;
 }

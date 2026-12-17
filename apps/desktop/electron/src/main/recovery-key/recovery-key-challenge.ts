@@ -1,0 +1,39 @@
+import { randomInt } from "node:crypto";
+import type {
+  RecoveryKeyChallenge,
+  RecoveryKeyCheck,
+} from "../../screens/recovery-key/contract.js";
+import type { RecoveryKey } from "./recovery-key.js";
+
+export const WORDS_TO_TYPE_BACK = 3;
+
+export const challengeFor = (
+  recoveryKey: RecoveryKey,
+): RecoveryKeyChallenge => {
+  const words = recoveryKey.words.split(" ");
+  const positions = new Set<number>();
+  while (positions.size < WORDS_TO_TYPE_BACK) {
+    positions.add(randomInt(1, words.length + 1));
+  }
+  return { words, positions: [...positions].sort((a, b) => a - b) };
+};
+
+const normalize = (typed: string): string => typed.trim().toLowerCase();
+
+export const checkChallenge = (
+  challenge: RecoveryKeyChallenge,
+  typedWords: unknown,
+): RecoveryKeyCheck => {
+  const typed = Array.isArray(typedWords) ? typedWords : [];
+  const wrongPositions = challenge.positions.filter((position, index) => {
+    const word = typed[index];
+    return (
+      typeof word !== "string" ||
+      normalize(word) !== challenge.words[position - 1]
+    );
+  });
+  if (wrongPositions.length > 0) {
+    return { confirmed: false, wrongPositions };
+  }
+  return { confirmed: true };
+};

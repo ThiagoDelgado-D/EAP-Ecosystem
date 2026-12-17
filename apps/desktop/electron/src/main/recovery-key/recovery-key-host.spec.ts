@@ -1,0 +1,160 @@
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { generateRecoveryKey, type RecoveryKey } from "./recovery-key.js";
+import {
+  recoveryKeyHost,
+  RecoveryKeyNotShownError,
+  type RecoveryKeyHost,
+  type RecoveryKeyWindow,
+} from "./recovery-key-host.js";
+import type { RecoveryKeyState } from "./recovery-key-store.js";
+
+class FakeRecoveryKeyWindow implements RecoveryKeyWindow {
+  focused = 0;
+  closed = false;
+  private readonly closedListeners: (() => void)[] = [];
+
+  focus(): void {
+    this.focused++;
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.closedListeners.forEach((listener) => listener());
+  }
+
+  onClosed(listener: () => void): void {
+    this.closedListeners.push(listener);
+  }
+}
+
+const typedBack = (recoveryKey: RecoveryKey, positions: number[]): string[] =>
+  positions.map((position) => recoveryKey.words.split(" ")[position - 1]);
+
+describe("recoveryKeyHost", () => {
+  let recoveryKey: RecoveryKey;
+  let prepared: RecoveryKeyState;
+  let windows: FakeRecoveryKeyWindow[];
+  let confirm: Mock<() => void>;
+  let host: RecoveryKeyHost;
+
+  beforeEach(() => {
+    recoveryKey = generateRecoveryKey();
+    prepared = { status: "pending", recoveryKey };
+    windows = [];
+    confirm = vi.fn<() => void>();
+    host = recoveryKeyHost({
+      prepare: () => Promise.resolve(prepared),
+      confirm,
+      openWindow: () => {
+        const window = new FakeRecoveryKeyWindow();
+        windows.push(window);
+        return window;
+      },
+    });
+  });
+
+  it("should have no recovery key before a profile exists", () => {
+    expect(host.status()).toBe("none");
+  });
+
+  it("should tell the prepared recovery key's status", async () => {
+    await host.prepare("profile");
+
+    expect(host.status()).toBe("pending");
+  });
+
+  it("should show the recovery key's own words in a window", async () => {
+    await host.prepare("profile");
+
+    void host.show();
+    const challenge = await host.screen.getChallenge();
+
+    expect(windows).toHaveLength(1);
+    expect(challenge.words.join(" ")).toBe(recoveryKey.words);
+  });
+
+  it("should confirm the right words, close the window and stop asking", async () => {
+    await host.prepare("profile");
+    const outcome = host.show();
+    const { positions } = await host.screen.getChallenge();
+
+    const check = await host.screen.confirm(typedBack(recoveryKey, positions));
+
+    expect(check).toEqual({ confirmed: true });
+    expect(await outcome).toBe("confirmed");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(windows[0].closed).toBe(true);
+    expect(host.status()).toBe("confirmed");
+  });
+
+  it("should keep the window open and the key pending after wrong words", async () => {
+    await host.prepare("profile");
+    void host.show();
+    const { positions } = await host.screen.getChallenge();
+
+    const check = await host.screen.confirm(["wrong", "words", "typed"]);
+
+    expect(check).toEqual({ confirmed: false, wrongPositions: positions });
+    expect(confirm).not.toHaveBeenCalled();
+    expect(windows[0].closed).toBe(false);
+    expect(host.status()).toBe("pending");
+  });
+
+  it("should end as later when the learner leaves it for later", async () => {
+    await host.prepare("profile");
+    const outcome = host.show();
+
+    await host.screen.later();
+
+    expect(await outcome).toBe("later");
+    expect(windows[0].closed).toBe(true);
+    expect(host.status()).toBe("pending");
+  });
+
+  it("should end as closed when the window is closed, and show the same words again", async () => {
+    await host.prepare("profile");
+    const firstShowing = host.show();
+    windows[0].close();
+
+    expect(await firstShowing).toBe("closed");
+    void host.show();
+    const challenge = await host.screen.getChallenge();
+    expect(windows).toHaveLength(2);
+    expect(challenge.words.join(" ")).toBe(recoveryKey.words);
+  });
+
+  it("should bring the open window forward instead of opening a second one", async () => {
+    await host.prepare("profile");
+    const firstShowing = host.show();
+
+    const secondShowing = host.show();
+
+    expect(windows).toHaveLength(1);
+    expect(windows[0].focused).toBe(1);
+    await host.screen.later();
+    expect(await secondShowing).toBe(await firstShowing);
+  });
+
+  it("should not open a window once the key is confirmed", async () => {
+    prepared = { status: "confirmed" };
+    await host.prepare("profile");
+
+    expect(await host.show()).toBe("confirmed");
+    expect(windows).toHaveLength(0);
+  });
+
+  it("should refuse the screen's operations while nothing is shown", async () => {
+    await host.prepare("profile");
+
+    await expect(host.screen.getChallenge()).rejects.toThrow(
+      new RecoveryKeyNotShownError(),
+    );
+    await expect(host.screen.confirm(["any"])).rejects.toThrow(
+      new RecoveryKeyNotShownError(),
+    );
+    await expect(host.screen.later()).rejects.toThrow(
+      new RecoveryKeyNotShownError(),
+    );
+  });
+});

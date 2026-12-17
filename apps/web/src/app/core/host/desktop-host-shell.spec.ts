@@ -25,4 +25,20 @@ describe('DesktopHostShell', () => {
     expect(creation).toEqual({ created: true });
     expect(bridge.createProfile).toHaveBeenCalledWith(newcomer);
   });
+
+  test("should tell the recovery key's status the shell holds", async () => {
+    const host = new DesktopHostShell(shellBridge());
+
+    await expect(host.getRecoveryKeyStatus()).resolves.toBe('pending');
+  });
+
+  test('should ask the shell to show the recovery key and pass on how it ended', async () => {
+    const bridge = shellBridge();
+    const host = new DesktopHostShell(bridge);
+
+    const outcome = await host.showRecoveryKey();
+
+    expect(outcome).toBe('confirmed');
+    expect(bridge.showRecoveryKey).toHaveBeenCalledOnce();
+  });
 });

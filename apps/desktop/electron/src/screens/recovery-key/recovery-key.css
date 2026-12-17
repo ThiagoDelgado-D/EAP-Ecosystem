@@ -1,0 +1,229 @@
+:root {
+  --bg: #f4f1e9;
+  --surface: #fdfbf6;
+  --surface-2: #f7f3ea;
+  --ink: #1a1915;
+  --ink-2: #45423a;
+  --muted: #6c6657;
+  --line: #e0dacd;
+  --line-strong: #cec6b3;
+  --accent: #2c6a51;
+  --danger: #b8502c;
+  --danger-soft: #f6e0d6;
+  --warning-soft: #f2e7cf;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12130f;
+    --surface: #1a1c17;
+    --surface-2: #21241d;
+    --ink: #f2efe6;
+    --ink-2: #e4e0d3;
+    --muted: #9d9787;
+    --line: #2c2f27;
+    --line-strong: #3d4137;
+    --accent: #7ec9a3;
+    --danger: #e88a63;
+    --danger-soft: #38211a;
+    --warning-soft: #33291a;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-2);
+  font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 20px 32px;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+section[hidden] {
+  display: none;
+}
+
+h1 {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font: 600 1.5rem/1.2 "Fraunces", Georgia, serif;
+}
+
+header p:not(.eyebrow) {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font: 500 0.72rem/1 "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.words {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: word;
+}
+
+.words li {
+  counter-increment: word;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 0.95rem "JetBrains Mono", ui-monospace, monospace;
+  user-select: text;
+}
+
+.words li::before {
+  content: counter(word);
+  min-width: 1.4em;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-align: right;
+}
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.advice li::before {
+  content: "— ";
+  color: var(--muted);
+}
+
+.warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.fields label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font: 0.75rem "JetBrains Mono", ui-monospace, monospace;
+}
+
+.fields input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 0.95rem "JetBrains Mono", ui-monospace, monospace;
+}
+
+.fields input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.error {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.button {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: 600 0.9rem "IBM Plex Sans", system-ui, sans-serif;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.primary:hover {
+  filter: brightness(1.1);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.button:focus-visible,
+.fields input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+
+  .words,
+  .fields {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

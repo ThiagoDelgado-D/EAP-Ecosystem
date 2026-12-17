@@ -314,7 +314,7 @@ const probeWindow = async (port: number): Promise<string[]> => {
   check(
     "host bridge operations",
     await evaluate("Object.keys(window.cauceHost).sort().join()"),
-    "createProfile,getHostFacts,getLaunchState",
+    "createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,showRecoveryKey",
   );
   check(
     "host bridge in an embedded frame",
@@ -331,9 +331,11 @@ const probeWindow = async (port: number): Promise<string[]> => {
     ),
     "profile-needed",
   );
+  check("recovery key before the profile exists", await evaluate("window.cauceHost.getRecoveryKeyStatus()"), "none");
   check("first launch form", await evaluate(FIRST_LAUNCH_FORM), "/onboarding");
   check("creating the profile from the form", await evaluate(SUBMIT_FIRST_LAUNCH_FORM), "goals");
   check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
+  check("recovery key once the profile exists", await evaluate("window.cauceHost.getRecoveryKeyStatus()"), "pending");
   check(
     "launch state once the profile exists",
     await evaluate(

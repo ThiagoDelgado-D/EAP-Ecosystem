@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cauce · Recovery key</title>
+    <link rel="stylesheet" href="recovery-key.css" />
+    <script type="module" src="recovery-key.js"></script>
+  </head>
+  <body>
+    <main>
+      <section id="words-step" aria-labelledby="words-title">
+        <header>
+          <p class="eyebrow">Recovery key</p>
+          <h1 id="words-title">Write these 12 words down</h1>
+          <p>
+            In this order. With them, Cauce can open your data on a new computer
+            or after a reinstall. No one can recover them for you, Cauce
+            included.
+          </p>
+        </header>
+        <ol id="words" class="words"></ol>
+        <ul class="advice">
+          <li>On paper, kept somewhere safe at home.</li>
+          <li>Or in an account other than the one that holds your backups.</li>
+        </ul>
+        <p class="warning">
+          A phone photo or an email to yourself usually ends up in the same
+          cloud account as your backups. Then whoever gets into that account has
+          both.
+        </p>
+        <div class="actions">
+          <button id="later" type="button" class="button ghost">
+            Remind me later
+          </button>
+          <button id="written" type="button" class="button primary">
+            I've written them down
+          </button>
+        </div>
+      </section>
+
+      <section id="check-step" aria-labelledby="check-title" hidden>
+        <header>
+          <p class="eyebrow">Recovery key</p>
+          <h1 id="check-title">Type three of them back</h1>
+          <p>
+            This checks that what you wrote down is right before Cauce relies on
+            it.
+          </p>
+        </header>
+        <form id="check" novalidate>
+          <div id="fields" class="fields"></div>
+          <p id="check-error" class="error" role="alert"></p>
+          <div class="actions">
+            <button id="back" type="button" class="button ghost">
+              Back to the words
+            </button>
+            <button id="confirm" type="submit" class="button primary">
+              Confirm
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

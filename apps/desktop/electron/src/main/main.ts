@@ -1,12 +1,23 @@
 import { join } from "node:path";
-import { app, dialog, ipcMain, session } from "electron";
+import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
 import { startApi, stopApi, type RunningApi } from "./api-process.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { electronKeystore } from "./keystore.js";
 import { localAccessClient } from "./local-access.js";
 import { preferredPasswordStore } from "./password-store.js";
+import { recoveryKeyHost } from "./recovery-key/recovery-key-host.js";
+import {
+  confirmRecoveryKey,
+  prepareRecoveryKey,
+} from "./recovery-key/recovery-key-store.js";
+import {
+  openRecoveryKeyWindow,
+  registerShellScreenScheme,
+  shellScreenSession,
+} from "./recovery-key/recovery-key-window.js";
 import { registerHostBridge } from "./register-host-bridge.js";
+import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
 import { placeRefreshCookie, WINDOW_PARTITION } from "./window-session.js";
@@ -19,15 +30,28 @@ const passwordStore = preferredPasswordStore(
 if (passwordStore) {
   app.commandLine.appendSwitch("password-store", passwordStore);
 }
+registerShellScreenScheme();
 
 const repositoryRoot = join(import.meta.dirname, "..", "..", "..", "..", "..");
 const bridgePreload = join(import.meta.dirname, "..", "preload", "preload.cjs");
+const recoveryKeyPreload = join(
+  import.meta.dirname,
+  "..",
+  "preload",
+  "recovery-key-preload.cjs",
+);
+const screensFolder = join(import.meta.dirname, "..", "screens");
 const apiFolder = join(repositoryRoot, "apps", "api");
 const dataFolder = app.getPath("userData");
 
 const databaseKeyLocation = {
   keyFile: join(dataFolder, "database-key.json"),
   databasePath: join(dataFolder, "cauce.db"),
+};
+
+const recoveryKeyFiles = {
+  wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
+  pendingKeyFile: join(dataFolder, "pending-recovery-key.json"),
 };
 
 const launch = {
@@ -55,6 +79,20 @@ app
     const localAccess = localAccessClient(runningApi.process);
     const launchAnswer = await localAccess.requestSession();
     const launchState = launchStateFrom(launchAnswer);
+    const screens = shellScreenSession(screensFolder);
+    let appWindow: BrowserWindow | undefined;
+    const recoveryKey = recoveryKeyHost({
+      prepare: (profileId) =>
+        prepareRecoveryKey(
+          electronKeystore,
+          recoveryKeyFiles,
+          databaseKey,
+          profileId,
+        ),
+      confirm: () => confirmRecoveryKey(recoveryKeyFiles),
+      openWindow: () =>
+        openRecoveryKeyWindow(appWindow, recoveryKeyPreload, screens),
+    });
     const windowSession = session.fromPartition(WINDOW_PARTITION);
     const placeSession = (refreshToken: string) =>
       placeRefreshCookie(
@@ -64,13 +102,24 @@ app
       );
     if (launchAnswer.type === "session") {
       await placeSession(launchAnswer.refreshToken);
+      await recoveryKey.prepare(launchAnswer.profileId);
     }
     registerHostBridge(
       ipcMain,
-      hostBridgeHandlers(localAccess, { launchState }, placeSession),
+      hostBridgeHandlers(
+        localAccess,
+        { launchState },
+        placeSession,
+        recoveryKey,
+      ),
       () => runningApi.origin,
     );
-    openLockedDownWindow(runningApi.origin, bridgePreload, windowSession);
+    registerRecoveryKeyScreen(ipcMain, recoveryKey.screen);
+    appWindow = openLockedDownWindow(
+      runningApi.origin,
+      bridgePreload,
+      windowSession,
+    );
   })
   .catch((error: unknown) => {
     showStartupError(error);

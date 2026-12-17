@@ -4,6 +4,8 @@ import type {
   LaunchState,
   LocalProfileName,
   ProfileCreation,
+  RecoveryKeyOutcome,
+  RecoveryKeyStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
 
@@ -22,5 +24,13 @@ export class DesktopHostShell extends HostShell {
 
   createProfile(profile: LocalProfileName): Promise<ProfileCreation> {
     return this.bridge.createProfile(profile);
+  }
+
+  getRecoveryKeyStatus(): Promise<RecoveryKeyStatus> {
+    return this.bridge.getRecoveryKeyStatus();
+  }
+
+  showRecoveryKey(): Promise<RecoveryKeyOutcome> {
+    return this.bridge.showRecoveryKey();
   }
 }
