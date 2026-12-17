@@ -403,6 +403,91 @@ const collectFailures = () => {
   return { failures, check };
 };
 
+let confirmedRecoveryKeyWords: string[] = [];
+
+const TEST_FIELDS =
+  "new Promise((resolve) => { const started = Date.now(); const poll = () => { const count = document.querySelectorAll('#fields input').length; if (count === 12 && !document.getElementById('check-step').hidden) resolve(count); else if (Date.now() - started > 10000) resolve(count); else setTimeout(poll, 100); }; poll(); })";
+
+const recoveryKeyWindowGone = async (port: number): Promise<boolean> => {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (!(await recoveryKeyPage(port))) return true;
+    await sleep(250);
+  }
+  return false;
+};
+
+const settledOutcome = (evaluateApp: Evaluate): Promise<unknown> =>
+  Promise.race([
+    evaluateApp("window.smokeOutcome"),
+    sleep(5000).then(() => "still waiting"),
+  ]);
+
+const testRecoveryKeyInItsWindow = async (
+  port: number,
+  evaluateApp: Evaluate,
+  typed: string[],
+  expected: "opens" | "refused",
+): Promise<{ fields: unknown; refusal: string; outcome: unknown }> => {
+  await evaluateApp(
+    "window.smokeOutcome = window.cauceHost.testRecoveryKey(), true",
+  );
+  const evaluate = await evaluateIn(port, recoveryKeyPage);
+  const fields = await evaluate(TEST_FIELDS);
+  let refusal = "";
+  if (expected === "opens") {
+    void evaluate(typeBackRecoveryKey(typed));
+  } else {
+    refusal = String(
+      await Promise.race([
+        evaluate(typeBackRecoveryKey(typed)),
+        sleep(5000).then(() => "the window closed instead of refusing"),
+      ]),
+    );
+    void evaluate("document.getElementById('back').click(), true");
+  }
+  if (!(await recoveryKeyWindowGone(port))) {
+    void evaluate("document.getElementById('back').click(), true");
+    await recoveryKeyWindowGone(port);
+  }
+  return { fields, refusal, outcome: await settledOutcome(evaluateApp) };
+};
+
+const testTheConfirmedRecoveryKey = async (
+  port: number,
+  evaluateApp: Evaluate,
+): Promise<string[]> => {
+  const { failures, check } = collectFailures();
+
+  const passing = await testRecoveryKeyInItsWindow(
+    port,
+    evaluateApp,
+    confirmedRecoveryKeyWords,
+    "opens",
+  );
+  check("words asked for the test", passing.fields, 12);
+  check("testing the confirmed words", passing.outcome, "confirmed");
+
+  const scrambled = [...confirmedRecoveryKeyWords].reverse();
+  const failing = await testRecoveryKeyInItsWindow(
+    port,
+    evaluateApp,
+    scrambled,
+    "refused",
+  );
+  check(
+    "testing scrambled words",
+    failing.refusal.includes("don't open your data"),
+    true,
+  );
+  check("a refused test once cancelled", failing.outcome, "closed");
+  check(
+    "recovery key after testing",
+    await evaluateApp("window.cauceHost.getRecoveryKeyStatus()"),
+    "confirmed",
+  );
+  return failures;
+};
+
 const confirmRecoveryKeyInItsWindow = async (
   port: number,
   userData: string,
@@ -438,6 +523,7 @@ const confirmRecoveryKeyInItsWindow = async (
     String(await evaluate(RECOVERY_KEY_POSITIONS)),
   ) as number[];
   check("words asked back", positions.length, 3);
+  confirmedRecoveryKeyWords = words;
   const rightWords = positions.map((position) => words[position - 1]);
   const oneWrongWord = [`${rightWords[0]}x`, ...rightWords.slice(1)];
   check(
@@ -491,6 +577,7 @@ const probeSession = async (port: number): Promise<string[]> => {
     "confirmed",
   );
   check("refresh on the next launch", await evaluate(REFRESH_STATUS), 200);
+  failures.push(...(await testTheConfirmedRecoveryKey(port, evaluate)));
   return failures;
 };
 
@@ -540,7 +627,7 @@ const probeWindow = async (
   check(
     "host bridge operations",
     await evaluate("Object.keys(window.cauceHost).sort().join()"),
-    "createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,showRecoveryKey",
+    "createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,showRecoveryKey,testRecoveryKey",
   );
   check(
     "host bridge in an embedded frame",
