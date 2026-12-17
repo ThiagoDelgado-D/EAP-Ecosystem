@@ -33,4 +33,8 @@ export class DesktopHostShell extends HostShell {
   showRecoveryKey(): Promise<RecoveryKeyOutcome> {
     return this.bridge.showRecoveryKey();
   }
+
+  testRecoveryKey(): Promise<RecoveryKeyOutcome> {
+    return this.bridge.testRecoveryKey();
+  }
 }

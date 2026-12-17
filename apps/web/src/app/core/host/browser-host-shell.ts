@@ -29,4 +29,8 @@ export class BrowserHostShell extends HostShell {
   showRecoveryKey(): Promise<RecoveryKeyOutcome> {
     return Promise.resolve('closed');
   }
+
+  testRecoveryKey(): Promise<RecoveryKeyOutcome> {
+    return Promise.resolve('closed');
+  }
 }
