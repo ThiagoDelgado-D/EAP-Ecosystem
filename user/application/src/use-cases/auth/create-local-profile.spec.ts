@@ -59,6 +59,7 @@ describe("createLocalProfile", () => {
       await dependencies.cryptoService.hashToken(result.refreshToken),
     );
     expect(session?.userId).toBe(createdProfile().id);
+    expect(result.profileId).toBe(createdProfile().id);
   });
 
   test("should trim both names and keep a multi-word last name", async () => {

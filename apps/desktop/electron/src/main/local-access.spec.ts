@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiMessage, ShellMessage } from "desktop-channel";
@@ -38,12 +38,21 @@ describe("localAccessClient", () => {
 
   it("should ask the API for a session and resolve with its refresh token", async () => {
     const issuedToken = refreshToken();
-    api.willReply({ type: "session", refreshToken: issuedToken });
+    const localProfileId = randomUUID();
+    api.willReply({
+      type: "session",
+      refreshToken: issuedToken,
+      profileId: localProfileId,
+    });
 
     const answer = await client.requestSession();
 
     expect(api.received).toEqual([{ type: "session-request" }]);
-    expect(answer).toEqual({ type: "session", refreshToken: issuedToken });
+    expect(answer).toEqual({
+      type: "session",
+      refreshToken: issuedToken,
+      profileId: localProfileId,
+    });
   });
 
   it("should pass the profile's name to the API when creating it", async () => {
@@ -70,7 +79,12 @@ describe("localAccessClient", () => {
   it("should send the next request only once the previous one was answered", async () => {
     const firstLaunchName = { firstName: "Ana Sofía" };
     const createdToken = refreshToken();
-    api.willReply({ type: "session", refreshToken: createdToken });
+    const createdProfileId = randomUUID();
+    api.willReply({
+      type: "session",
+      refreshToken: createdToken,
+      profileId: createdProfileId,
+    });
     api.willReply({ type: "no-profile" });
 
     const [created, requested] = await Promise.all([
@@ -82,7 +96,11 @@ describe("localAccessClient", () => {
       { type: "create-profile", profile: firstLaunchName },
       { type: "session-request" },
     ]);
-    expect(created).toEqual({ type: "session", refreshToken: createdToken });
+    expect(created).toEqual({
+      type: "session",
+      refreshToken: createdToken,
+      profileId: createdProfileId,
+    });
     expect(requested).toEqual({ type: "no-profile" });
   });
 

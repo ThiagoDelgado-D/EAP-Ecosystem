@@ -29,8 +29,8 @@ describe("answerLocalAccess", () => {
     expect(answer).toEqual({ type: "no-profile" });
   });
 
-  it("should hand the shell a refresh token once the profile exists", async () => {
-    await saveLocalProfile(dependencies);
+  it("should hand the shell a refresh token and the profile's id once the profile exists", async () => {
+    const localProfile = await saveLocalProfile(dependencies);
 
     const answer = await answerLocalAccess(
       { type: "session-request" },
@@ -40,6 +40,7 @@ describe("answerLocalAccess", () => {
     expect(answer).toEqual({
       type: "session",
       refreshToken: expect.any(String),
+      profileId: localProfile.id,
     });
   });
 
@@ -54,6 +55,7 @@ describe("answerLocalAccess", () => {
     expect(answer).toEqual({
       type: "session",
       refreshToken: expect.any(String),
+      profileId: dependencies.userRepository.users[0].id,
     });
     expect(dependencies.userRepository.users[0].lastName).toBe(
       profile.lastName,

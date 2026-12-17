@@ -49,9 +49,13 @@ export const localAccessFrom = (app: INestApplication): LocalAccess => {
   };
 };
 
-const sessionAnswer = ({ refreshToken }: LocalSession): LocalAccessAnswer => ({
+const sessionAnswer = ({
+  refreshToken,
+  profileId,
+}: LocalSession): LocalAccessAnswer => ({
   type: "session",
   refreshToken,
+  profileId,
 });
 
 const answerCreateProfile = async (

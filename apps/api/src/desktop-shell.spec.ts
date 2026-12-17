@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { jest } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
@@ -83,9 +83,14 @@ describe("connectToShell", () => {
 
   it("should answer the shell's session request over the channel", async () => {
     const issuedRefreshToken = randomBytes(32).toString("hex");
+    const localProfileId = randomUUID();
     connectToShell(app, shell, {
       ...unusedLocalAccess,
-      openSession: () => Promise.resolve({ refreshToken: issuedRefreshToken }),
+      openSession: () =>
+        Promise.resolve({
+          refreshToken: issuedRefreshToken,
+          profileId: localProfileId,
+        }),
     });
     const answering = shell.nextMessage();
 
@@ -94,6 +99,7 @@ describe("connectToShell", () => {
     expect(await answering).toEqual({
       type: "session",
       refreshToken: issuedRefreshToken,
+      profileId: localProfileId,
     });
   });
 
