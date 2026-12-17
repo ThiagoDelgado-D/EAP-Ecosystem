@@ -14,7 +14,7 @@ const wrongWordsMessage = (positions: number[]): string => {
   const listed =
     names.length === 1
       ? names[0]
-      : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+      : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   const verb = names.length === 1 ? "doesn't" : "don't";
   return `${listed[0].toUpperCase()}${listed.slice(1)} ${verb} match. Check your copy, or go back to the words.`;
 };
@@ -102,4 +102,4 @@ const start = async (): Promise<void> => {
   goTo("words");
 };
 
-void start();
+await start();

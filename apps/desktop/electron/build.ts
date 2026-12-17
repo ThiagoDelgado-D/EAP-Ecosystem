@@ -46,7 +46,7 @@ await Promise.all([
     entryPoints: ["src/screens/recovery-key/recovery-key.ts"],
     outfile: "dist/screens/recovery-key/recovery-key.js",
     platform: "browser",
-    format: "iife",
+    format: "esm",
     target: "chrome140",
   }),
 ]);
