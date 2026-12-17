@@ -76,6 +76,8 @@
   servers, so the desktop app makes no connection for them and keeps its
   typography without a network
 
+- The web client loads its whole stylesheet through a plain link instead of inlining the critical CSS, whose inline `onload` handler the desktop window's content security policy blocks, leaving the desktop app without its styles
+
 ## [0.11.0] - 2026-12-09
 
 ### Cauce, Capabilities + Desktop Groundwork
