@@ -159,6 +159,12 @@ describe("hostBridgeHandlers", () => {
     expect(await handlers.testRecoveryKey()).toBe("confirmed");
   });
 
+  it("should replace the recovery key and answer with how it ended", async () => {
+    recoveryKey.replace.mockResolvedValue("closed");
+
+    expect(await handlers.replaceRecoveryKey()).toBe("closed");
+  });
+
   it("should show the recovery key and answer with how it ended", async () => {
     recoveryKey.show.mockResolvedValue("later");
 
