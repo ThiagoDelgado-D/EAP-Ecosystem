@@ -85,7 +85,7 @@ const writePendingRecoveryKey = async (
   writePrivateFile(file, JSON.stringify(stored));
 };
 
-const opensDatabaseKey = (
+export const opensDatabaseKey = (
   wrappedKeyFile: string,
   recoveryKey: RecoveryKey,
   databaseKey: string,

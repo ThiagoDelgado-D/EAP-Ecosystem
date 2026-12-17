@@ -10,12 +10,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  generateRecoveryKey,
   readRecoveryKey,
   readWrappedDatabaseKey,
   unwrapDatabaseKey,
 } from "./recovery-key.js";
 import {
   confirmRecoveryKey,
+  opensDatabaseKey,
   prepareRecoveryKey,
   RecoveryKeyUnprotectedError,
   type RecoveryKeyFiles,
@@ -181,4 +183,39 @@ describe("prepareRecoveryKey", () => {
     ).rejects.toThrow(new RecoveryKeyUnprotectedError());
     expect(existsSync(files.wrappedKeyFile)).toBe(false);
   });
+
+  it("should tell whether a recovery key opens the database key", async () => {
+    const state = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    expect(
+      opensDatabaseKey(
+        files.wrappedKeyFile,
+        pendingKeyOf(state),
+        databaseKey,
+        profileId,
+      ),
+    ).toBe(true);
+    expect(
+      opensDatabaseKey(
+        files.wrappedKeyFile,
+        generateRecoveryKey(),
+        databaseKey,
+        profileId,
+      ),
+    ).toBe(false);
+    expect(
+      opensDatabaseKey(
+        files.wrappedKeyFile,
+        pendingKeyOf(state),
+        databaseKey,
+        randomUUID(),
+      ),
+    ).toBe(false);
+  });
+
 });
