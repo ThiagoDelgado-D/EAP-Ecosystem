@@ -13,6 +13,7 @@
     "smoke": "node smoke/run.ts"
   },
   "devDependencies": {
+    "@scure/bip39": "2.4.0",
     "desktop-channel": "workspace:^",
     "electron": "45.6.2",
     "esbuild": "^0.28.1",
