@@ -27,5 +27,6 @@ export function shellBridge(): HostBridge {
     getRecoveryKeyStatus: vi.fn().mockResolvedValue('pending'),
     showRecoveryKey: vi.fn().mockResolvedValue('confirmed'),
     testRecoveryKey: vi.fn().mockResolvedValue('confirmed'),
+    replaceRecoveryKey: vi.fn().mockResolvedValue('closed'),
   };
 }
