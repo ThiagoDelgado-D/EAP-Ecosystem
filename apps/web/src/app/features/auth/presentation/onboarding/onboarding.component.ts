@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { ProfileCreation } from 'desktop-channel';
+import type { ProfileCreation, RecoveryKeyOutcome } from 'desktop-channel';
 import { HostShell } from '@core/host/host-shell';
 import { AuthStore } from '@features/auth/application/auth.store';
 import { AuthHttpService } from '@features/auth/infrastructure/auth-http.service';
@@ -18,6 +18,10 @@ import type {
 } from '@features/auth/domain/intake.model';
 import { messageOf } from '@core/errors/error-messages';
 import { NameStepComponent, type LearnerName } from './name-step/name-step.component';
+import {
+  RecoveryKeyStepComponent,
+  type RecoveryKeyStepState,
+} from './recovery-key-step/recovery-key-step.component';
 import { IntakeStepComponent } from './intake-step/intake-step.component';
 import { SetupStepComponent } from './setup-step/setup-step.component';
 import { OnboardingProgressComponent } from './onboarding-progress/onboarding-progress.component';
@@ -40,6 +44,7 @@ const PROFILE_REFUSAL_MESSAGES: Record<Exclude<CreationRefusal, 'profile-exists'
   standalone: true,
   imports: [
     NameStepComponent,
+    RecoveryKeyStepComponent,
     IntakeStepComponent,
     SetupStepComponent,
     OnboardingProgressComponent,
@@ -72,6 +77,7 @@ export class OnboardingComponent {
   readonly setup = signal<ComposedSetup | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly recoveryKey = signal<RecoveryKeyStepState | null>(null);
 
   goTo(step: OnboardingStep): void {
     this.error.set(null);
@@ -99,12 +105,29 @@ export class OnboardingComponent {
       const session = await this.authHttp.refresh();
       this.authStore.setSession(session.user, session.accessToken);
       this.firstLaunch.set(false);
-      this.goTo('goals');
+      this.loading.set(false);
+      await this.showRecoveryKey();
     } catch (error) {
       this.error.set(messageOf(error));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async showRecoveryKey(): Promise<void> {
+    this.recoveryKey.set('waiting');
+    let outcome: RecoveryKeyOutcome;
+    try {
+      outcome = await this.host.showRecoveryKey();
+    } catch {
+      outcome = 'closed';
+    }
+    if (outcome === 'closed') {
+      this.recoveryKey.set('closed');
+      return;
+    }
+    this.recoveryKey.set(null);
+    this.goTo('goals');
   }
 
   private async refuseProfile(reason: CreationRefusal): Promise<void> {

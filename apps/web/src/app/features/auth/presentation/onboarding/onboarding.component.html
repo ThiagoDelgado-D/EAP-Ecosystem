@@ -5,56 +5,64 @@
     <div class="mx-auto w-full max-w-xl">
       <app-onboarding-progress class="mb-8 block" [current]="stepNumber()" [total]="STEPS.length" />
 
-      @switch (step()) {
-        @case ('name') {
-          <app-name-step
-            [initialName]="firstName()"
-            [email]="email"
-            [firstLaunch]="firstLaunch()"
-            [loading]="loading()"
-            [error]="error()"
-            (nameSubmit)="onNameSubmit($event)"
-          />
-        }
-        @case ('goals') {
-          <app-intake-step
-            eyebrow="First, what matters to you"
-            [title]="'What are you here for, ' + firstName() + '?'"
-            subtitle="Pick as many as you like. We'll decide what to show you first and what to keep for later."
-            [options]="GOAL_OPTIONS"
-            [multiple]="true"
-            [answered]="goals()"
-            [skippable]="true"
-            [loading]="loading()"
-            [error]="error()"
-            (back)="goTo('name')"
-            (skip)="onSkip()"
-            (answer)="onGoalsSubmit($event)"
-          />
-        }
-        @case ('style') {
-          <app-intake-step
-            eyebrow="How you move"
-            title="What pace works as a starting point?"
-            subtitle="Only a starting point: recommendations still adjust to each day, and you can change it anytime."
-            [options]="STUDY_STYLE_OPTIONS"
-            [answered]="answeredStyle()"
-            [loading]="loading()"
-            [error]="error()"
-            (back)="goTo('goals')"
-            (answer)="onStyleSubmit($event)"
-          />
-        }
-        @case ('setup') {
-          @if (setup(); as setup) {
-            <app-setup-step
-              [title]="'Here\'s your setup, ' + firstName() + '.'"
-              [setup]="setup"
+      @if (recoveryKey(); as recoveryKeyState) {
+        <app-recovery-key-step
+          [state]="recoveryKeyState"
+          [firstName]="firstName()"
+          (show)="showRecoveryKey()"
+        />
+      } @else {
+        @switch (step()) {
+          @case ('name') {
+            <app-name-step
+              [initialName]="firstName()"
+              [email]="email"
+              [firstLaunch]="firstLaunch()"
               [loading]="loading()"
               [error]="error()"
-              (back)="goTo('style')"
-              (confirm)="onSetupConfirm($event)"
+              (nameSubmit)="onNameSubmit($event)"
             />
+          }
+          @case ('goals') {
+            <app-intake-step
+              eyebrow="First, what matters to you"
+              [title]="'What are you here for, ' + firstName() + '?'"
+              subtitle="Pick as many as you like. We'll decide what to show you first and what to keep for later."
+              [options]="GOAL_OPTIONS"
+              [multiple]="true"
+              [answered]="goals()"
+              [skippable]="true"
+              [loading]="loading()"
+              [error]="error()"
+              (back)="goTo('name')"
+              (skip)="onSkip()"
+              (answer)="onGoalsSubmit($event)"
+            />
+          }
+          @case ('style') {
+            <app-intake-step
+              eyebrow="How you move"
+              title="What pace works as a starting point?"
+              subtitle="Only a starting point: recommendations still adjust to each day, and you can change it anytime."
+              [options]="STUDY_STYLE_OPTIONS"
+              [answered]="answeredStyle()"
+              [loading]="loading()"
+              [error]="error()"
+              (back)="goTo('goals')"
+              (answer)="onStyleSubmit($event)"
+            />
+          }
+          @case ('setup') {
+            @if (setup(); as setup) {
+              <app-setup-step
+                [title]="'Here\'s your setup, ' + firstName() + '.'"
+                [setup]="setup"
+                [loading]="loading()"
+                [error]="error()"
+                (back)="goTo('style')"
+                (confirm)="onSetupConfirm($event)"
+              />
+            }
           }
         }
       }
