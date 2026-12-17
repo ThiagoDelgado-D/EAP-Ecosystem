@@ -5,28 +5,8 @@ import {
   BridgeSenderRefusedError,
   registerHostBridge,
   type BridgeEvent,
-  type BridgeRegistry,
 } from "./register-host-bridge.js";
-
-type Listener = Parameters<BridgeRegistry["handle"]>[1];
-
-class FakeRegistry implements BridgeRegistry {
-  readonly listeners = new Map<string, Listener>();
-  readonly registrations: string[] = [];
-
-  handle(channel: string, listener: Listener): void {
-    this.registrations.push(channel);
-    this.listeners.set(channel, listener);
-  }
-
-  invoke(
-    channel: string,
-    event: BridgeEvent,
-    ...args: unknown[]
-  ): Promise<unknown> {
-    return this.listeners.get(channel)!(event, ...args);
-  }
-}
+import { FakeBridgeRegistry } from "./testing/fake-bridge-registry.js";
 
 const appOrigin = "http://127.0.0.1:51234";
 const fromAppWindow: BridgeEvent = {
@@ -34,12 +14,12 @@ const fromAppWindow: BridgeEvent = {
 };
 
 describe("registerHostBridge", () => {
-  let registry: FakeRegistry;
+  let registry: FakeBridgeRegistry;
   let handlers: BridgeHandlers;
   let currentOrigin: string;
 
   beforeEach(() => {
-    registry = new FakeRegistry();
+    registry = new FakeBridgeRegistry();
     handlers = {
       getHostFacts: vi
         .fn()
