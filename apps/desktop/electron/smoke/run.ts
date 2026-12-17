@@ -461,6 +461,96 @@ const testRecoveryKeyInItsWindow = async (
   return { fields, refusal, outcome: await settledOutcome(evaluateApp) };
 };
 
+const REPLACE_CONTINUE =
+  "document.getElementById('replace-continue').click(), true";
+
+const CANCEL_FROM_WORDS = "document.getElementById('later').click(), true";
+
+const replaceTheRecoveryKey = async (
+  port: number,
+  userData: string,
+  evaluateApp: Evaluate,
+): Promise<string[]> => {
+  const { failures, check } = collectFailures();
+  const wrappedKeyFile = join(userData, "wrapped-database-key.json");
+  const wrappedBefore = readFileSync(wrappedKeyFile, "utf8");
+
+  await evaluateApp(
+    "window.smokeOutcome = window.cauceHost.replaceRecoveryKey(), true",
+  );
+  let evaluate = await evaluateIn(port, recoveryKeyPage);
+  await evaluate(REPLACE_CONTINUE);
+  await evaluate(RECOVERY_KEY_WORDS);
+  void evaluate(CANCEL_FROM_WORDS);
+  await recoveryKeyWindowGone(port);
+  check("a cancelled replacement", await settledOutcome(evaluateApp), "closed");
+  check(
+    "the key after a cancelled replacement",
+    readFileSync(wrappedKeyFile, "utf8"),
+    wrappedBefore,
+  );
+
+  await evaluateApp(
+    "window.smokeOutcome = window.cauceHost.replaceRecoveryKey(), true",
+  );
+  evaluate = await evaluateIn(port, recoveryKeyPage);
+  await evaluate(REPLACE_CONTINUE);
+  const newWords = JSON.parse(
+    String(await evaluate(RECOVERY_KEY_WORDS)),
+  ) as string[];
+  check(
+    "new words differ from the confirmed ones",
+    newWords.join(" ") === confirmedRecoveryKeyWords.join(" "),
+    false,
+  );
+  const positions = JSON.parse(
+    String(await evaluate(RECOVERY_KEY_POSITIONS)),
+  ) as number[];
+  void evaluate(
+    typeBackRecoveryKey(positions.map((position) => newWords[position - 1])),
+  );
+  check(
+    "replacement window after confirming",
+    await recoveryKeyWindowGone(port),
+    true,
+  );
+  check(
+    "a confirmed replacement",
+    await settledOutcome(evaluateApp),
+    "confirmed",
+  );
+  check(
+    "the key after a confirmed replacement",
+    readFileSync(wrappedKeyFile, "utf8") === wrappedBefore,
+    false,
+  );
+
+  const oldWords = await testRecoveryKeyInItsWindow(
+    port,
+    evaluateApp,
+    confirmedRecoveryKeyWords,
+    "refused",
+  );
+  check(
+    "testing the replaced words",
+    oldWords.refusal.includes("don't open your data"),
+    true,
+  );
+  const replacedWords = await testRecoveryKeyInItsWindow(
+    port,
+    evaluateApp,
+    newWords,
+    "opens",
+  );
+  check("testing the new words", replacedWords.outcome, "confirmed");
+  check(
+    "recovery key after replacing",
+    await evaluateApp("window.cauceHost.getRecoveryKeyStatus()"),
+    "confirmed",
+  );
+  return failures;
+};
+
 const testTheConfirmedRecoveryKey = async (
   port: number,
   evaluateApp: Evaluate,
@@ -567,7 +657,10 @@ const confirmRecoveryKeyInItsWindow = async (
 const REFRESH_STATUS =
   "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
 
-const probeSession = async (port: number): Promise<string[]> => {
+const probeSession = async (
+  port: number,
+  userData: string,
+): Promise<string[]> => {
   const evaluate = await evaluateInWindow(port);
   const { failures, check } = collectFailures();
   const page = await appPage(port);
@@ -587,6 +680,7 @@ const probeSession = async (port: number): Promise<string[]> => {
   );
   check("refresh on the next launch", await evaluate(REFRESH_STATUS), 200);
   failures.push(...(await testTheConfirmedRecoveryKey(port, evaluate)));
+  failures.push(...(await replaceTheRecoveryKey(port, userData, evaluate)));
   return failures;
 };
 
@@ -817,7 +911,7 @@ const run = async (scenario: Scenario): Promise<string[]> => {
     if (outcome.started && scenario.probeWindow)
       failures.push(...(await probeWindow(port, userData)));
     if (outcome.started && scenario.probeSession)
-      failures.push(...(await probeSession(port)));
+      failures.push(...(await probeSession(port, userData)));
     if (outcome.started) await closeWindow(child, port);
     if (failures.length > 0)
       console.error(outcome.log.split("\n").slice(-30).join("\n"));
