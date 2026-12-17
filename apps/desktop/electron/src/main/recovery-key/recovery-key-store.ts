@@ -55,7 +55,7 @@ const readPendingRecoveryKey = async (
   file: string,
 ): Promise<RecoveryKey | undefined> => {
   const stored = readStoredPendingKey(file);
-  if (!stored || stored.backend !== keystore.backend()) return undefined;
+  if (stored?.backend !== keystore.backend()) return undefined;
 
   try {
     const { secret } = await keystore.decrypt(
