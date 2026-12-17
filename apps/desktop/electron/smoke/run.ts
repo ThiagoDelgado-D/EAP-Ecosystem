@@ -636,7 +636,7 @@ const probeWindow = async (
   check(
     "host bridge operations",
     await evaluate("Object.keys(window.cauceHost).sort().join()"),
-    "createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,showRecoveryKey,testRecoveryKey",
+    "createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,replaceRecoveryKey,showRecoveryKey,testRecoveryKey",
   );
   check(
     "host bridge in an embedded frame",
