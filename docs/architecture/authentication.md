@@ -254,7 +254,7 @@ the profile and opens its session before the intake goes on ([#502]).
 
 ### 2026-12-17 — The desktop's first launch shows the recovery key
 
-The recovery key existed only as a module. Right after the profile is created, the shell now generates it, writes the wrapped database key at once and shows the words in a window it owns, where they can be confirmed or left for later. The 2026-12-17 revision of ADR-0020 decided that confirming can wait: until it's done the keystore keeps the key so the same words come back, and the app shows a reminder. The API now tells the shell the profile's id with each session, which the wrapped key is bound to ([#511], [#512], [#513], [#514]).
+The recovery key existed only as a module. Right after the profile is created, the shell now generates it, writes the wrapped database key at once and shows the words in a window it owns, where they can be confirmed or left for later. The 2026-12-17 revision of ADR-0020 decided that confirming can wait: until it's done the keystore keeps the key so the same words come back, and the app shows a reminder. The API now tells the shell the profile's id with each session, which the wrapped key is bound to ([#511], [#512], [#513], [#514], [#516]).
 
 ## Known limits and deferred
 
@@ -309,3 +309,4 @@ The recovery key existed only as a module. Right after the profile is created, t
 [#512]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/512
 [#513]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/513
 [#514]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/514
+[#516]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/516
