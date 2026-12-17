@@ -22,6 +22,7 @@ describe("registerRecoveryKeyScreen", () => {
       getChallenge: vi.fn().mockResolvedValue({ words: [], positions: [] }),
       confirm: vi.fn().mockResolvedValue({ confirmed: true }),
       later: vi.fn().mockResolvedValue(undefined),
+      cancel: vi.fn().mockResolvedValue(undefined),
     };
     registerRecoveryKeyScreen(registry, handlers);
   });

@@ -22,6 +22,7 @@ export interface RecoveryKeyScreenHandlers {
   getChallenge(): Promise<RecoveryKeyChallenge>;
   confirm(typedWords: unknown): Promise<RecoveryKeyCheck>;
   later(): Promise<void>;
+  cancel(): Promise<void>;
 }
 
 export interface RecoveryKeyHost {
@@ -109,6 +110,11 @@ export const recoveryKeyHost = (
         Promise.resolve().then(() => {
           showingNow();
           finish("later");
+        }),
+      cancel: () =>
+        Promise.resolve().then(() => {
+          showingNow();
+          finish("closed");
         }),
     },
   };

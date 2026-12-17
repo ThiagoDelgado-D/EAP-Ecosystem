@@ -38,4 +38,12 @@ describe("recoveryKeyScreen", () => {
 
     expect(invoke).toHaveBeenCalledWith(RECOVERY_KEY_SCREEN_OPERATIONS.later);
   });
+
+  it("should cancel on its own channel", async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined);
+
+    await recoveryKeyScreen(invoke).cancel();
+
+    expect(invoke).toHaveBeenCalledWith(RECOVERY_KEY_SCREEN_OPERATIONS.cancel);
+  });
 });

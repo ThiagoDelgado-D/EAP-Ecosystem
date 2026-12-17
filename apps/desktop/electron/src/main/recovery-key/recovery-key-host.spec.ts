@@ -112,6 +112,17 @@ describe("recoveryKeyHost", () => {
     expect(host.status()).toBe("pending");
   });
 
+  it("should end as closed when cancelled, keeping the key pending", async () => {
+    await host.prepare("profile");
+    const outcome = host.show();
+
+    await host.screen.cancel();
+
+    expect(await outcome).toBe("closed");
+    expect(windows[0].closed).toBe(true);
+    expect(host.status()).toBe("pending");
+  });
+
   it("should end as closed when the window is closed, and show the same words again", async () => {
     await host.prepare("profile");
     const firstShowing = host.show();
