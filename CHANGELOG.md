@@ -64,6 +64,7 @@
   name and an optional last name, creates the profile through the shell, and
   goes on to the intake with the new session
 - On the desktop's first launch the shell shows the recovery key in a window of its own, above the app: 12 words to write down, three of them typed back to confirm, or left for later with a reminder in the app until they're confirmed. The key works as soon as it's shown, and the same words come back until they're confirmed
+- Settings on the desktop shows the recovery key's state and lets the learner test it, by typing all 12 words in the shell's window, or replace it; a replacement keeps the current key working until the new words are confirmed
 
 ### Changed
 
