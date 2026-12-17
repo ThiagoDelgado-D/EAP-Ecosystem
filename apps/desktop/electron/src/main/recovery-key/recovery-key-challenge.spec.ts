@@ -26,7 +26,7 @@ describe("challengeFor", () => {
 
     const askedPositions = new Set(
       Array.from({ length: 40 }, () =>
-        challengeFor(recoveryKey, "show").positions.join(),
+        challengeFor(recoveryKey, "replace").positions.join(),
       ),
     );
 
