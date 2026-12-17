@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { writePrivateFile } from "./private-file.js";
 
 export interface DecryptedSecret {
   secret: string;
@@ -108,10 +108,7 @@ const storeDatabaseKey = async (keystore: Keystore, keyFile: string, key: string
     backend: keystore.backend(),
     encryptedKey: encrypted.toString("base64"),
   };
-  mkdirSync(dirname(keyFile), { recursive: true, mode: 0o700 });
-  const temporaryFile = `${keyFile}.tmp`;
-  writeFileSync(temporaryFile, JSON.stringify(stored), { mode: 0o600 });
-  renameSync(temporaryFile, keyFile);
+  writePrivateFile(keyFile, JSON.stringify(stored));
 };
 
 const readDatabaseKey = async (keystore: Keystore, keyFile: string): Promise<string> => {
