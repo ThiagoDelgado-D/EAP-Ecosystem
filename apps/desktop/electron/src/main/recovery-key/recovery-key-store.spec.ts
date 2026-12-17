@@ -1,0 +1,184 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  readRecoveryKey,
+  readWrappedDatabaseKey,
+  unwrapDatabaseKey,
+} from "./recovery-key.js";
+import {
+  confirmRecoveryKey,
+  prepareRecoveryKey,
+  RecoveryKeyUnprotectedError,
+  type RecoveryKeyFiles,
+  type RecoveryKeyState,
+} from "./recovery-key-store.js";
+import { FakeKeystore } from "../testing/fake-keystore.js";
+
+const pendingKeyOf = (state: RecoveryKeyState) => {
+  if (state.status !== "pending")
+    throw new Error(`expected a pending recovery key, got ${state.status}`);
+  return state.recoveryKey;
+};
+
+describe("prepareRecoveryKey", () => {
+  let dataFolder: string;
+  let files: RecoveryKeyFiles;
+  let databaseKey: string;
+  let profileId: string;
+
+  beforeEach(() => {
+    dataFolder = mkdtempSync(join(tmpdir(), "cauce-recovery-store-"));
+    files = {
+      wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
+      pendingKeyFile: join(dataFolder, "pending-recovery-key.json"),
+    };
+    databaseKey = randomBytes(32).toString("hex");
+    profileId = randomUUID();
+  });
+
+  afterEach(() => {
+    rmSync(dataFolder, { recursive: true, force: true });
+  });
+
+  it("should start a pending recovery key that already opens the database key", async () => {
+    const state = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    const recoveryKey = pendingKeyOf(state);
+    const wrapped = readWrappedDatabaseKey(files.wrappedKeyFile);
+    expect(unwrapDatabaseKey(wrapped, recoveryKey, profileId)).toBe(
+      databaseKey,
+    );
+  });
+
+  it("should keep the pending recovery key's words out of its file", async () => {
+    const state = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    const stored = readFileSync(files.pendingKeyFile, "utf8");
+    const [firstWord, secondWord] = pendingKeyOf(state).words.split(" ");
+    expect(stored).not.toContain(`${firstWord} ${secondWord}`);
+    expect(stored).not.toContain(
+      Buffer.from(pendingKeyOf(state).secret).toString("hex"),
+    );
+  });
+
+  it("should show the same words on the next launch until they're confirmed", async () => {
+    const firstLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    const nextLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    expect(pendingKeyOf(nextLaunch).words).toBe(
+      pendingKeyOf(firstLaunch).words,
+    );
+  });
+
+  it("should stop asking once the recovery key is confirmed", async () => {
+    await prepareRecoveryKey(new FakeKeystore(), files, databaseKey, profileId);
+
+    confirmRecoveryKey(files);
+    const nextLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    expect(nextLaunch).toEqual({ status: "confirmed" });
+    expect(existsSync(files.pendingKeyFile)).toBe(false);
+    expect(existsSync(files.wrappedKeyFile)).toBe(true);
+  });
+
+  it("should start over when the pending key no longer opens the database key", async () => {
+    const firstLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+    rmSync(files.wrappedKeyFile);
+
+    const nextLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    const recoveryKey = pendingKeyOf(nextLaunch);
+    expect(recoveryKey.words).not.toBe(pendingKeyOf(firstLaunch).words);
+    expect(
+      unwrapDatabaseKey(
+        readWrappedDatabaseKey(files.wrappedKeyFile),
+        recoveryKey,
+        profileId,
+      ),
+    ).toBe(databaseKey);
+  });
+
+  it("should start over when the keystore can't read the pending key back", async () => {
+    await prepareRecoveryKey(new FakeKeystore(), files, databaseKey, profileId);
+
+    const nextLaunch = await prepareRecoveryKey(
+      new FakeKeystore({ backend: "kwallet6" }),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    expect(nextLaunch.status).toBe("pending");
+    expect(JSON.parse(readFileSync(files.pendingKeyFile, "utf8")).backend).toBe(
+      "kwallet6",
+    );
+  });
+
+  it("should start over when the pending key's file is damaged", async () => {
+    await prepareRecoveryKey(new FakeKeystore(), files, databaseKey, profileId);
+    writeFileSync(files.pendingKeyFile, "not a pending key");
+
+    const nextLaunch = await prepareRecoveryKey(
+      new FakeKeystore(),
+      files,
+      databaseKey,
+      profileId,
+    );
+
+    expect(readRecoveryKey(pendingKeyOf(nextLaunch).words)).toBeDefined();
+  });
+
+  it("should refuse to keep the recovery key with a keystore that doesn't protect it", async () => {
+    const builtInKeyFallback = new FakeKeystore({ protecting: false });
+
+    await expect(
+      prepareRecoveryKey(builtInKeyFallback, files, databaseKey, profileId),
+    ).rejects.toThrow(new RecoveryKeyUnprotectedError());
+    expect(existsSync(files.wrappedKeyFile)).toBe(false);
+  });
+});
