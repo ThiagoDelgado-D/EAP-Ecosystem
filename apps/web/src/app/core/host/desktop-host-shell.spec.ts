@@ -49,4 +49,10 @@ describe('DesktopHostShell', () => {
     expect(bridge.testRecoveryKey).toHaveBeenCalledOnce();
   });
 
+  test('should ask the shell to replace the recovery key and pass on how it ended', async () => {
+    const bridge = shellBridge();
+
+    await expect(new DesktopHostShell(bridge).replaceRecoveryKey()).resolves.toBe('closed');
+    expect(bridge.replaceRecoveryKey).toHaveBeenCalledOnce();
+  });
 });

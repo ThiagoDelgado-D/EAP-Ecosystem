@@ -35,9 +35,12 @@ describe('BrowserHostShell', () => {
     await expect(host.showRecoveryKey()).resolves.toBe('closed');
   });
 
-  test.each(['testRecoveryKey'] as const)('should %s nowhere', async (operation) => {
-    const host = new BrowserHostShell();
+  test.each(['testRecoveryKey', 'replaceRecoveryKey'] as const)(
+    'should %s nowhere',
+    async (operation) => {
+      const host = new BrowserHostShell();
 
-    await expect(host[operation]()).resolves.toBe('closed');
-  });
+      await expect(host[operation]()).resolves.toBe('closed');
+    },
+  );
 });
