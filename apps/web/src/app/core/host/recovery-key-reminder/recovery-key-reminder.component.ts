@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { HostShell } from '../host-shell';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RecoveryKeyStatusStore } from '../recovery-key-status.store';
 
 @Component({
   selector: 'app-recovery-key-reminder',
@@ -7,22 +7,19 @@ import { HostShell } from '../host-shell';
   templateUrl: './recovery-key-reminder.component.html',
 })
 export class RecoveryKeyReminderComponent implements OnInit {
-  private readonly host = inject(HostShell);
+  private readonly recoveryKey = inject(RecoveryKeyStatusStore);
 
-  readonly pending = signal(false);
+  readonly pending = computed(() => this.recoveryKey.status() === 'pending');
   readonly showing = signal(false);
 
-  async ngOnInit(): Promise<void> {
-    this.pending.set((await this.host.getRecoveryKeyStatus()) === 'pending');
+  ngOnInit(): Promise<void> {
+    return this.recoveryKey.load();
   }
 
   async show(): Promise<void> {
     this.showing.set(true);
     try {
-      const outcome = await this.host.showRecoveryKey();
-      if (outcome === 'confirmed') {
-        this.pending.set(false);
-      }
+      await this.recoveryKey.show();
     } finally {
       this.showing.set(false);
     }
