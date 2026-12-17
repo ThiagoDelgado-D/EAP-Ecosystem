@@ -249,8 +249,81 @@ describe("recoveryKeyHost", () => {
     });
   });
 
-  it("should not test before a profile exists", async () => {
-    expect(await host.test()).toBe("closed");
-    expect(windows).toHaveLength(0);
+  describe("replacing the recovery key", () => {
+    beforeEach(async () => {
+      prepared = { status: "confirmed" };
+      await host.prepare(LOCAL_PROFILE_ID);
+    });
+
+    it("should show new words, not the current ones", async () => {
+      void host.replace();
+
+      const challenge = await host.screen.getChallenge();
+
+      expect(challenge.mode).toBe("replace");
+      expect(challenge.words).toHaveLength(12);
+      expect(challenge.words.join(" ")).not.toBe(recoveryKey.words);
+    });
+
+    it("should write the new key only once three of its words are typed back", async () => {
+      const outcome = host.replace();
+      const { words, positions } = await host.screen.getChallenge();
+
+      await host.screen.confirm(
+        positions.map((position) => words[position - 1]),
+      );
+
+      expect(await outcome).toBe("confirmed");
+      expect(replace).toHaveBeenCalledOnce();
+      const [newKey, profileId] = replace.mock.calls[0];
+      expect(newKey.words).toBe(words.join(" "));
+      expect(profileId).toBe(LOCAL_PROFILE_ID);
+      expect(windows[0].closed).toBe(true);
+    });
+
+    it("should keep the current key after wrong words", async () => {
+      void host.replace();
+
+      await host.screen.confirm(["wrong", "words", "typed"]);
+
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("should keep the current key when cancelled", async () => {
+      const outcome = host.replace();
+
+      await host.screen.cancel();
+
+      expect(await outcome).toBe("closed");
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("should keep the current key when the window is closed", async () => {
+      const outcome = host.replace();
+
+      windows[0].close();
+
+      expect(await outcome).toBe("closed");
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("should offer a different new key each time", async () => {
+      void host.replace();
+      const first = (await host.screen.getChallenge()).words.join(" ");
+      await host.screen.cancel();
+
+      void host.replace();
+      const second = (await host.screen.getChallenge()).words.join(" ");
+
+      expect(second).not.toBe(first);
+    });
   });
+
+  it.each(["test", "replace"] as const)(
+    "should not %s before a profile exists",
+    async (operation) => {
+      expect(await host[operation]()).toBe("closed");
+      expect(windows).toHaveLength(0);
+    },
+  );
 });
