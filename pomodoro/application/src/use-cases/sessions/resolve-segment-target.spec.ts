@@ -2,10 +2,9 @@ import { mockCryptoService, mockCurrentUser, type CurrentUser, type UUID } from 
 import {
   SegmentTargetKind,
   type LearningPathMembership,
-  type Segment,
 } from "@pomodoro/domain";
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockLearningPathMembershipPort } from "../../mocks/index.js";
+import { generateSegment, mockLearningPathMembershipPort } from "../../mocks/index.js";
 import {
   resolveSegmentTarget,
   segmentToResolvedTarget,
@@ -190,12 +189,11 @@ describe("segmentToResolvedTarget", () => {
   });
 
   test("Should reduce a free segment to a free target", async () => {
-    const freeSegment: Segment = {
-      id: await cryptoService.generateUUID(),
+    const freeSegment = generateSegment({
       sessionId,
       startSec: 0,
       targetKind: SegmentTargetKind.FREE,
-    };
+    });
 
     expect(segmentToResolvedTarget(freeSegment)).toEqual({
       targetKind: SegmentTargetKind.FREE,
@@ -204,14 +202,13 @@ describe("segmentToResolvedTarget", () => {
 
   test("Should reduce a resource segment to its resourceId, dropping session-specific fields", async () => {
     const resourceId = await cryptoService.generateUUID();
-    const resourceSegment: Segment = {
-      id: await cryptoService.generateUUID(),
+    const resourceSegment = generateSegment({
       sessionId,
       startSec: 300,
       endSec: 600,
       targetKind: SegmentTargetKind.RESOURCE,
       resourceId,
-    };
+    });
 
     expect(segmentToResolvedTarget(resourceSegment)).toEqual({
       targetKind: SegmentTargetKind.RESOURCE,
@@ -222,14 +219,13 @@ describe("segmentToResolvedTarget", () => {
   test("Should reduce a stub node segment (no resource attached) to its path and node fields", async () => {
     const learningPathId = await cryptoService.generateUUID();
     const learningPathNodeId = await cryptoService.generateUUID();
-    const stubNodeSegment: Segment = {
-      id: await cryptoService.generateUUID(),
+    const stubNodeSegment = generateSegment({
       sessionId,
       startSec: 0,
       targetKind: SegmentTargetKind.NODE,
       learningPathId,
       learningPathNodeId,
-    };
+    });
 
     expect(segmentToResolvedTarget(stubNodeSegment)).toEqual({
       targetKind: SegmentTargetKind.NODE,
