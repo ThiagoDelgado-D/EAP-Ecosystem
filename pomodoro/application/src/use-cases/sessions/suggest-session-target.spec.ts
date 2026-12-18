@@ -9,6 +9,8 @@ import {
   mockCandidateNodesPort,
   mockSessionRepository,
   mockSessionTargetSourcesPort,
+  seedSegment,
+  seedSession,
 } from "../../mocks/index.js";
 import { suggestSessionTarget } from "./suggest-session-target.js";
 
@@ -53,16 +55,12 @@ describe("suggestSessionTarget", () => {
       },
     ];
 
-    const sessionId = await cryptoService.generateUUID();
-    sessionRepository.sessions.push({
-      id: sessionId,
+    const { id: sessionId } = seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt: new Date(Date.now() - 3600 * 1000),
       completedAt: new Date(),
-      plannedMin: 25,
     });
-    sessionRepository.segments.push({
-      id: await cryptoService.generateUUID(),
+    seedSegment(sessionRepository, {
       sessionId,
       startSec: 0,
       endSec: 1500,
@@ -198,18 +196,13 @@ describe("suggestSessionTarget", () => {
       },
     ];
 
-    const activeSessionId = await cryptoService.generateUUID();
-
-    sessionRepository.sessions.push({
-      id: activeSessionId,
+    const { id: activeSessionId } = seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
       completedAt: new Date(),
-      plannedMin: 25,
     });
 
-    sessionRepository.segments.push({
-      id: await cryptoService.generateUUID(),
+    seedSegment(sessionRepository, {
       sessionId: activeSessionId,
       startSec: 0,
       endSec: 1500,
