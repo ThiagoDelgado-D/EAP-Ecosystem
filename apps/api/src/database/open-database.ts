@@ -1,9 +1,6 @@
 import { DataSource, type DataSourceOptions } from "typeorm";
-import { backupPlaces } from "../backups/backup-places.js";
-import { BackupService } from "../backups/backup-service.js";
 import { migrateAfterBackingUp } from "../backups/migrate-after-backing-up.js";
-import { shellSecrets } from "../shell-secrets.js";
-import { connectionOf } from "./sqlite-connection.js";
+import { shellBackupsOf } from "../backups/shell-backups.js";
 
 export class MissingDatabaseOptionsError extends Error {
   constructor() {
@@ -11,18 +8,6 @@ export class MissingDatabaseOptionsError extends Error {
     this.name = "MissingDatabaseOptionsError";
   }
 }
-
-const backupsBeforeMigrating = (
-  dataSource: DataSource,
-): BackupService | undefined => {
-  const places = backupPlaces();
-  const secrets = shellSecrets();
-  if (!places || !secrets) return undefined;
-  return new BackupService(
-    { database: connectionOf(dataSource), databaseKey: secrets.databaseKey },
-    places,
-  );
-};
 
 export const openDatabase = async (
   options?: DataSourceOptions,
@@ -32,7 +17,7 @@ export const openDatabase = async (
   if (options.type !== "better-sqlite3") return dataSource;
 
   try {
-    await migrateAfterBackingUp(dataSource, backupsBeforeMigrating(dataSource));
+    await migrateAfterBackingUp(dataSource, shellBackupsOf(dataSource));
   } catch (error) {
     await dataSource.destroy();
     throw error;
