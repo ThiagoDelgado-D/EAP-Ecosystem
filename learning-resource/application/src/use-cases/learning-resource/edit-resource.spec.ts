@@ -3,6 +3,8 @@ import {
   mockTopicRepository,
   mockResourceTypeRepository,
   mockLearningResourceRepository,
+  generateLearningResource,
+  generateResourceType,
   generateTopic,
 } from "../../mocks/index.js";
 import {
@@ -16,12 +18,8 @@ import {
 import {
   DifficultyType,
   EnergyLevelType,
-  type LearningResource,
   MentalStateType,
   ResourceStatusType,
-  type ResourceType,
-  type Topic,
-  TopicTone,
 } from "@learning-resource/domain";
 import { updateResource } from "./edit-resource.js";
 import {
@@ -54,7 +52,7 @@ describe("updateResource", () => {
     newTopicId = await cryptoService.generateUUID();
     currentUser = await mockCurrentUser(cryptoService);
 
-    const existingResource: LearningResource = {
+    const existingResource = generateLearningResource({
       id: resourceId,
       userId: currentUser.id,
       title: "Original Title",
@@ -66,45 +64,31 @@ describe("updateResource", () => {
       status: ResourceStatusType.PENDING,
       estimatedDuration: { value: 60, isEstimated: true },
       notes: "Original notes",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
-    const resourceType: ResourceType = {
+    const resourceType = generateResourceType({
       id: typeId,
       code: "video",
       displayName: "Video",
-      isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
-    const newResourceType: ResourceType = {
+    const newResourceType = generateResourceType({
       id: newTypeId,
       code: "article",
       displayName: "Article",
-      isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
-    const topic: Topic = {
+    const topic = generateTopic({
       id: topicId,
       name: "Programming",
       userId: currentUser.id,
-      color: TopicTone.PINE,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
-    const newTopic: Topic = {
+    const newTopic = generateTopic({
       id: newTopicId,
       name: "Design",
       userId: currentUser.id,
-      color: TopicTone.INFO,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     learningResourceRepository = mockLearningResourceRepository([
       existingResource,
