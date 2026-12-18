@@ -16,7 +16,8 @@ import {
   localProfileIdOf,
   NoSchemaMigrationError,
 } from "./backup-contents.js";
-import { connectionOf, seedLearner } from "./testing/learner-database.js";
+import { connectionOf } from "../database/sqlite-connection.js";
+import { seedLearner } from "./testing/learner-database.js";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 

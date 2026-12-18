@@ -8,6 +8,7 @@ import {
   prepareEncryptedDatabase,
 } from "../../database/database-options.js";
 import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
+import { connectionOf } from "../../database/sqlite-connection.js";
 import { insertFocusSession } from "../../database/testing/insert-focus-session.js";
 import { insertLearner } from "../../database/testing/insert-learner.js";
 import { insertLocalIdentity } from "../../database/testing/insert-local-identity.js";
@@ -26,15 +27,6 @@ export interface LearnerDatabase {
   connection: EncryptedSqlite.Database;
   learner: SeededLearner;
 }
-
-export const connectionOf = (
-  dataSource: DataSource,
-): EncryptedSqlite.Database =>
-  (
-    dataSource.driver as unknown as {
-      databaseConnection: EncryptedSqlite.Database;
-    }
-  ).databaseConnection;
 
 const FOCUS_SESSION_MINUTES = 25;
 

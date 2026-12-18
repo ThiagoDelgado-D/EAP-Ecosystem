@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BackupPlaces } from "desktop-channel";
+import { connectionOf } from "../database/sqlite-connection.js";
 import { createDbMock } from "../database/testing/create-db-mock.js";
 import { openBackupDetails } from "./backup-details.js";
 import { listBackups } from "./backup-folder.js";
@@ -26,7 +27,6 @@ import {
   placeWrappedKeyFile,
 } from "./testing/backup-fixtures.js";
 import {
-  connectionOf,
   openLearnerDatabase,
   type LearnerDatabase,
 } from "./testing/learner-database.js";
