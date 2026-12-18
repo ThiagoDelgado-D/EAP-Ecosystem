@@ -79,6 +79,17 @@ export const generateLocalIdentity = (profile: User): Identity => ({
   updatedAt: new Date(),
 });
 
+export const generateIdentity = (opts?: Partial<Identity>): Identity => ({
+  id: faker.string.uuid() as UUID,
+  userId: faker.string.uuid() as UUID,
+  provider: IdentityProvider.MAGIC_LINK,
+  providerSubject: generateEmail(),
+  verified: true,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  ...opts,
+});
+
 export const generateIntakeAnswers = (): IntakeAnswers => ({
   goals: faker.helpers.arrayElements(Object.values(IntakeGoal), { min: 1, max: 3 }),
   studyStyle: faker.helpers.arrayElement(Object.values(StudyStyle)),
