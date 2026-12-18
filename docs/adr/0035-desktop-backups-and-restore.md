@@ -142,6 +142,44 @@ Each copy is written with `VACUUM INTO` to a temporary name in the target folder
 - **Opening the destination with the key and copying page by page through the online backup:** the driver exposes no way to reach a destination connection it didn't open itself.
 - **Copying the file while the app holds no connection:** it means stopping the API for every backup, and the daily backup happens while the app is open.
 
+## Revision 2026-12-18 — Which copies retention keeps
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Writing the retention (#527) showed that "the last 7 daily, 4 weekly and 3 monthly copies" can be read in two ways, and that the copy taken before migrating competes with the daily copy of the same day. A copy interrupted halfway also leaves a folder with no envelope, which the rule doesn't mention.
+
+### What the original decision assumed
+
+That 7 daily, 4 weekly and 3 monthly copies per folder is a complete rule, and that every copy is pruned only by it.
+
+### Why it changed
+
+- Backups are taken only while the app is open, so there are gaps: a week away leaves days with no copy. Counted as windows of time back from now, a long gap empties the daily window and keeps only old weekly copies. Counted as the most recent days that have a copy, the 7 daily copies stay the 7 most recent ones, whenever they were taken.
+- When two copies share a day, only the newer survives, so the copy taken before an update would be gone once the daily copy of that day is written. A migration that breaks something quietly may only be noticed days later.
+- An interrupted copy can't be resumed: `VACUUM INTO` writes the whole database in one pass, and a half-written folder was left by a process that stopped. Trying again means starting over, which leaves the old folder behind.
+
+### New decision
+
+#### Periods that have copies, by the local calendar
+
+Retention keeps the newest copy of each of the 7 most recent days that have a copy, of the 4 most recent weeks (Monday to Sunday) that have one, and of the 3 most recent months that have one, by the computer's local calendar. A copy kept by more than one of these rules is kept once.
+
+#### The last copy before migrating is always kept
+
+On top of those, the newest copy taken before migrating is kept, whatever its day.
+
+#### Interrupted copies are cleared only where they are ours
+
+A folder left by an interrupted copy has no envelope, so nothing says which profile it belongs to. Retention removes these folders in the app's data folder, which only this app writes to, and leaves them alone in the second folder.
+
+### Alternatives rejected in this revision
+
+- **Windows of time back from now** (a week of daily copies, then four weeks of weekly ones, then a year of monthly ones): a gap in use empties the most recent window, and windows of different lengths can let copies fall between them.
+- **Treating the copy before migrating like any other:** the daily copy of the same day replaces it before a quiet problem shows.
+- **Resuming an interrupted copy:** the copy is written in one pass, and resuming would trust a file a stopped process left.
+
 ## References
 
 - ADR-0017: Mobile client strategy — points to the offline sync decision that sharing a profile across computers belongs to
@@ -154,3 +192,8 @@ Each copy is written with `VACUUM INTO` to a temporary name in the target folder
 Revision 2026-12-18 — copies are written with VACUUM INTO:
 
 - SQLite VACUUM (sqlite.org/lang_vacuum.html) — `VACUUM INTO` writes a copy of a database in use into a new file
+
+Revision 2026-12-18 — which copies retention keeps:
+
+- Restic, removing backup snapshots (restic.readthedocs.io) — keeps the newest snapshot of each of the most recent days, weeks and months that have one, by calendar boundaries
+- Duplicati, retention settings (docs.duplicati.com) — keeps one backup per interval within windows of time measured back from now
