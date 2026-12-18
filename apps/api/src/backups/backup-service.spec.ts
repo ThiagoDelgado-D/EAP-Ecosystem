@@ -8,7 +8,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { faker } from "@faker-js/faker";
 import type { BackupPlaces } from "desktop-channel";
 import { createDbMock } from "../database/testing/create-db-mock.js";
 import { openBackupDetails } from "./backup-details.js";
@@ -19,6 +18,7 @@ import {
   aDatabaseKey,
   backupTakenOn,
   dailyBackupsBetween,
+  generateBackupPlaces,
   LATE_EVENING,
   MORNING,
   onDay,
@@ -57,13 +57,10 @@ describe("BackupService", () => {
     cloudFolder = mkdtempSync(join(tmpdir(), "cauce-cloud-backups-"));
     databaseKey = aDatabaseKey();
     learner = await openLearnerDatabase(dataFolder, databaseKey);
-    places = {
+    places = generateBackupPlaces({
       localFolder,
-      secondFolder: null,
       wrappedKeyFile: placeWrappedKeyFile(dataFolder).path,
-      appVersion: faker.system.semver(),
-      computerName: `${faker.person.firstName()}'s laptop`,
-    };
+    });
   });
 
   afterEach(async () => {

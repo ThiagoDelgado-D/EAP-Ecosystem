@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { faker } from "@faker-js/faker";
+import type { BackupPlaces } from "desktop-channel";
 import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
 import { sealBackupDetails, type BackupDetails } from "../backup-details.js";
 import {
@@ -27,16 +28,26 @@ export const PROFILE_OF_THIS_COMPUTER = faker.string.uuid();
 
 export const aDatabaseKey = (): string => lowercaseHex(DATABASE_KEY_LENGTH);
 
+export const aComputerName = (): string =>
+  `${faker.person.firstName()}'s ${faker.helpers.arrayElement(COMPUTER_KINDS)}`;
+
+export const generateBackupPlaces = (
+  overrides?: Partial<BackupPlaces>,
+): BackupPlaces => ({
+  localFolder: faker.system.directoryPath(),
+  secondFolder: null,
+  wrappedKeyFile: faker.system.filePath(),
+  appVersion: faker.system.semver(),
+  computerName: aComputerName(),
+  ...overrides,
+});
+
 export const generateBackupDetails = (
   overrides?: Partial<BackupDetails>,
 ): BackupDetails => ({
   appVersion: faker.system.semver(),
   operatingSystem: faker.helpers.arrayElement(OPERATING_SYSTEMS),
-  computerName:
-    faker.helpers.maybe(
-      () =>
-        `${faker.person.firstName()}'s ${faker.helpers.arrayElement(COMPUTER_KINDS)}`,
-    ) ?? null,
+  computerName: faker.helpers.maybe(aComputerName) ?? null,
   resources: faker.number.int({ min: 0, max: 500 }),
   focusSessions: faker.number.int({ min: 0, max: 1000 }),
   learningPaths: faker.number.int({ min: 0, max: 20 }),
