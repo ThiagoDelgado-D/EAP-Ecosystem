@@ -10,9 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
-import { prepareEncryptedDatabase } from "../database/database-options.js";
 import { openBackupDetails } from "./backup-details.js";
 import { checksumOf, readBackupEnvelope } from "./backup-envelope.js";
 import {
@@ -27,6 +25,10 @@ import {
   aDatabaseKey,
   generateBackupDetails,
 } from "./testing/backup-fixtures.js";
+import {
+  openLearnerDatabase,
+  type LearnerDatabase,
+} from "./testing/learner-database.js";
 
 const PRIVATE_MODE = 0o600;
 const PERMISSION_BITS = 0o777;
@@ -36,11 +38,11 @@ describe("writeBackup", () => {
   let backupFolder: string;
   let wrappedKeyFile: string;
   let databaseKey: string;
-  let learnerDatabase: EncryptedSqlite.Database;
+  let learner: LearnerDatabase;
   let recoveryKeyFingerprint: string;
 
   const dailyBackupRequest = (): BackupRequest => ({
-    database: learnerDatabase,
+    database: learner.connection,
     databaseKey,
     wrappedKeyFile,
     folder: backupFolder,
@@ -53,7 +55,7 @@ describe("writeBackup", () => {
 
   const entriesOfBackupFolder = (): string[] => readdirSync(backupFolder);
 
-  beforeEach(() => {
+  beforeEach(async () => {
     dataFolder = mkdtempSync(join(tmpdir(), "cauce-data-"));
     backupFolder = mkdtempSync(join(tmpdir(), "cauce-backups-"));
     databaseKey = aDatabaseKey();
@@ -64,14 +66,11 @@ describe("writeBackup", () => {
       JSON.stringify({ format: 1, fingerprint: recoveryKeyFingerprint }),
       { mode: PRIVATE_MODE },
     );
-    learnerDatabase = new EncryptedSqlite(join(dataFolder, "cauce.db"));
-    prepareEncryptedDatabase(databaseKey)(learnerDatabase);
-    learnerDatabase.pragma("journal_mode = WAL");
-    learnerDatabase.exec("CREATE TABLE topic (name TEXT NOT NULL)");
+    learner = await openLearnerDatabase(dataFolder, databaseKey);
   });
 
-  afterEach(() => {
-    learnerDatabase.close();
+  afterEach(async () => {
+    await learner.dataSource.destroy();
     rmSync(dataFolder, { recursive: true, force: true });
     rmSync(backupFolder, { recursive: true, force: true });
   });
