@@ -1,5 +1,5 @@
-import { faker } from "@faker-js/faker";
 import type { UUID } from "domain-lib";
+import { generateAuthSession } from "@user/application";
 import type { Session } from "@user/domain";
 import { SessionEntity, TypeOrmSessionRepository } from "@user/infrastructure";
 import {
@@ -32,23 +32,11 @@ describe(`refresh sessions on ${testDatabaseEngine}`, () => {
     await testDatabase.destroy();
   });
 
-  const generateSession = (
-    learnerId: UUID,
-    opts?: Partial<Session>,
-  ): Session => ({
-    id: faker.string.uuid() as UUID,
-    userId: learnerId,
-    refreshTokenHash: faker.string.hexadecimal({ length: 64, prefix: "" }),
-    expiresAt: new Date(Date.now() + DAY_MS),
-    createdAt: new Date(),
-    ...opts,
-  });
-
   const saveSession = async (
     learnerId: UUID,
     opts?: Partial<Session>,
   ): Promise<Session> => {
-    const session = generateSession(learnerId, opts);
+    const session = generateAuthSession({ userId: learnerId, ...opts });
     await sessions.save(session);
     return session;
   };
@@ -71,7 +59,7 @@ describe(`refresh sessions on ${testDatabaseEngine}`, () => {
     test("should revoke the old session and point it at its replacement", async () => {
       const learnerId = await insertLearner(testDatabase.dataSource);
       const oldSession = await saveSession(learnerId);
-      const replacement = generateSession(learnerId);
+      const replacement = generateAuthSession({ userId: learnerId });
 
       const rotated = await sessions.rotate(oldSession.id, replacement);
 
@@ -86,8 +74,8 @@ describe(`refresh sessions on ${testDatabaseEngine}`, () => {
     test("should refuse to rotate a session that was already rotated", async () => {
       const learnerId = await insertLearner(testDatabase.dataSource);
       const oldSession = await saveSession(learnerId);
-      await sessions.rotate(oldSession.id, generateSession(learnerId));
-      const lateReplacement = generateSession(learnerId);
+      await sessions.rotate(oldSession.id, generateAuthSession({ userId: learnerId }));
+      const lateReplacement = generateAuthSession({ userId: learnerId });
 
       const rotated = await sessions.rotate(oldSession.id, lateReplacement);
 
