@@ -125,4 +125,18 @@ describe("DailyBackup", () => {
 
     expect(backUpIfDue).toHaveBeenCalledTimes(3);
   });
+
+  it("starts checking with the API and stops when the API shuts down", () => {
+    jest.useFakeTimers();
+    const dailyBackup = dailyBackupAt(thisMorning);
+    const backUpIfDue = jest
+      .spyOn(dailyBackup, "backUpIfDue")
+      .mockResolvedValue(undefined);
+
+    dailyBackup.onApplicationBootstrap();
+    dailyBackup.onApplicationShutdown();
+    jest.advanceTimersByTime(DAILY_CHECK_EVERY_MS * 2);
+
+    expect(backUpIfDue).toHaveBeenCalledTimes(1);
+  });
 });

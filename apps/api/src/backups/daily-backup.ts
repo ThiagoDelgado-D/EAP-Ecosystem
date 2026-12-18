@@ -1,10 +1,16 @@
-import { Logger } from "@nestjs/common";
+import {
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from "@nestjs/common";
 import { dayOf } from "./backup-retention.js";
 import type { BackupRun, BackupService } from "./backup-service.js";
 
 export const DAILY_CHECK_EVERY_MS = 60 * 60 * 1000;
 
-export class DailyBackup {
+export class DailyBackup
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
   private readonly logger = new Logger(DailyBackup.name);
   private check: NodeJS.Timeout | undefined;
 
@@ -26,6 +32,14 @@ export class DailyBackup {
 
   stop(): void {
     clearInterval(this.check);
+  }
+
+  onApplicationBootstrap(): void {
+    this.start();
+  }
+
+  onApplicationShutdown(): void {
+    this.stop();
   }
 
   private backedUpToday(): boolean {
