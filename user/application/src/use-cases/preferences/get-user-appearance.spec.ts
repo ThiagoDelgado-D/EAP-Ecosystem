@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockCryptoService } from "domain-lib";
 import { mockUserRepository } from "../../mocks/mock-user-repository.js";
+import { generateUser } from "../../mocks/factories.js";
 import { getUserAppearance } from "./get-user-appearance.js";
 import { UserNotFoundError } from "../../errors/user-not-found.js";
 import { DEFAULT_APPEARANCE, LanguageCode, StartOfWeek, type User } from "@user/domain";
@@ -8,29 +8,13 @@ import { DEFAULT_APPEARANCE, LanguageCode, StartOfWeek, type User } from "@user/
 const TWELVE_HOUR_WEEKLY_GOAL = 720;
 
 describe("getUserAppearance", () => {
-  let cryptoService: ReturnType<typeof mockCryptoService>;
   let userRepository: ReturnType<typeof mockUserRepository>;
   let existingUser: User;
 
-  beforeEach(async () => {
-    cryptoService = mockCryptoService();
+  beforeEach(() => {
     userRepository = mockUserRepository();
 
-    existingUser = {
-      id: await cryptoService.generateUUID(),
-      email: "thiago@example.com",
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    existingUser = generateUser();
   });
 
   const deps = () => ({ userRepository });
