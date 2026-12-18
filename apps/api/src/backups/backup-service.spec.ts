@@ -1,4 +1,11 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { faker } from "@faker-js/faker";
@@ -10,8 +17,15 @@ import {
   type BackupPlaces,
   type BackupRun,
 } from "./backup-service.js";
+import { backupName, IN_PROGRESS_SUFFIX } from "./backup-writer.js";
 import {
   aDatabaseKey,
+  backupTakenOn,
+  dailyBackupsBetween,
+  LATE_EVENING,
+  MORNING,
+  onDay,
+  placeBackupIn,
   placeWrappedKeyFile,
 } from "./testing/backup-fixtures.js";
 import {
@@ -19,8 +33,6 @@ import {
   openLearnerDatabase,
   type LearnerDatabase,
 } from "./testing/learner-database.js";
-
-const ONE_MINUTE_MS = 60_000;
 
 const foldersOf = (run: BackupRun) => {
   if (run.outcome !== "taken")
@@ -134,24 +146,29 @@ describe("BackupService", () => {
     });
   });
 
-  it("takes both backups asked for at the same time", async () => {
-    let minutesLater = 0;
+  it("takes both backups asked for at the same time, keeping the newer of that day", async () => {
+    const momentsOfOneDay = [
+      onDay(2026, 12, 18, MORNING),
+      onDay(2026, 12, 18, LATE_EVENING),
+    ];
     const service = new BackupService(
       { database: learner.connection, databaseKey },
       places,
-      () => new Date(Date.now() + minutesLater++ * ONE_MINUTE_MS),
+      () => momentsOfOneDay.shift() ?? new Date(),
     );
 
-    const runs = await Promise.all([
+    const [daily, afterNewKey] = await Promise.all([
       service.backUp({ type: "daily" }),
       service.backUp({ type: "new-recovery-key" }),
     ]);
 
-    expect(runs.flatMap(foldersOf).map((folder) => folder.outcome)).toEqual([
-      "written",
-      "written",
-    ]);
-    expect(listBackups(localFolder, learner.learner.learnerId)).toHaveLength(2);
+    expect(foldersOf(daily)[0].outcome).toBe("written");
+    expect(foldersOf(afterNewKey)[0].outcome).toBe("written");
+    expect(
+      listBackups(localFolder, learner.learner.learnerId).map(
+        (backup) => backup.envelope.reason.type,
+      ),
+    ).toEqual(["new-recovery-key"]);
   });
 
   it("takes no backup before the first launch created a profile", async () => {
@@ -165,5 +182,47 @@ describe("BackupService", () => {
     await freshDatabase.destroy();
     expect(run).toEqual({ outcome: "no-profile" });
     expect(readdirSync(localFolder)).toEqual([]);
+  });
+
+  it("prunes each folder down to what retention keeps", async () => {
+    const twentyDaysBefore = dailyBackupsBetween(
+      onDay(2026, 11, 1),
+      onDay(2026, 11, 20),
+    );
+    for (const backup of twentyDaysBefore) {
+      placeBackupIn(
+        localFolder,
+        backupTakenOn(
+          new Date(backup.envelope.takenAt),
+          { type: "daily" },
+          learner.learner.learnerId,
+        ),
+      );
+    }
+
+    const run = await serviceFor().backUp({ type: "daily" });
+
+    const [local] = foldersOf(run);
+    if (local.outcome !== "written") throw new Error(local.outcome);
+    const remaining = listBackups(localFolder, learner.learner.learnerId);
+    expect(local.pruned.length).toBeGreaterThan(0);
+    expect(local.pruned.every((path) => !existsSync(path))).toBe(true);
+    expect(remaining.map((backup) => backup.path)).toContain(local.path);
+    expect(remaining).toHaveLength(
+      twentyDaysBefore.length + 1 - local.pruned.length,
+    );
+  });
+
+  it("clears backups left halfway only in the app's data folder", async () => {
+    const leftHalfway = `.${backupName(onDay(2026, 12, 1))}${IN_PROGRESS_SUFFIX}`;
+    mkdirSync(join(localFolder, leftHalfway));
+    mkdirSync(join(cloudFolder, leftHalfway));
+
+    await serviceFor({ ...places, secondFolder: cloudFolder }).backUp({
+      type: "daily",
+    });
+
+    expect(existsSync(join(localFolder, leftHalfway))).toBe(false);
+    expect(existsSync(join(cloudFolder, leftHalfway))).toBe(true);
   });
 });

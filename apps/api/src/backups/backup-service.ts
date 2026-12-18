@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import {
   appliedSchemaMigration,
@@ -6,6 +7,7 @@ import {
 } from "./backup-contents.js";
 import type { BackupDetails } from "./backup-details.js";
 import type { BackupReason } from "./backup-envelope.js";
+import { clearInterruptedBackups, pruneBackups } from "./backup-folder.js";
 import { BackupQueue } from "./backup-queue.js";
 import { BackupFolderMissingError, writeBackup } from "./backup-writer.js";
 
@@ -23,7 +25,7 @@ export interface BackupSource {
 }
 
 export type FolderBackup =
-  | { folder: string; outcome: "written"; path: string }
+  | { folder: string; outcome: "written"; path: string; pruned: string[] }
   | { folder: string; outcome: "missing" }
   | { folder: string; outcome: "failed"; reason: string };
 
@@ -69,6 +71,11 @@ export class BackupService {
     };
   }
 
+  private clearInterruptedLocalBackups(): void {
+    if (!existsSync(this.places.localFolder)) return;
+    clearInterruptedBackups(this.places.localFolder);
+  }
+
   private async backUpNow(reason: BackupReason): Promise<BackupRun> {
     const profileId = localProfileIdOf(this.source.database);
     if (!profileId) return { outcome: "no-profile" };
@@ -80,6 +87,7 @@ export class BackupService {
       details: this.detailsNow(),
       takenAt: this.now(),
     };
+    this.clearInterruptedLocalBackups();
     const folders: FolderBackup[] = [];
     for (const folder of this.folders()) {
       folders.push(await this.backUpInto(folder, moment));
@@ -103,7 +111,8 @@ export class BackupService {
         details: moment.details,
         takenAt: moment.takenAt,
       });
-      return { folder, outcome: "written", path: written.path };
+      const pruned = pruneBackups(folder, moment.profileId);
+      return { folder, outcome: "written", path: written.path, pruned };
     } catch (error) {
       if (error instanceof BackupFolderMissingError) {
         return { folder, outcome: "missing" };
