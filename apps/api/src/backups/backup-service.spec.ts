@@ -225,4 +225,53 @@ describe("BackupService", () => {
     expect(existsSync(join(localFolder, leftHalfway))).toBe(false);
     expect(existsSync(join(cloudFolder, leftHalfway))).toBe(true);
   });
+
+  describe("lastBackups", () => {
+    it("says when each folder was last backed up", async () => {
+      const lastWeek = onDay(2026, 12, 11);
+      placeBackupIn(
+        cloudFolder,
+        backupTakenOn(lastWeek, { type: "daily" }, learner.learner.learnerId),
+      );
+      const service = serviceFor({ ...places, secondFolder: cloudFolder });
+
+      const run = await service.backUp({ type: "daily" });
+      if (run.outcome !== "taken") throw new Error(run.outcome);
+
+      expect(service.lastBackups()).toEqual([
+        {
+          folder: localFolder,
+          state: "present",
+          lastBackupAt: run.takenAt.toISOString(),
+        },
+        {
+          folder: cloudFolder,
+          state: "present",
+          lastBackupAt: run.takenAt.toISOString(),
+        },
+      ]);
+    });
+
+    it("says a folder has no backup yet", () => {
+      expect(serviceFor().lastBackups()).toEqual([
+        { folder: localFolder, state: "present", lastBackupAt: null },
+      ]);
+    });
+
+    it("says a second folder isn't there", () => {
+      const unmountedDrive = join(cloudFolder, "OneDrive");
+
+      expect(
+        serviceFor({ ...places, secondFolder: unmountedDrive }).lastBackups(),
+      ).toContainEqual({ folder: unmountedDrive, state: "missing" });
+    });
+
+    it("ignores backups of another profile in the same folder", () => {
+      placeBackupIn(localFolder, backupTakenOn(onDay(2026, 12, 11)));
+
+      expect(serviceFor().lastBackups()).toEqual([
+        { folder: localFolder, state: "present", lastBackupAt: null },
+      ]);
+    });
+  });
 });

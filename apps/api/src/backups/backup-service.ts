@@ -7,7 +7,11 @@ import {
 } from "./backup-contents.js";
 import type { BackupDetails } from "./backup-details.js";
 import type { BackupReason } from "./backup-envelope.js";
-import { clearInterruptedBackups, pruneBackups } from "./backup-folder.js";
+import {
+  clearInterruptedBackups,
+  listBackups,
+  pruneBackups,
+} from "./backup-folder.js";
 import { BackupQueue } from "./backup-queue.js";
 import { BackupFolderMissingError, writeBackup } from "./backup-writer.js";
 
@@ -33,6 +37,10 @@ export type BackupRun =
   | { outcome: "no-profile" }
   | { outcome: "taken"; takenAt: Date; folders: FolderBackup[] };
 
+export type FolderState =
+  | { folder: string; state: "missing" }
+  | { folder: string; state: "present"; lastBackupAt: string | null };
+
 interface BackupOfOneMoment {
   profileId: string;
   schemaMigration: string;
@@ -40,6 +48,15 @@ interface BackupOfOneMoment {
   details: BackupDetails;
   takenAt: Date;
 }
+
+const newestOf = (moments: string[]): string | null =>
+  moments.reduce<string | null>(
+    (newest, moment) =>
+      newest === null || Date.parse(moment) > Date.parse(newest)
+        ? moment
+        : newest,
+    null,
+  );
 
 export class BackupService {
   constructor(
@@ -51,6 +68,19 @@ export class BackupService {
 
   backUp(reason: BackupReason): Promise<BackupRun> {
     return this.queue.run(() => this.backUpNow(reason));
+  }
+
+  lastBackups(): FolderState[] {
+    const profileId = localProfileIdOf(this.source.database);
+    return this.folders().map((folder) => {
+      if (!existsSync(folder)) return { folder, state: "missing" };
+      const takenAt = profileId
+        ? listBackups(folder, profileId).map(
+            (backup) => backup.envelope.takenAt,
+          )
+        : [];
+      return { folder, state: "present", lastBackupAt: newestOf(takenAt) };
+    });
   }
 
   private folders(): string[] {
