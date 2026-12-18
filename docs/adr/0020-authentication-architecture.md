@@ -635,6 +635,22 @@ Two operations join the host bridge (ADR-0018, 2026-12-15 revision): the recover
 - **A window that can't be closed:** it traps the learner, and the operating system can still close it.
 - **Showing the key only from Settings:** most learners would never open it.
 
+## Revision 2026-12-18 — Backups and restoring move to ADR-0035
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Planning the backups (#400) showed that the backups decided in the 2026-11-17 revision only exist once the learner has chosen a folder, which leaves the backup taken before a migration with nowhere to go, and that their metadata needed a richer and partly encrypted shape. Revising that here would have grown an authentication ADR with a decision about protecting the data, not about who may open it.
+
+### What the 2026-11-17 revision assumed
+
+That backups and restoring belong to the desktop's local access, next to the keys and the recovery key.
+
+### New decision
+
+Backups and restoring are decided in ADR-0035, which carries over the rules of the 2026-11-17 revision that still hold and records what changes. Its "Backups", "Restoring" and "What isn't supported" sections are superseded by ADR-0035. The keystore, the database key, the recovery key and the wrapped key file stay in this ADR.
+
 ## References
 
 - ADR-0010: Auth integrated within user module
@@ -662,3 +678,7 @@ Revision 2026-11-17 — local access mode for the desktop app:
 Revision 2026-12-17 — confirming the recovery key can wait:
 
 - ADR-0018: Desktop client strategy (revision 2026-12-15, the host bridge and the screens the shell owns)
+
+Revision 2026-12-18 — backups and restoring move to ADR-0035:
+
+- ADR-0035: Desktop backups and restore — where backups and restoring are decided from now on
