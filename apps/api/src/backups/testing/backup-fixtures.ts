@@ -126,3 +126,22 @@ export const placeBackupIn = (
   );
   return { path, envelope: backup.envelope };
 };
+
+const WRAPPED_KEY_FORMAT = 1;
+const OWNER_ONLY = 0o600;
+
+export interface PlacedWrappedKey {
+  path: string;
+  fingerprint: string;
+}
+
+export const placeWrappedKeyFile = (folder: string): PlacedWrappedKey => {
+  const path = join(folder, "wrapped-database-key.json");
+  const fingerprint = lowercaseHex(FINGERPRINT_LENGTH);
+  writeFileSync(
+    path,
+    JSON.stringify({ format: WRAPPED_KEY_FORMAT, fingerprint }),
+    { mode: OWNER_ONLY },
+  );
+  return { path, fingerprint };
+};

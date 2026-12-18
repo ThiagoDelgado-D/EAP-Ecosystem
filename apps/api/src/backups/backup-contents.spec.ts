@@ -7,11 +7,13 @@ import {
 } from "../database/testing/create-db-mock.js";
 import { insertFocusSession } from "../database/testing/insert-focus-session.js";
 import { insertLearner } from "../database/testing/insert-learner.js";
+import { insertLocalIdentity } from "../database/testing/insert-local-identity.js";
 import { insertResource } from "../database/testing/insert-resource.js";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import {
   appliedSchemaMigration,
   backupContentsOf,
+  localProfileIdOf,
   NoSchemaMigrationError,
 } from "./backup-contents.js";
 import { connectionOf, seedLearner } from "./testing/learner-database.js";
@@ -100,5 +102,34 @@ describe("appliedSchemaMigration", () => {
       NoSchemaMigrationError,
     );
     database.close();
+  });
+});
+
+describe("localProfileIdOf", () => {
+  let dataSource: DataSource;
+
+  beforeEach(async () => {
+    dataSource = await createDbMock();
+  });
+
+  afterEach(async () => {
+    await dataSource.destroy();
+  });
+
+  it("finds the profile that opens Cauce on this computer", async () => {
+    const learnerId = await insertLearner(dataSource);
+    await insertLocalIdentity(dataSource, learnerId);
+
+    expect(localProfileIdOf(connectionOf(dataSource))).toBe(learnerId);
+  });
+
+  it("finds none before the first launch created a profile", () => {
+    expect(localProfileIdOf(connectionOf(dataSource))).toBeUndefined();
+  });
+
+  it("ignores a learner without a local identity", async () => {
+    await insertLearner(dataSource);
+
+    expect(localProfileIdOf(connectionOf(dataSource))).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
+import { IdentityProvider } from "@user/domain";
 
 export interface BackupContents {
   resources: number;
@@ -22,6 +23,8 @@ const LAST_ACTIVITY = `
     UNION ALL SELECT max(coalesce("completedAt", "startedAt")) FROM "pomodoro_sessions"
     UNION ALL SELECT max(coalesce("endedAt", "startedAt")) FROM "pomodoro_breaks"
   )`;
+
+const LOCAL_PROFILE = `SELECT "userId" FROM "identities" WHERE "provider" = ? LIMIT 1`;
 
 const LAST_MIGRATION = `SELECT "name" FROM "migrations" ORDER BY "timestamp" DESC LIMIT 1`;
 
@@ -55,3 +58,10 @@ export const appliedSchemaMigration = (
   if (!name) throw new NoSchemaMigrationError();
   return name;
 };
+
+export const localProfileIdOf = (
+  database: EncryptedSqlite.Database,
+): string | undefined =>
+  database.prepare(LOCAL_PROFILE).pluck().get(IdentityProvider.LOCAL) as
+    | string
+    | undefined;

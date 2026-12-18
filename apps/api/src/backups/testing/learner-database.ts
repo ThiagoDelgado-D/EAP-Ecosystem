@@ -10,6 +10,7 @@ import {
 import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
 import { insertFocusSession } from "../../database/testing/insert-focus-session.js";
 import { insertLearner } from "../../database/testing/insert-learner.js";
+import { insertLocalIdentity } from "../../database/testing/insert-local-identity.js";
 import { insertLearningPath } from "../../database/testing/insert-learning-path.js";
 import { insertResource } from "../../database/testing/insert-resource.js";
 
@@ -41,6 +42,7 @@ export const seedLearner = async (
   dataSource: DataSource,
 ): Promise<SeededLearner> => {
   const learnerId = await insertLearner(dataSource);
+  await insertLocalIdentity(dataSource, learnerId);
 
   const resourceTitles = faker.helpers.uniqueArray(
     () => faker.book.title(),
