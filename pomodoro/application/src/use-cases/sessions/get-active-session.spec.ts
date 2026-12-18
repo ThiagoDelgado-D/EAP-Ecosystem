@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 import {
   mockNotificationPort,
   mockSessionRepository,
+  seedSegment,
+  seedSession,
 } from "../../mocks/index.js";
 import { getActiveSession } from "./get-active-session.js";
 
@@ -28,12 +30,10 @@ describe("getActiveSession", () => {
   });
 
   test("should return null when the user's most recent session is already completed", async () => {
-    sessionRepository.sessions.push({
-      id: await cryptoService.generateUUID(),
+    seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt: new Date(Date.now() - 3600 * 1000),
       completedAt: new Date(),
-      plannedMin: 25,
     });
 
     const result = await getActiveSession(deps());
@@ -42,34 +42,27 @@ describe("getActiveSession", () => {
   });
 
   test("should return the active session with its segments", async () => {
-    const sessionId = await cryptoService.generateUUID();
     const learningPathId = await cryptoService.generateUUID();
     const learningPathNodeId = await cryptoService.generateUUID();
-    const session = {
-      id: sessionId,
+    const session = seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt: new Date(),
       intent: "Finish the current chapter",
       plannedMin: 25,
-    };
-    sessionRepository.sessions.push(session);
-    sessionRepository.segments.push(
-      {
-        id: await cryptoService.generateUUID(),
-        sessionId,
-        startSec: 0,
-        endSec: 300,
-        targetKind: SegmentTargetKind.FREE,
-      },
-      {
-        id: await cryptoService.generateUUID(),
-        sessionId,
-        startSec: 300,
-        targetKind: SegmentTargetKind.NODE,
-        learningPathId,
-        learningPathNodeId,
-      },
-    );
+    });
+    seedSegment(sessionRepository, {
+      sessionId: session.id,
+      startSec: 0,
+      endSec: 300,
+      targetKind: SegmentTargetKind.FREE,
+    });
+    seedSegment(sessionRepository, {
+      sessionId: session.id,
+      startSec: 300,
+      targetKind: SegmentTargetKind.NODE,
+      learningPathId,
+      learningPathNodeId,
+    });
 
     const result = await getActiveSession(deps());
 
@@ -78,12 +71,7 @@ describe("getActiveSession", () => {
 
   test("should not return another user's active session", async () => {
     const otherUserId = await cryptoService.generateUUID();
-    sessionRepository.sessions.push({
-      id: await cryptoService.generateUUID(),
-      userId: otherUserId,
-      startedAt: new Date(),
-      plannedMin: 25,
-    });
+    seedSession(sessionRepository, { userId: otherUserId, startedAt: new Date() });
 
     const result = await getActiveSession(deps());
 
@@ -91,17 +79,14 @@ describe("getActiveSession", () => {
   });
 
   test("should auto-close a session left open past plannedMin, capped exactly at the boundary", async () => {
-    const sessionId = await cryptoService.generateUUID();
     const plannedMin = 25;
     const startedAt = new Date(Date.now() - (plannedMin * 60 + 3600) * 1000);
-    sessionRepository.sessions.push({
-      id: sessionId,
+    const { id: sessionId } = seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt,
       plannedMin,
     });
-    sessionRepository.segments.push({
-      id: await cryptoService.generateUUID(),
+    seedSegment(sessionRepository, {
       sessionId,
       startSec: 0,
       targetKind: SegmentTargetKind.FREE,
@@ -134,10 +119,8 @@ describe("getActiveSession", () => {
   });
 
   test("should not auto-close a session still within its plannedMin", async () => {
-    const sessionId = await cryptoService.generateUUID();
     const plannedMin = 25;
-    sessionRepository.sessions.push({
-      id: sessionId,
+    seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt: new Date(Date.now() - 60 * 1000),
       plannedMin,
