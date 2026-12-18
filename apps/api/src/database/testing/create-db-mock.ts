@@ -3,7 +3,7 @@ import { DataSource, type MigrationInterface } from "typeorm";
 import { databaseEntities, registerSqlFunctions } from "../database-options.js";
 import { sqliteMigrations } from "../migrations/sqlite/index.js";
 
-type MigrationClass = new () => MigrationInterface;
+export type MigrationClass = new () => MigrationInterface;
 
 const everySqliteMigration: MigrationClass[] = sqliteMigrations;
 
