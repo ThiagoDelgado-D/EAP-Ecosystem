@@ -5,9 +5,14 @@ import { mockEntitlementsProvider } from "../../mocks/mock-entitlements-provider
 import { mockIdentityRepository } from "../../mocks/mock-identity-repository.js";
 import { mockSignInChallengeRepository } from "../../mocks/mock-sign-in-challenge-repository.js";
 import { mockSessionRepository } from "../../mocks/mock-session-repository.js";
+import {
+  generateIdentity,
+  generateSignInChallenge,
+  generateUser,
+} from "../../mocks/factories.js";
 import { verifySignIn } from "./verify-sign-in.js";
 import { InvalidOrExpiredCodeError } from "../../errors/invalid-or-expired-code.js";
-import type { Identity, SignInChallenge, User } from "@user/domain";
+import type { SignInChallenge } from "@user/domain";
 import {
   CapabilityState,
   DEFAULT_APPEARANCE,
@@ -43,15 +48,11 @@ describe("verifySignIn", () => {
     sessionRepository = mockSessionRepository();
     emailService = new MockedEmailService();
 
-    activeChallenge = {
-      id: await cryptoService.generateUUID(),
+    activeChallenge = generateSignInChallenge({
       email: EMAIL,
       codeHash: await cryptoService.hashPassword(VALID_CODE),
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-      attempts: 0,
-      consumed: false,
-      createdAt: new Date(),
-    };
+    });
 
     await signInChallengeRepository.save(activeChallenge);
   });
@@ -105,32 +106,13 @@ describe("verifySignIn", () => {
   });
 
   test("Should not create a new User or Identity when the email is already registered", async () => {
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
-      email: EMAIL,
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    const existingUser = generateUser({ email: EMAIL });
     await userRepository.save(existingUser);
 
-    const existingIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const existingIdentity = generateIdentity({
       userId: existingUser.id,
-      provider: "magic-link",
       providerSubject: EMAIL,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await identityRepository.save(existingIdentity);
 
     await verifySignIn(deps(), { email: EMAIL, code: VALID_CODE });
@@ -140,21 +122,7 @@ describe("verifySignIn", () => {
   });
 
   test("Should not send a welcome email when the email is already registered", async () => {
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
-      email: EMAIL,
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    const existingUser = generateUser({ email: EMAIL });
     await userRepository.save(existingUser);
 
     await verifySignIn(deps(), { email: EMAIL, code: VALID_CODE });
@@ -180,21 +148,11 @@ describe("verifySignIn", () => {
   });
 
   test("Should return the existing user's data when the email is already registered", async () => {
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
+    const existingUser = generateUser({
       email: EMAIL,
       firstName: "Thiago",
       lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await userRepository.save(existingUser);
 
     const result = await verifySignIn(deps(), {

@@ -4,9 +4,8 @@ import {
   EnergyLevelType,
   MentalStateType,
   ResourceStatusType,
-  type LearningResource,
 } from "@learning-resource/domain";
-import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
+import { generateLearningResource, mockLearningResourceRepository } from "../../mocks/index.js";
 import { GetResourceById } from "./get-resource-by-id.js";
 import { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
 import { LearningResourceForbiddenError } from "../../errors/learning-resource-forbidden.js";
@@ -43,19 +42,14 @@ describe("GetResourceById", () => {
     const id = await crypto.generateUUID();
     const otherUserId = await crypto.generateUUID();
 
-    await repository.save({
-      id,
-      userId: otherUserId,
-      title: "Someone Else's Resource",
-      topicIds: [],
-      difficulty: DifficultyType.LOW,
-      estimatedDuration: { isEstimated: true, value: 30 },
-      energyLevel: EnergyLevelType.LOW,
-      status: ResourceStatusType.PENDING,
-      typeId: await crypto.generateUUID(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await repository.save(
+      generateLearningResource({
+        id,
+        userId: otherUserId,
+        title: "Someone Else's Resource",
+        typeId: await crypto.generateUUID(),
+      }),
+    );
 
     const result = await GetResourceById(
       { learningResourceRepository: repository, currentUser },
@@ -70,7 +64,7 @@ describe("GetResourceById", () => {
     const typeId = await crypto.generateUUID();
     const topicId = await crypto.generateUUID();
 
-    const resource: LearningResource = {
+    const resource = generateLearningResource({
       id,
       userId: currentUser.id,
       title: "Resource Title",
@@ -88,9 +82,7 @@ describe("GetResourceById", () => {
       notes:
         "## Executive Summary\n\nThis deep-dive session...\n\n## Key takeaways\n\n- Item 1\n- Item 2",
       typeId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     await repository.save(resource);
 

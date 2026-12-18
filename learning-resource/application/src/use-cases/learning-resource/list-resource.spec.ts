@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
+import { generateLearningResource, mockLearningResourceRepository } from "../../mocks/index.js";
 import { mockCryptoService, mockCurrentUser, type CurrentUser, type UUID } from "domain-lib";
 import {
   DifficultyType,
@@ -36,59 +36,44 @@ describe("listFormattedResourcesLearning", () => {
     const resourceId2 = await cryptoService.generateUUID();
     const resourceId3 = await cryptoService.generateUUID();
 
-    await learningResourceRepository.save({
-      id: resourceId1,
-      userId: currentUser.id,
-      title: "Clean Architecture Course",
-      url: "https://example.com/clean-arch",
-      difficulty: DifficultyType.MEDIUM,
-      energyLevel: EnergyLevelType.MEDIUM,
-      status: ResourceStatusType.IN_PROGRESS,
-      topicIds: [],
-      typeId: resourceTypeId,
-      estimatedDuration: {
-        isEstimated: true,
-        value: 90,
-      },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: resourceId1,
+        userId: currentUser.id,
+        title: "Clean Architecture Course",
+        difficulty: DifficultyType.MEDIUM,
+        energyLevel: EnergyLevelType.MEDIUM,
+        status: ResourceStatusType.IN_PROGRESS,
+        topicIds: [],
+        typeId: resourceTypeId,
+      }),
+    );
 
-    await learningResourceRepository.save({
-      id: resourceId2,
-      userId: currentUser.id,
-      title: "Advanced TypeScript",
-      url: "https://example.com/ts-advanced",
-      difficulty: DifficultyType.HIGH,
-      energyLevel: EnergyLevelType.HIGH,
-      status: ResourceStatusType.PENDING,
-      topicIds: [],
-      typeId: resourceTypeId,
-      estimatedDuration: {
-        isEstimated: true,
-        value: 120,
-      },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: resourceId2,
+        userId: currentUser.id,
+        title: "Advanced TypeScript",
+        difficulty: DifficultyType.HIGH,
+        energyLevel: EnergyLevelType.HIGH,
+        status: ResourceStatusType.PENDING,
+        topicIds: [],
+        typeId: resourceTypeId,
+      }),
+    );
 
-    await learningResourceRepository.save({
-      id: resourceId3,
-      userId: currentUser.id,
-      title: "Intro to Testing",
-      url: "https://example.com/testing",
-      difficulty: DifficultyType.LOW,
-      energyLevel: EnergyLevelType.LOW,
-      status: ResourceStatusType.COMPLETED,
-      topicIds: [],
-      typeId: resourceTypeId,
-      estimatedDuration: {
-        isEstimated: false,
-        value: 120,
-      },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: resourceId3,
+        userId: currentUser.id,
+        title: "Intro to Testing",
+        difficulty: DifficultyType.LOW,
+        energyLevel: EnergyLevelType.LOW,
+        status: ResourceStatusType.COMPLETED,
+        topicIds: [],
+        typeId: resourceTypeId,
+      }),
+    );
 
     const result = await listFormattedResourcesLearning(
       { learningResourceRepository, currentUser },

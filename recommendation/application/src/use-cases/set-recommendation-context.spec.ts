@@ -1,7 +1,10 @@
 import { InvalidDataError, mockCryptoService, mockCurrentUser, type CurrentUser } from "domain-lib";
 import { EnergyLevel, MentalState } from "@recommendation/domain";
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockRecommendationContextRepository } from "../mocks/index.js";
+import {
+  generateRecommendationContext,
+  mockRecommendationContextRepository,
+} from "../mocks/index.js";
 import { setRecommendationContext } from "./set-recommendation-context.js";
 
 describe("setRecommendationContext", () => {
@@ -37,11 +40,12 @@ describe("setRecommendationContext", () => {
   });
 
   test("replaces the existing context for that user instead of adding a second row", async () => {
-    recommendationContextRepository.contexts.push({
-      userId: currentUser.id,
-      energyLevel: EnergyLevel.HIGH,
-      updatedAt: new Date(),
-    });
+    recommendationContextRepository.contexts.push(
+      generateRecommendationContext({
+        userId: currentUser.id,
+        energyLevel: EnergyLevel.HIGH,
+      }),
+    );
 
     const result = await setRecommendationContext(deps(), {
       energyLevel: EnergyLevel.LOW,

@@ -10,16 +10,13 @@ import { describe, test, expect, beforeEach } from "vitest";
 import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
 import { mockResourceTypeRepository } from "../../mocks/mock-resource-type-repository.js";
 import { mockTopicRepository } from "../../mocks/mock-topic-repository.js";
-import { generateTopic } from "../../mocks/factories.js";
+import { generateResourceType, generateTopic } from "../../mocks/factories.js";
 import { addResource, type AddResourceRequestModel } from "./add-resource.js";
 import {
   DifficultyType,
   EnergyLevelType,
   MentalStateType,
   ResourceStatusType,
-  type ResourceType,
-  type Topic,
-  TopicTone,
 } from "@learning-resource/domain";
 
 describe("addResource", () => {
@@ -41,22 +38,17 @@ describe("addResource", () => {
     resourceTypeId = await cryptoService.generateUUID();
     currentUser = await mockCurrentUser(cryptoService);
 
-    const topic: Topic = {
+    const topic = generateTopic({
       id: topicId,
       name: "Programming",
       userId: currentUser.id,
-      color: TopicTone.EMBER,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
-    const resourceType: ResourceType = {
+    const resourceType = generateResourceType({
       id: resourceTypeId,
       displayName: "Video",
       code: "123",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     learningResourceRepository = mockLearningResourceRepository([]);
     topicRepository = mockTopicRepository([topic]);

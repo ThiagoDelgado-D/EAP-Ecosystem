@@ -8,6 +8,7 @@ import {
   WEEKLY_GOAL_MINUTES_RANGE,
   type Identity,
   type IntakeAnswers,
+  type Session,
   type SignInChallenge,
   type User,
 } from "@user/domain";
@@ -16,6 +17,7 @@ import type { RefreshTokenRotationConfig } from "../use-cases/auth/refresh-sessi
 
 const SIGN_IN_CODE_LENGTH = 6;
 const SIGN_IN_CHALLENGE_TTL_MS = 10 * 60 * 1000;
+const REFRESH_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const generateEmail = (): string => faker.internet.email().toLowerCase();
 
@@ -77,6 +79,29 @@ export const generateLocalIdentity = (profile: User): Identity => ({
   verified: true,
   createdAt: new Date(),
   updatedAt: new Date(),
+});
+
+export const generateIdentity = (opts?: Partial<Identity>): Identity => ({
+  id: faker.string.uuid() as UUID,
+  userId: faker.string.uuid() as UUID,
+  provider: IdentityProvider.MAGIC_LINK,
+  providerSubject: generateEmail(),
+  verified: true,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  ...opts,
+});
+
+export const generateAuthSession = (opts?: Partial<Session>): Session => ({
+  id: faker.string.uuid() as UUID,
+  userId: faker.string.uuid() as UUID,
+  refreshTokenHash: faker.string.hexadecimal({ length: 64, prefix: "" }),
+  expiresAt: new Date(Date.now() + REFRESH_SESSION_TTL_MS),
+  revokedAt: null,
+  userAgent: null,
+  ipAddress: null,
+  createdAt: new Date(),
+  ...opts,
 });
 
 export const generateIntakeAnswers = (): IntakeAnswers => ({

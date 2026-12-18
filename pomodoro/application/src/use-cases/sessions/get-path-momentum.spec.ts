@@ -1,7 +1,7 @@
 import { InvalidDataError, mockCryptoService, mockCurrentUser, type CurrentUser, type UUID } from "domain-lib";
 import { SegmentTargetKind } from "@pomodoro/domain";
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockSessionRepository } from "../../mocks/index.js";
+import { mockSessionRepository, seedSegment, seedSession } from "../../mocks/index.js";
 import { getPathMomentum } from "./get-path-momentum.js";
 
 describe("getPathMomentum", () => {
@@ -17,17 +17,12 @@ describe("getPathMomentum", () => {
 
   const deps = () => ({ sessionRepository, currentUser });
 
-  const addSession = async (daysAgo: number) => {
-    const sessionId = await cryptoService.generateUUID();
-    sessionRepository.sessions.push({
-      id: sessionId,
+  const addSession = (daysAgo: number) =>
+    seedSession(sessionRepository, {
       userId: currentUser.id,
       startedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
       completedAt: new Date(),
-      plannedMin: 25,
-    });
-    return sessionId;
-  };
+    }).id;
 
   const addNodeSegment = async (
     sessionId: UUID,
@@ -35,8 +30,7 @@ describe("getPathMomentum", () => {
     startSec: number,
     endSec: number | undefined,
   ) => {
-    sessionRepository.segments.push({
-      id: await cryptoService.generateUUID(),
+    seedSegment(sessionRepository, {
       sessionId,
       startSec,
       endSec,
@@ -53,8 +47,8 @@ describe("getPathMomentum", () => {
 
   test("Should sum seconds per path across multiple sessions", async () => {
     const sharedPathId = await cryptoService.generateUUID();
-    const yesterdaySessionId = await addSession(1);
-    const twoDaysAgoSessionId = await addSession(2);
+    const yesterdaySessionId = addSession(1);
+    const twoDaysAgoSessionId = addSession(2);
 
     await addNodeSegment(yesterdaySessionId, sharedPathId, 0, 1500);
     await addNodeSegment(twoDaysAgoSessionId, sharedPathId, 0, 900);
@@ -64,10 +58,9 @@ describe("getPathMomentum", () => {
   });
 
   test("Should ignore free segments", async () => {
-    const sessionId = await addSession(1);
+    const sessionId = addSession(1);
 
-    sessionRepository.segments.push({
-      id: await cryptoService.generateUUID(),
+    seedSegment(sessionRepository, {
       sessionId,
       startSec: 0,
       endSec: 1500,
@@ -80,7 +73,7 @@ describe("getPathMomentum", () => {
 
   test("Should ignore a segment that is still open", async () => {
     const openSegmentPathId = await cryptoService.generateUUID();
-    const sessionId = await addSession(1);
+    const sessionId = addSession(1);
     await addNodeSegment(sessionId, openSegmentPathId, 0, undefined);
 
     const result = await getPathMomentum(deps(), {});
@@ -89,7 +82,7 @@ describe("getPathMomentum", () => {
 
   test("Should exclude sessions started before the window", async () => {
     const outOfWindowPathId = await cryptoService.generateUUID();
-    const outOfWindowSessionId = await addSession(30);
+    const outOfWindowSessionId = addSession(30);
     await addNodeSegment(outOfWindowSessionId, outOfWindowPathId, 0, 1500);
 
     const result = await getPathMomentum(deps(), { days: 7 });
@@ -100,7 +93,7 @@ describe("getPathMomentum", () => {
   test("Should sort paths by total seconds descending", async () => {
     const busyPathId = await cryptoService.generateUUID();
     const quietPathId = await cryptoService.generateUUID();
-    const sessionId = await addSession(1);
+    const sessionId = addSession(1);
 
     await addNodeSegment(sessionId, quietPathId, 0, 300);
     await addNodeSegment(sessionId, busyPathId, 300, 2100);

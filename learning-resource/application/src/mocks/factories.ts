@@ -12,6 +12,7 @@ import {
   type LearningPathEdge,
   type LearningPathNode,
   type LearningResource,
+  type ResourceType,
   type Topic,
 } from "@learning-resource/domain";
 import {
@@ -22,6 +23,19 @@ import {
 } from "domain-lib";
 import type { MockedLearningPathRepository } from "./mock-learning-path-repository.js";
 import { mockLearningResourceRepository } from "./mock-learning-resource-repository.js";
+
+export const generateResourceType = (opts?: Partial<ResourceType>): ResourceType => {
+  const createdAt = faker.date.past({ years: 1 });
+  return {
+    id: faker.string.uuid() as UUID,
+    code: faker.hacker.noun(),
+    displayName: faker.hacker.noun(),
+    isActive: true,
+    createdAt,
+    updatedAt: faker.date.between({ from: createdAt, to: new Date() }),
+    ...opts,
+  };
+};
 
 export const generateTopic = (opts?: Partial<Topic>): Topic => {
   const createdAt = faker.date.past({ years: 1 });

@@ -7,25 +7,11 @@ import {
 } from "@learning-resource/domain";
 import type {
   LearningResource,
-  ResourceType,
   Topic,
 } from "@learning-resource/domain";
 import type { UUID } from "domain-lib";
 
-export const generateResourceType = (
-  opts?: Partial<ResourceType>,
-): ResourceType => {
-  const createdAt = faker.date.past({ years: 1 });
-  return {
-    id: faker.string.uuid() as UUID,
-    code: faker.hacker.noun(),
-    displayName: faker.hacker.noun(),
-    isActive: true,
-    createdAt,
-    updatedAt: faker.date.between({ from: createdAt, to: new Date() }),
-    ...opts,
-  };
-};
+export { generateResourceType } from "@learning-resource/application";
 
 export const generateTopic = (opts?: Partial<Topic>): Topic => {
   const createdAt = faker.date.past({ years: 1 });

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { ForbiddenError, InvalidDataError, mockCryptoService } from "domain-lib";
 import type { Session } from "@user/domain";
-import { mockSessionRepository } from "../../mocks/mock-session-repository.js";
+import { generateAuthSession, mockSessionRepository } from "../../mocks/index.js";
 import { AuthSessionNotFoundError } from "../../errors/auth-session-not-found.js";
 import { revokeSession } from "./revoke-session.js";
 
@@ -17,13 +17,7 @@ describe("revokeSession", () => {
     ownerId = await cryptoService.generateUUID();
     intruderId = await cryptoService.generateUUID();
 
-    ownedSession = {
-      id: await cryptoService.generateUUID(),
-      userId: ownerId,
-      refreshTokenHash: "hash",
-      expiresAt: new Date(Date.now() + 60_000),
-      createdAt: new Date(),
-    };
+    ownedSession = generateAuthSession({ userId: ownerId });
     sessionRepository = mockSessionRepository([ownedSession]);
   });
 

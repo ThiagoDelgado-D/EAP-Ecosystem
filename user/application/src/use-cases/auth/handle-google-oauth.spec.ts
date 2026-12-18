@@ -4,8 +4,8 @@ import { mockUserRepository } from "../../mocks/mock-user-repository.js";
 import { mockEntitlementsProvider } from "../../mocks/mock-entitlements-provider.js";
 import { mockIdentityRepository } from "../../mocks/mock-identity-repository.js";
 import { mockSessionRepository } from "../../mocks/mock-session-repository.js";
+import { generateIdentity, generateUser } from "../../mocks/factories.js";
 import { handleGoogleOAuth, GoogleOAuthError } from "./handle-google-oauth.js";
-import type { Identity, User } from "@user/domain";
 import {
   CapabilityState,
   DEFAULT_APPEARANCE,
@@ -119,32 +119,16 @@ describe("handleGoogleOAuth", () => {
   test("Should not create a new User when a Google Identity already exists", async () => {
     stubGoogleSuccess();
 
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
+    const existingUser = generateUser({
       email: GOOGLE_PROFILE.email,
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await userRepository.save(existingUser);
 
-    const existingIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const existingIdentity = generateIdentity({
       userId: existingUser.id,
       provider: "google",
       providerSubject: GOOGLE_PROFILE.id,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await identityRepository.save(existingIdentity);
 
     await handleGoogleOAuth(deps(), GOOGLE_CONFIG, { code: "auth_code" });
@@ -156,32 +140,16 @@ describe("handleGoogleOAuth", () => {
   test("Should return the existing user's data when a Google Identity already exists", async () => {
     stubGoogleSuccess();
 
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
+    const existingUser = generateUser({
       email: GOOGLE_PROFILE.email,
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await userRepository.save(existingUser);
 
-    const existingIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const existingIdentity = generateIdentity({
       userId: existingUser.id,
       provider: "google",
       providerSubject: GOOGLE_PROFILE.id,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await identityRepository.save(existingIdentity);
 
     const result = await handleGoogleOAuth(deps(), GOOGLE_CONFIG, {
@@ -198,32 +166,16 @@ describe("handleGoogleOAuth", () => {
   test("Should link a Google Identity to an existing magic-link user without creating a new User", async () => {
     stubGoogleSuccess();
 
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
+    const existingUser = generateUser({
       email: GOOGLE_PROFILE.email,
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await userRepository.save(existingUser);
 
-    const magicLinkIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const magicLinkIdentity = generateIdentity({
       userId: existingUser.id,
       provider: "magic-link",
       providerSubject: GOOGLE_PROFILE.email,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await identityRepository.save(magicLinkIdentity);
 
     await handleGoogleOAuth(deps(), GOOGLE_CONFIG, { code: "auth_code" });
@@ -241,21 +193,9 @@ describe("handleGoogleOAuth", () => {
   test("Should reject Google sign-in when the email is not verified", async () => {
     stubGoogleSuccess({ ...GOOGLE_PROFILE, verified_email: false });
 
-    const existingUser: User = {
-      id: await cryptoService.generateUUID(),
+    const existingUser = generateUser({
       email: GOOGLE_PROFILE.email,
-      firstName: "Thiago",
-      lastName: "Delgado",
-      userName: null,
-      enabled: true,
-      onboardingCompleted: true,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await userRepository.save(existingUser);
 
     const result = await handleGoogleOAuth(deps(), GOOGLE_CONFIG, {
@@ -429,15 +369,11 @@ describe("handleGoogleOAuth", () => {
   test("Should return GoogleOAuthError when an existing Identity has no matching User", async () => {
     stubGoogleSuccess();
 
-    const orphanIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const orphanIdentity = generateIdentity({
       userId: "non-existent-user-id",
       provider: "google",
       providerSubject: GOOGLE_PROFILE.id,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await identityRepository.save(orphanIdentity);
 
     const result = await handleGoogleOAuth(deps(), GOOGLE_CONFIG, {
@@ -521,21 +457,12 @@ describe("handleGoogleOAuth", () => {
   test("Should recover and sign in when a concurrent process created the User before the save completed", async () => {
     stubGoogleSuccess();
 
-    const concurrentUser: User = {
-      id: await cryptoService.generateUUID(),
+    const concurrentUser = generateUser({
       email: GOOGLE_PROFILE.email,
       firstName: GOOGLE_PROFILE.given_name!,
       lastName: GOOGLE_PROFILE.family_name!,
-      userName: null,
-      enabled: true,
       onboardingCompleted: false,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     userRepository.users.push(concurrentUser);
     userRepository.save = async () => {
@@ -600,15 +527,11 @@ describe("handleGoogleOAuth", () => {
   test("Should return GoogleOAuthError when the recovered concurrent Identity has no matching User", async () => {
     stubGoogleSuccess();
 
-    const orphanIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const orphanIdentity = generateIdentity({
       userId: "ghost-user-id",
       provider: "google",
       providerSubject: GOOGLE_PROFILE.id,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     identityRepository.save = async () => {
       throw new Error("unique constraint");
@@ -652,32 +575,19 @@ describe("handleGoogleOAuth", () => {
   test("Should recover and sign in when a concurrent process linked the Google Identity before the save completed", async () => {
     stubGoogleSuccess();
 
-    const concurrentUser: User = {
-      id: await cryptoService.generateUUID(),
+    const concurrentUser = generateUser({
       email: GOOGLE_PROFILE.email,
       firstName: GOOGLE_PROFILE.given_name!,
       lastName: GOOGLE_PROFILE.family_name!,
-      userName: null,
-      enabled: true,
       onboardingCompleted: false,
-      enabledModules: [],
-      widgetConfig: [],
-      appearance: DEFAULT_APPEARANCE,
-      intake: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
     await userRepository.save(concurrentUser);
 
-    const concurrentIdentity: Identity = {
-      id: await cryptoService.generateUUID(),
+    const concurrentIdentity = generateIdentity({
       userId: concurrentUser.id,
       provider: "google",
       providerSubject: GOOGLE_PROFILE.id,
-      verified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     identityRepository.save = async () => {
       throw new Error("unique constraint");
