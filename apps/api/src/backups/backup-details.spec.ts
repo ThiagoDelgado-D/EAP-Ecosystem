@@ -1,22 +1,10 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   BackupDetailsUnreadableError,
   openBackupDetails,
   sealBackupDetails,
-  type BackupDetails,
 } from "./backup-details.js";
-
-const aDatabaseKey = (): string => randomBytes(32).toString("hex");
-
-const detailsOfALaptop = (): BackupDetails => ({
-  appVersion: "1.0.0",
-  operatingSystem: "win32",
-  computerName: "Notebook de Ñandú",
-  resources: 142,
-  focusSessions: 37,
-  learningPaths: 3,
-  lastActivityAt: new Date().toISOString(),
-});
+import { aDatabaseKey, detailsOfALaptop } from "./testing/backup-fixtures.js";
 
 describe("backup details", () => {
   it("opens with the database key and profile they were sealed with", () => {
