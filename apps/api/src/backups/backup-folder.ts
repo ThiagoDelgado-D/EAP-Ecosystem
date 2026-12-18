@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { readBackupEnvelope } from "./backup-envelope.js";
-import type { ListedBackup } from "./backup-retention.js";
+import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 import { BACKUP_FILES, BACKUP_NAME_PREFIX } from "./backup-writer.js";
 
 const listedBackupAt = (path: string): ListedBackup | undefined => {
@@ -29,3 +29,15 @@ export const listBackups = (
       (backup): backup is ListedBackup =>
         backup?.envelope.profileId === profileId,
     );
+
+export const pruneBackups = (folder: string, profileId: string): string[] => {
+  const backups = listBackups(folder, profileId);
+  const kept = backupsToKeep(backups);
+  const pruned = backups
+    .map((backup) => backup.path)
+    .filter((path) => !kept.has(path));
+  for (const path of pruned) {
+    rmSync(path, { recursive: true, force: true });
+  }
+  return pruned;
+};

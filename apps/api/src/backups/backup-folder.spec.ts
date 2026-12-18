@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listBackups } from "./backup-folder.js";
+import { listBackups, pruneBackups } from "./backup-folder.js";
+import { backupsToKeep } from "./backup-retention.js";
 import { BACKUP_FILES, backupName } from "./backup-writer.js";
 import {
   backupTakenOn,
+  dailyBackupsBetween,
+  LATE_EVENING,
   onDay,
   placeBackupIn,
   PROFILE_OF_THIS_COMPUTER,
@@ -77,5 +87,97 @@ describe("listBackups", () => {
     );
 
     expect(pathsListed()).toEqual([backup.path]);
+  });
+});
+
+describe("pruneBackups", () => {
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "cauce-backup-prune-"));
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const placeQuarterOfDailyBackups = () =>
+    dailyBackupsBetween(onDay(2027, 1, 1), onDay(2027, 3, 31)).map((backup) =>
+      placeBackupIn(folder, backup),
+    );
+
+  it("leaves exactly the backups retention keeps", () => {
+    const quarter = placeQuarterOfDailyBackups();
+    const kept = backupsToKeep(quarter);
+
+    pruneBackups(folder, PROFILE_OF_THIS_COMPUTER);
+
+    expect(
+      listBackups(folder, PROFILE_OF_THIS_COMPUTER)
+        .map((backup) => backup.path)
+        .sort(),
+    ).toEqual([...kept].sort());
+  });
+
+  it("answers with the backups it removed", () => {
+    const quarter = placeQuarterOfDailyBackups();
+    const kept = backupsToKeep(quarter);
+
+    const pruned = pruneBackups(folder, PROFILE_OF_THIS_COMPUTER);
+
+    expect(pruned).toHaveLength(quarter.length - kept.size);
+    expect(pruned.every((path) => !existsSync(path))).toBe(true);
+  });
+
+  it("removes nothing when every backup is still kept", () => {
+    placeBackupIn(folder, backupTakenOn(onDay(2027, 4, 5)));
+    placeBackupIn(folder, backupTakenOn(onDay(2027, 4, 6)));
+
+    expect(pruneBackups(folder, PROFILE_OF_THIS_COMPUTER)).toEqual([]);
+  });
+
+  it("never touches another profile's backups", () => {
+    placeQuarterOfDailyBackups();
+    const anotherProfile = randomUUID();
+    const theirs = dailyBackupsBetween(
+      onDay(2027, 1, 1, LATE_EVENING),
+      onDay(2027, 1, 20, LATE_EVENING),
+    ).map((backup) =>
+      placeBackupIn(
+        folder,
+        backupTakenOn(
+          new Date(backup.envelope.takenAt),
+          { type: "daily" },
+          anotherProfile,
+        ),
+      ),
+    );
+
+    pruneBackups(folder, PROFILE_OF_THIS_COMPUTER);
+
+    expect(theirs.every((backup) => existsSync(backup.path))).toBe(true);
+  });
+
+  it("never touches a backup whose envelope can't be read", () => {
+    placeQuarterOfDailyBackups();
+    const damaged = join(folder, backupName(onDay(2026, 12, 1)));
+    mkdirSync(damaged);
+    writeFileSync(join(damaged, BACKUP_FILES.envelope), "{ cut short");
+
+    pruneBackups(folder, PROFILE_OF_THIS_COMPUTER);
+
+    expect(existsSync(damaged)).toBe(true);
+  });
+
+  it("never touches what else the learner keeps in the folder", () => {
+    placeQuarterOfDailyBackups();
+    mkdirSync(join(folder, "Holiday photos"));
+    writeFileSync(join(folder, "notes.txt"), "where I keep copies");
+
+    pruneBackups(folder, PROFILE_OF_THIS_COMPUTER);
+
+    expect(readdirSync(folder)).toEqual(
+      expect.arrayContaining(["Holiday photos", "notes.txt"]),
+    );
   });
 });
