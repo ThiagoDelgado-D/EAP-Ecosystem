@@ -2,7 +2,11 @@ import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { readBackupEnvelope } from "./backup-envelope.js";
 import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
-import { BACKUP_FILES, BACKUP_NAME_PREFIX } from "./backup-writer.js";
+import {
+  BACKUP_FILES,
+  BACKUP_NAME_PREFIX,
+  IN_PROGRESS_SUFFIX,
+} from "./backup-writer.js";
 
 const listedBackupAt = (path: string): ListedBackup | undefined => {
   try {
@@ -40,4 +44,18 @@ export const pruneBackups = (folder: string, profileId: string): string[] => {
     rmSync(path, { recursive: true, force: true });
   }
   return pruned;
+};
+
+const isInterruptedBackup = (name: string): boolean =>
+  name.startsWith(`.${BACKUP_NAME_PREFIX}`) &&
+  name.endsWith(IN_PROGRESS_SUFFIX);
+
+export const clearInterruptedBackups = (folder: string): string[] => {
+  const interrupted = readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && isInterruptedBackup(entry.name))
+    .map((entry) => join(folder, entry.name));
+  for (const path of interrupted) {
+    rmSync(path, { recursive: true, force: true });
+  }
+  return interrupted;
 };

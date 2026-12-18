@@ -60,6 +60,7 @@ const PRIVATE_FOLDER = 0o700;
 const PRIVATE_FILE = 0o600;
 
 export const BACKUP_NAME_PREFIX = "cauce-backup-";
+export const IN_PROGRESS_SUFFIX = ".partial";
 
 export const backupName = (takenAt: Date): string =>
   `${BACKUP_NAME_PREFIX}${takenAt.toISOString().replaceAll(":", "-")}`;
@@ -124,7 +125,7 @@ export const writeBackup = async (
   }
 
   const name = backupName(request.takenAt);
-  const inProgress = join(request.folder, `.${name}.partial`);
+  const inProgress = join(request.folder, `.${name}${IN_PROGRESS_SUFFIX}`);
   const path = join(request.folder, name);
   mkdirSync(inProgress, { mode: PRIVATE_FOLDER });
 

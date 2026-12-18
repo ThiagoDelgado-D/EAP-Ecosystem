@@ -9,9 +9,17 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listBackups, pruneBackups } from "./backup-folder.js";
+import {
+  clearInterruptedBackups,
+  listBackups,
+  pruneBackups,
+} from "./backup-folder.js";
 import { backupsToKeep } from "./backup-retention.js";
-import { BACKUP_FILES, backupName } from "./backup-writer.js";
+import {
+  BACKUP_FILES,
+  backupName,
+  IN_PROGRESS_SUFFIX,
+} from "./backup-writer.js";
 import {
   backupTakenOn,
   dailyBackupsBetween,
@@ -178,6 +186,54 @@ describe("pruneBackups", () => {
 
     expect(readdirSync(folder)).toEqual(
       expect.arrayContaining(["Holiday photos", "notes.txt"]),
+    );
+  });
+});
+
+describe("clearInterruptedBackups", () => {
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "cauce-backup-interrupted-"));
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const placeInterruptedBackup = (takenAt: Date): string => {
+    const path = join(folder, `.${backupName(takenAt)}${IN_PROGRESS_SUFFIX}`);
+    mkdirSync(path);
+    writeFileSync(join(path, BACKUP_FILES.database), "half a database");
+    return path;
+  };
+
+  it("removes backups left halfway and answers with them", () => {
+    const lastNight = placeInterruptedBackup(onDay(2027, 4, 5, LATE_EVENING));
+    const thisMorning = placeInterruptedBackup(onDay(2027, 4, 6));
+
+    const cleared = clearInterruptedBackups(folder);
+
+    expect(cleared.sort()).toEqual([lastNight, thisMorning].sort());
+    expect(readdirSync(folder)).toEqual([]);
+  });
+
+  it("keeps finished backups", () => {
+    const finished = placeBackupIn(folder, backupTakenOn(onDay(2027, 4, 5)));
+    placeInterruptedBackup(onDay(2027, 4, 6));
+
+    clearInterruptedBackups(folder);
+
+    expect(existsSync(finished.path)).toBe(true);
+  });
+
+  it("keeps other hidden folders", () => {
+    mkdirSync(join(folder, ".git"));
+    mkdirSync(join(folder, `.cauce-notes${IN_PROGRESS_SUFFIX}`));
+
+    expect(clearInterruptedBackups(folder)).toEqual([]);
+    expect(readdirSync(folder).sort()).toEqual(
+      [".cauce-notes.partial", ".git"].sort(),
     );
   });
 });
