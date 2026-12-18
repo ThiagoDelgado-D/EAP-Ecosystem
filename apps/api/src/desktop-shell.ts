@@ -1,6 +1,11 @@
 import type { INestApplication } from "@nestjs/common";
 import type { AddressInfo } from "node:net";
-import type { ApiMessage, ShellMessage, ShellSecrets } from "desktop-channel";
+import type {
+  ApiMessage,
+  BackupPlaces,
+  ShellMessage,
+  ShellSecrets,
+} from "desktop-channel";
 import {
   answerLocalAccess,
   isLocalAccessRequest,
@@ -21,6 +26,17 @@ export class SecretsTimeoutError extends Error {
       `The desktop shell didn't hand over its secrets within ${timeoutMs / 1000} seconds`,
     );
     this.name = "SecretsTimeoutError";
+  }
+}
+
+export const BACKUP_PLACES_TIMEOUT_MS = 10_000;
+
+export class BackupPlacesTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(
+      `The desktop shell didn't say where backups go within ${timeoutMs / 1000} seconds`,
+    );
+    this.name = "BackupPlacesTimeoutError";
   }
 }
 
@@ -90,6 +106,21 @@ export const requestSecrets = async (
     onTimeout: () => new SecretsTimeoutError(timeoutMs),
   });
   return secrets;
+};
+
+export const requestBackupPlaces = async (
+  shell: ShellPort | undefined = parentPort(),
+  timeoutMs = BACKUP_PLACES_TIMEOUT_MS,
+): Promise<BackupPlaces | undefined> => {
+  if (!shell) return undefined;
+
+  const { places } = await requestFromShell(shell, {
+    ask: { type: "backup-places-request" },
+    answer: "backup-places",
+    timeoutMs,
+    onTimeout: () => new BackupPlacesTimeoutError(timeoutMs),
+  });
+  return places;
 };
 
 export const reportStartupFailure = (
