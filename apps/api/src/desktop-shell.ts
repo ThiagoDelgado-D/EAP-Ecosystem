@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { Logger, type INestApplication } from "@nestjs/common";
 import type { AddressInfo } from "node:net";
 import type {
   ApiMessage,
@@ -6,6 +6,7 @@ import type {
   ShellMessage,
   ShellSecrets,
 } from "desktop-channel";
+import { BackupService } from "./backups/backup-service.js";
 import {
   answerLocalAccess,
   isLocalAccessRequest,
@@ -69,10 +70,20 @@ const requestFromShell = <Answer extends ShellMessage["type"]>(
     shell.postMessage(ask);
   });
 
+export type BackUpAfterNewRecoveryKey = () => Promise<unknown>;
+
+const logger = new Logger("DesktopShell");
+
+const backUpAfterNewRecoveryKeyIn =
+  (app: INestApplication): BackUpAfterNewRecoveryKey =>
+  () =>
+    app.get(BackupService).backUp({ type: "new-recovery-key" });
+
 export const connectToShell = (
   app: INestApplication,
   shell: ShellPort | undefined = parentPort(),
   localAccess?: LocalAccess,
+  backUpAfterNewRecoveryKey: BackUpAfterNewRecoveryKey = backUpAfterNewRecoveryKeyIn(app),
 ): void => {
   if (!shell) return;
   const access = localAccess ?? localAccessFrom(app);
@@ -80,6 +91,12 @@ export const connectToShell = (
   shell.on("message", ({ data }) => {
     if (data.type === "shutdown") {
       void app.close().then(() => process.exit(0));
+      return;
+    }
+    if (data.type === "new-recovery-key") {
+      backUpAfterNewRecoveryKey().catch((error: unknown) =>
+        logger.error("The backup after a new recovery key failed", error),
+      );
       return;
     }
     if (isLocalAccessRequest(data)) {
