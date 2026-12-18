@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
+import { generateLearningResource, mockLearningResourceRepository } from "../../mocks/index.js";
 import { mockCryptoService, mockCurrentUser, type CurrentUser, type UUID, InvalidDataError } from "domain-lib";
-import {
-  DifficultyType,
-  EnergyLevelType,
-  ResourceStatusType,
-} from "@learning-resource/domain";
 import { deleteResource } from "./delete-resource.js";
 import { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
 import { LearningResourceForbiddenError } from "../../errors/learning-resource-forbidden.js";
@@ -28,23 +23,9 @@ describe("deleteResource", () => {
   test("With valid id, should delete the resource", async () => {
     const resourceId = await cryptoService.generateUUID();
 
-    await learningResourceRepository.save({
-      id: resourceId,
-      userId: currentUser.id,
-      title: "Typescript Advanced",
-      url: "https://www.typescriptlang.org/docs/handbook/advanced-types.html",
-      difficulty: DifficultyType.HIGH,
-      energyLevel: EnergyLevelType.LOW,
-      status: ResourceStatusType.PENDING,
-      topicIds: [],
-      typeId: resourceTypeId,
-      estimatedDuration: {
-        isEstimated: true,
-        value: 120,
-      },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({ id: resourceId, userId: currentUser.id, typeId: resourceTypeId }),
+    );
 
     await deleteResource({ learningResourceRepository, currentUser }, { id: resourceId });
 
@@ -75,19 +56,9 @@ describe("deleteResource", () => {
     const resourceId = await cryptoService.generateUUID();
     const otherUserId = await cryptoService.generateUUID();
 
-    await learningResourceRepository.save({
-      id: resourceId,
-      userId: otherUserId,
-      title: "Typescript Advanced",
-      difficulty: DifficultyType.HIGH,
-      energyLevel: EnergyLevelType.LOW,
-      status: ResourceStatusType.PENDING,
-      topicIds: [],
-      typeId: resourceTypeId,
-      estimatedDuration: { isEstimated: true, value: 120 },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({ id: resourceId, userId: otherUserId, typeId: resourceTypeId }),
+    );
 
     const result = await deleteResource(
       { learningResourceRepository, currentUser },
