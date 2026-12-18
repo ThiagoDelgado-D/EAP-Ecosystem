@@ -6,11 +6,10 @@ import {
   type UUID,
 } from "domain-lib";
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
+import { generateLearningResource, mockLearningResourceRepository } from "../../mocks/index.js";
 import {
   DifficultyType,
   EnergyLevelType,
-  type LearningResource,
   MentalStateType,
   ResourceSortField,
   ResourceStatusType,
@@ -47,8 +46,8 @@ describe("getResourcesByFilter", () => {
     topicScienceId = await cryptoService.generateUUID();
     currentUser = await mockCurrentUser(cryptoService);
 
-    const seedResources: LearningResource[] = [
-      {
+    const seedResources = [
+      generateLearningResource({
         id: await cryptoService.generateUUID(),
         userId: currentUser.id,
         title: "TypeScript Basics",
@@ -58,10 +57,8 @@ describe("getResourcesByFilter", () => {
         energyLevel: EnergyLevelType.LOW,
         status: ResourceStatusType.COMPLETED,
         estimatedDuration: { value: 30, isEstimated: true },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
+      }),
+      generateLearningResource({
         id: await cryptoService.generateUUID(),
         userId: currentUser.id,
         title: "Advanced TypeScript",
@@ -71,10 +68,8 @@ describe("getResourcesByFilter", () => {
         energyLevel: EnergyLevelType.HIGH,
         status: ResourceStatusType.PENDING,
         estimatedDuration: { value: 180, isEstimated: true },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
+      }),
+      generateLearningResource({
         id: await cryptoService.generateUUID(),
         userId: currentUser.id,
         title: "Design Systems",
@@ -84,10 +79,8 @@ describe("getResourcesByFilter", () => {
         energyLevel: EnergyLevelType.MEDIUM,
         status: ResourceStatusType.IN_PROGRESS,
         estimatedDuration: { value: 60, isEstimated: true },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
+      }),
+      generateLearningResource({
         id: await cryptoService.generateUUID(),
         userId: currentUser.id,
         title: "Figma Tutorial",
@@ -97,10 +90,8 @@ describe("getResourcesByFilter", () => {
         energyLevel: EnergyLevelType.LOW,
         status: ResourceStatusType.PENDING,
         estimatedDuration: { value: 45, isEstimated: true },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
+      }),
+      generateLearningResource({
         id: await cryptoService.generateUUID(),
         userId: currentUser.id,
         title: "Quantum Physics Introduction",
@@ -110,10 +101,8 @@ describe("getResourcesByFilter", () => {
         energyLevel: EnergyLevelType.HIGH,
         status: ResourceStatusType.PENDING,
         estimatedDuration: { value: 120, isEstimated: true },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
+      }),
+      generateLearningResource({
         id: await cryptoService.generateUUID(),
         userId: currentUser.id,
         title: "CSS Grid Basics",
@@ -123,9 +112,7 @@ describe("getResourcesByFilter", () => {
         energyLevel: EnergyLevelType.MEDIUM,
         status: ResourceStatusType.COMPLETED,
         estimatedDuration: { value: 20, isEstimated: true },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
+      }),
     ];
 
     learningResourceRepository = mockLearningResourceRepository(seedResources);
@@ -354,20 +341,20 @@ describe("getResourcesByFilter", () => {
   test("Should return resources filtered by mental state DEEP_FOCUS", async () => {
     const deepFocusId = await cryptoService.generateUUID();
 
-    await learningResourceRepository.save({
-      id: deepFocusId,
-      userId: currentUser.id,
-      title: "Deep Work",
-      typeId: typeVideoId,
-      topicIds: [topicProgrammingId],
-      difficulty: DifficultyType.HIGH,
-      energyLevel: EnergyLevelType.HIGH,
-      mentalState: MentalStateType.DEEP_FOCUS,
-      status: ResourceStatusType.PENDING,
-      estimatedDuration: { value: 90, isEstimated: true },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: deepFocusId,
+        userId: currentUser.id,
+        title: "Deep Work",
+        typeId: typeVideoId,
+        topicIds: [topicProgrammingId],
+        difficulty: DifficultyType.HIGH,
+        energyLevel: EnergyLevelType.HIGH,
+        mentalState: MentalStateType.DEEP_FOCUS,
+        status: ResourceStatusType.PENDING,
+        estimatedDuration: { value: 90, isEstimated: true },
+      }),
+    );
 
     const result = await listResources({ filters: { mentalState: MentalStateType.DEEP_FOCUS } });
 
@@ -380,35 +367,35 @@ describe("getResourcesByFilter", () => {
     const id1 = await cryptoService.generateUUID();
     const id2 = await cryptoService.generateUUID();
 
-    await learningResourceRepository.save({
-      id: id1,
-      userId: currentUser.id,
-      title: "Deep Focus High",
-      typeId: typeVideoId,
-      topicIds: [topicProgrammingId],
-      difficulty: DifficultyType.HIGH,
-      energyLevel: EnergyLevelType.HIGH,
-      mentalState: MentalStateType.DEEP_FOCUS,
-      status: ResourceStatusType.PENDING,
-      estimatedDuration: { value: 90, isEstimated: true },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: id1,
+        userId: currentUser.id,
+        title: "Deep Focus High",
+        typeId: typeVideoId,
+        topicIds: [topicProgrammingId],
+        difficulty: DifficultyType.HIGH,
+        energyLevel: EnergyLevelType.HIGH,
+        mentalState: MentalStateType.DEEP_FOCUS,
+        status: ResourceStatusType.PENDING,
+        estimatedDuration: { value: 90, isEstimated: true },
+      }),
+    );
 
-    await learningResourceRepository.save({
-      id: id2,
-      userId: currentUser.id,
-      title: "Deep Focus Low",
-      typeId: typeArticleId,
-      topicIds: [topicDesignId],
-      difficulty: DifficultyType.LOW,
-      energyLevel: EnergyLevelType.LOW,
-      mentalState: MentalStateType.DEEP_FOCUS,
-      status: ResourceStatusType.PENDING,
-      estimatedDuration: { value: 30, isEstimated: true },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: id2,
+        userId: currentUser.id,
+        title: "Deep Focus Low",
+        typeId: typeArticleId,
+        topicIds: [topicDesignId],
+        difficulty: DifficultyType.LOW,
+        energyLevel: EnergyLevelType.LOW,
+        mentalState: MentalStateType.DEEP_FOCUS,
+        status: ResourceStatusType.PENDING,
+        estimatedDuration: { value: 30, isEstimated: true },
+      }),
+    );
 
     const result = await listResources({
       filters: {
@@ -448,19 +435,19 @@ describe("getResourcesByFilter", () => {
   test("Should not return resources belonging to another user", async () => {
     const otherUserId = await cryptoService.generateUUID();
 
-    await learningResourceRepository.save({
-      id: await cryptoService.generateUUID(),
-      userId: otherUserId,
-      title: "Someone Else's Resource",
-      typeId: typeVideoId,
-      topicIds: [],
-      difficulty: DifficultyType.LOW,
-      energyLevel: EnergyLevelType.LOW,
-      status: ResourceStatusType.PENDING,
-      estimatedDuration: { value: 15, isEstimated: true },
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    await learningResourceRepository.save(
+      generateLearningResource({
+        id: await cryptoService.generateUUID(),
+        userId: otherUserId,
+        title: "Someone Else's Resource",
+        typeId: typeVideoId,
+        topicIds: [],
+        difficulty: DifficultyType.LOW,
+        energyLevel: EnergyLevelType.LOW,
+        status: ResourceStatusType.PENDING,
+        estimatedDuration: { value: 15, isEstimated: true },
+      }),
+    );
 
     const result = await listResources({});
 
