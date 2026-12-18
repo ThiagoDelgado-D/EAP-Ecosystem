@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { mockResourceTypeRepository } from "../../mocks/mock-resource-type-repository.js";
+import { generateResourceType, mockResourceTypeRepository } from "../../mocks/index.js";
 import { mockCryptoService } from "domain-lib";
-import type { ResourceType } from "@learning-resource/domain";
 import { getResourceTypes } from "./get-resource-types.js";
 
 describe("getResourceTypes", () => {
@@ -24,23 +23,19 @@ describe("getResourceTypes", () => {
     const type1Id = await cryptoService.generateUUID();
     const type2Id = await cryptoService.generateUUID();
 
-    const type1: ResourceType = {
+    const type1 = generateResourceType({
       id: type1Id,
       code: "video",
       displayName: "Video",
       isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
-    const type2: ResourceType = {
+    const type2 = generateResourceType({
       id: type2Id,
       code: "article",
       displayName: "Article",
       isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     resourceTypeRepository = mockResourceTypeRepository([type1, type2]);
 
@@ -55,14 +50,12 @@ describe("getResourceTypes", () => {
   test("Should return resource types with all their fields", async () => {
     const typeId = await cryptoService.generateUUID();
 
-    const resourceType: ResourceType = {
+    const resourceType = generateResourceType({
       id: typeId,
       code: "course",
       displayName: "Course",
       isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    });
 
     resourceTypeRepository = mockResourceTypeRepository([resourceType]);
 
@@ -78,13 +71,12 @@ describe("getResourceTypes", () => {
   test("Should return resource type with undefined isActive", async () => {
     const typeId = await cryptoService.generateUUID();
 
-    const resourceType: ResourceType = {
+    const resourceType = generateResourceType({
       id: typeId,
       code: "book",
       displayName: "Book",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+      isActive: undefined,
+    });
 
     resourceTypeRepository = mockResourceTypeRepository([resourceType]);
 
