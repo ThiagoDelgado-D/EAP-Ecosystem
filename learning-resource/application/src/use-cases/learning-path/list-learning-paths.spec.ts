@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { mockCryptoService, mockCurrentUser } from "domain-lib";
-import { PathMode, PathSource, type LearningPath } from "@learning-resource/domain";
-import { mockLearningPathRepository } from "../../mocks/mock-learning-path-repository.js";
+import { mockLearningPathRepository, seedLearningPath } from "../../mocks/index.js";
 import { listLearningPaths } from "./list-learning-paths.js";
 
 describe("listLearningPaths", () => {
@@ -26,28 +25,14 @@ describe("listLearningPaths", () => {
     const currentUser = await mockCurrentUser(crypto);
     const otherUserId = await crypto.generateUUID();
 
-    const userPath: LearningPath = {
-      id: await crypto.generateUUID(),
+    const userPath = seedLearningPath(learningPathRepository, {
       userId: currentUser.id,
       title: "React and the Ecosystem",
-      mode: PathMode.SEQUENTIAL,
-      source: PathSource.MANUAL,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    const otherPath: LearningPath = {
-      id: await crypto.generateUUID(),
+    });
+    seedLearningPath(learningPathRepository, {
       userId: otherUserId,
       title: "DevOps Roadmap",
-      mode: PathMode.GRAPH,
-      source: PathSource.ROADMAP_SH,
-      sourceSlug: "devops",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    learningPathRepository.paths.push(userPath, otherPath);
+    });
 
     const result = await listLearningPaths({ learningPathRepository, currentUser });
 
