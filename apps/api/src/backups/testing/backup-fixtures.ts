@@ -76,9 +76,11 @@ export const generateBackupEnvelopeFacts = (
   };
 };
 
+const DAILY_BACKUP: BackupReason = { type: "daily" };
+
 export const backupTakenOn = (
   takenAt: Date,
-  reason: BackupReason = { type: "daily" },
+  reason: BackupReason = DAILY_BACKUP,
   profileId: string = PROFILE_OF_THIS_COMPUTER,
 ): ListedBackup => ({
   path: `/backups/${backupName(takenAt)}`,
