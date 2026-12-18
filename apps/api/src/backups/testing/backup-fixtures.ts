@@ -1,24 +1,80 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { BackupDetails } from "../backup-details.js";
-import { buildBackupEnvelope, type BackupReason } from "../backup-envelope.js";
+import { faker } from "@faker-js/faker";
+import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
+import { sealBackupDetails, type BackupDetails } from "../backup-details.js";
+import {
+  buildBackupEnvelope,
+  type BackupEnvelopeFacts,
+  type BackupReason,
+} from "../backup-envelope.js";
 import type { ListedBackup } from "../backup-retention.js";
 import { BACKUP_FILES, backupName } from "../backup-writer.js";
 
-export const PROFILE_OF_THIS_COMPUTER = randomUUID();
+const DATABASE_KEY_LENGTH = 64;
+const FINGERPRINT_LENGTH = 32;
+const CHECKSUM_LENGTH = 64;
+const OPERATING_SYSTEMS: NodeJS.Platform[] = ["win32", "linux", "darwin"];
+const COMPUTER_KINDS = ["laptop", "desktop", "notebook"];
 
-export const aDatabaseKey = (): string => randomBytes(32).toString("hex");
+const lowercaseHex = (length: number): string =>
+  faker.string.hexadecimal({ length, casing: "lower", prefix: "" });
 
-export const detailsOfALaptop = (): BackupDetails => ({
-  appVersion: "1.0.0",
-  operatingSystem: "win32",
-  computerName: "Zoë's laptop",
-  resources: 142,
-  focusSessions: 37,
-  learningPaths: 3,
-  lastActivityAt: new Date().toISOString(),
+const migrationName = (): string =>
+  faker.helpers.arrayElement(sqliteMigrations).name;
+
+export const PROFILE_OF_THIS_COMPUTER = faker.string.uuid();
+
+export const aDatabaseKey = (): string => lowercaseHex(DATABASE_KEY_LENGTH);
+
+export const generateBackupDetails = (
+  overrides?: Partial<BackupDetails>,
+): BackupDetails => ({
+  appVersion: faker.system.semver(),
+  operatingSystem: faker.helpers.arrayElement(OPERATING_SYSTEMS),
+  computerName:
+    faker.helpers.maybe(
+      () =>
+        `${faker.person.firstName()}'s ${faker.helpers.arrayElement(COMPUTER_KINDS)}`,
+    ) ?? null,
+  resources: faker.number.int({ min: 0, max: 500 }),
+  focusSessions: faker.number.int({ min: 0, max: 1000 }),
+  learningPaths: faker.number.int({ min: 0, max: 20 }),
+  lastActivityAt: faker.date.recent().toISOString(),
+  ...overrides,
 });
+
+export const generateBackupReason = (): BackupReason =>
+  faker.helpers.arrayElement<BackupReason>([
+    { type: "daily" },
+    {
+      type: "before-migrating",
+      fromSchema: migrationName(),
+      toSchema: migrationName(),
+    },
+    { type: "new-recovery-key" },
+    { type: "by-hand" },
+  ]);
+
+export const generateBackupEnvelopeFacts = (
+  overrides?: Partial<BackupEnvelopeFacts>,
+): BackupEnvelopeFacts => {
+  const profileId = overrides?.profileId ?? faker.string.uuid();
+  return {
+    profileId,
+    recoveryKeyFingerprint: lowercaseHex(FINGERPRINT_LENGTH),
+    schemaMigration: migrationName(),
+    takenAt: faker.date.recent(),
+    reason: generateBackupReason(),
+    databaseChecksum: lowercaseHex(CHECKSUM_LENGTH),
+    details: sealBackupDetails(
+      generateBackupDetails(),
+      aDatabaseKey(),
+      profileId,
+    ),
+    ...overrides,
+  };
+};
 
 export const backupTakenOn = (
   takenAt: Date,
@@ -26,15 +82,9 @@ export const backupTakenOn = (
   profileId: string = PROFILE_OF_THIS_COMPUTER,
 ): ListedBackup => ({
   path: `/backups/${backupName(takenAt)}`,
-  envelope: buildBackupEnvelope({
-    profileId,
-    recoveryKeyFingerprint: "0".repeat(32),
-    schemaMigration: "MakeEmailAndLastNameOptional1780700000000",
-    takenAt,
-    reason,
-    databaseChecksum: "0".repeat(64),
-    details: { cipher: "aes-256-gcm", nonce: "n", ciphertext: "c", tag: "t" },
-  }),
+  envelope: buildBackupEnvelope(
+    generateBackupEnvelopeFacts({ takenAt, reason, profileId }),
+  ),
 });
 
 export const LATE_EVENING = 22;

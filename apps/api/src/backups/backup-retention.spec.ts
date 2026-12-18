@@ -1,3 +1,4 @@
+import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 import {
   backupTakenOn,
@@ -6,6 +7,9 @@ import {
   MORNING,
   onDay,
 } from "./testing/backup-fixtures.js";
+
+const [baselineMigration, catalogMigration, optionalNamesMigration] =
+  sqliteMigrations;
 
 const keptDays = (backups: ListedBackup[]): string[] => {
   const kept = backupsToKeep(backups);
@@ -81,8 +85,8 @@ describe("backupsToKeep", () => {
   it("always keeps the last backup taken before migrating", () => {
     const beforeTheUpdate = backupTakenOn(onDay(2027, 3, 31, MORNING), {
       type: "before-migrating",
-      fromSchema: "MakeEmailAndLastNameOptional1780700000000",
-      toSchema: "AddBackupSettings1781000000000",
+      fromSchema: catalogMigration.name,
+      toSchema: optionalNamesMigration.name,
     });
     const dailyAfterTheUpdate = backupTakenOn(onDay(2027, 3, 31, LATE_EVENING));
 
@@ -97,13 +101,13 @@ describe("backupsToKeep", () => {
     const quarter = dailyBackupsBetween(onDay(2027, 1, 1), onDay(2027, 3, 31));
     const earlierUpdate = backupTakenOn(onDay(2027, 1, 10, LATE_EVENING), {
       type: "before-migrating",
-      fromSchema: "SqliteBaseline1780400000000",
-      toSchema: "AddResourceTypeCatalog1780500000000",
+      fromSchema: baselineMigration.name,
+      toSchema: catalogMigration.name,
     });
     const laterUpdate = backupTakenOn(onDay(2027, 2, 10, LATE_EVENING), {
       type: "before-migrating",
-      fromSchema: "AddResourceTypeCatalog1780500000000",
-      toSchema: "MakeEmailAndLastNameOptional1780700000000",
+      fromSchema: catalogMigration.name,
+      toSchema: optionalNamesMigration.name,
     });
 
     const kept = backupsToKeep([...quarter, earlierUpdate, laterUpdate]);

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
+import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { prepareEncryptedDatabase } from "../database/database-options.js";
 import { openBackupDetails } from "./backup-details.js";
 import { checksumOf, readBackupEnvelope } from "./backup-envelope.js";
@@ -22,7 +23,10 @@ import {
   WrappedKeyFileUnreadableError,
   type BackupRequest,
 } from "./backup-writer.js";
-import { aDatabaseKey, detailsOfALaptop } from "./testing/backup-fixtures.js";
+import {
+  aDatabaseKey,
+  generateBackupDetails,
+} from "./testing/backup-fixtures.js";
 
 const PRIVATE_MODE = 0o600;
 const PERMISSION_BITS = 0o777;
@@ -41,9 +45,9 @@ describe("writeBackup", () => {
     wrappedKeyFile,
     folder: backupFolder,
     profileId: randomUUID(),
-    schemaMigration: "AddLocalIdentity1780000000000",
+    schemaMigration: sqliteMigrations[sqliteMigrations.length - 1].name,
     reason: { type: "daily" },
-    details: detailsOfALaptop(),
+    details: generateBackupDetails(),
     takenAt: new Date(),
   });
 
