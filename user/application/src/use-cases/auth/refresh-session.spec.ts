@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { mockCryptoService, mockJwtService } from "domain-lib";
 import { mockUserRepository } from "../../mocks/mock-user-repository.js";
 import {
+  generateAuthSession,
   generateRefreshTokenRotationConfig,
   generateUser,
 } from "../../mocks/factories.js";
@@ -37,16 +38,12 @@ describe("refreshSession", () => {
     rawRefreshToken = await cryptoService.generateRandomToken();
     const refreshTokenHash = await cryptoService.hashToken(rawRefreshToken);
 
-    activeSession = {
-      id: await cryptoService.generateUUID(),
+    activeSession = generateAuthSession({
       userId: existingUser.id,
       refreshTokenHash,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      revokedAt: null,
       userAgent: "Mozilla/5.0",
       ipAddress: "127.0.0.1",
-      createdAt: new Date(),
-    };
+    });
     await sessionRepository.save(activeSession);
   });
 
