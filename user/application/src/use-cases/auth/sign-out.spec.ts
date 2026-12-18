@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { mockCryptoService } from "domain-lib";
-import { mockSessionRepository } from "../../mocks/mock-session-repository.js";
+import { generateAuthSession, mockSessionRepository } from "../../mocks/index.js";
 import { signOut } from "./sign-out.js";
 import type { Session } from "@user/domain";
 
@@ -18,16 +18,7 @@ describe("signOut", () => {
     rawRefreshToken = await cryptoService.generateRandomToken();
     const refreshTokenHash = await cryptoService.hashToken(rawRefreshToken);
 
-    activeSession = {
-      id: await cryptoService.generateUUID(),
-      userId: await cryptoService.generateUUID(),
-      refreshTokenHash,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      revokedAt: null,
-      userAgent: null,
-      ipAddress: null,
-      createdAt: new Date(),
-    };
+    activeSession = generateAuthSession({ refreshTokenHash });
     await sessionRepository.save(activeSession);
   });
 
@@ -59,16 +50,10 @@ describe("signOut", () => {
 
   test("Should not revoke other sessions when signing out one", async () => {
     const otherToken = await cryptoService.generateRandomToken();
-    const otherSession: Session = {
-      id: await cryptoService.generateUUID(),
+    const otherSession = generateAuthSession({
       userId: activeSession.userId,
       refreshTokenHash: await cryptoService.hashToken(otherToken),
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      revokedAt: null,
-      userAgent: null,
-      ipAddress: null,
-      createdAt: new Date(),
-    };
+    });
     await sessionRepository.save(otherSession);
 
     await signOut(deps(), { rawRefreshToken });
