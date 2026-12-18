@@ -1,8 +1,7 @@
 import { beforeEach, describe, test, expect } from "vitest";
 import { mockUrlMetadataService } from "../../mocks/mock-preview-url.js";
-import { mockResourceTypeRepository } from "../../mocks/mock-resource-type-repository.js";
+import { generateResourceType, mockResourceTypeRepository } from "../../mocks/index.js";
 import { previewUrl } from "./preview-url.js";
-import type { ResourceType } from "@learning-resource/domain";
 import { InvalidDataError } from "domain-lib";
 
 describe("previewUrl", () => {
@@ -215,15 +214,12 @@ describe("previewUrl", () => {
     };
     urlMetadataService.setResponse("https://example.com/article", fakeMetadata);
 
-    const resourceTypes: ResourceType[] = [
-      {
+    const resourceTypes = [
+      generateResourceType({
         id: "type-article-id" as any,
         code: "article",
         displayName: "Article",
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
+      }),
     ];
     resourceTypeRepository.resourceTypes = resourceTypes;
 
