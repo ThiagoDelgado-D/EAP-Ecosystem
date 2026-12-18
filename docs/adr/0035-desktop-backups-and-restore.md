@@ -1,0 +1,127 @@
+# ADR-0035: Desktop Backups and Restore
+
+**Date:** 2026-12-18
+
+## Status
+
+Accepted
+
+## Context
+
+The desktop app keeps the learner's data in an encrypted SQLite database in the app's data folder (ADR-0034). The database key lives in the operating system keystore, and a recovery key the learner writes down can unwrap a copy of it (ADR-0020, 2026-11-17 revision). Neither protects the data itself: a dead disk, a reinstalled operating system or a corrupted file loses it. A failed update is a fourth risk, since the first launch of a new version migrates the database before the window opens and goes back to the previous version on its own when a migration fails (ADR-0018, 2026-12-04 revision).
+
+ADR-0020's 2026-11-17 revision decided how backups and restoring work, as part of the desktop's local access. Planning the backups (#400) against the update path showed that a backup can only exist once the learner has chosen a folder during onboarding. An installation that went through its first launch before that step existed, or a learner who skipped it, has no folder. A folder on a cloud drive can also be missing when a backup is due, because the drive isn't mounted or its client isn't running. In both cases the first launch of a new version has nowhere to put the backup it takes before migrating, and a failed migration has nothing to restore.
+
+```mermaid
+%%{init: {'theme': 'dark'}}%%
+sequenceDiagram
+    participant S as Shell
+    participant A as API, new version
+    participant F as Chosen backup folder
+
+    rect rgb(30, 30, 30)
+        S->>A: Start after an update
+        Note over A: Migrations are pending
+        A->>F: Back up before migrating
+        F--xA: No folder chosen, or the folder isn't there
+        Note over A: Migrate with no backup, or refuse to start
+    end
+```
+
+The same review showed that a backup's metadata (profile id, recovery key fingerprint, schema migration version and date) says what a copy is, but not why it was taken or on which computer. That context is what a learner needs to pick a copy when restoring. Written in the clear next to the encrypted database, a richer version of it would also tell anyone with access to the cloud folder how much the learner has recorded and when they last studied.
+
+Backups are a subject of their own: they protect the data, not who may open it. This ADR takes over backups and restoring from ADR-0020, which keeps the keys and the recovery key, and records both the rules it carries over and what changes.
+
+## Decision
+
+### Backups go to the app's data folder by default
+
+From the first launch, the API writes backups to a folder inside the app's data folder, with no step in onboarding. These copies cover a corrupted database and a failed migration. The backup taken before migrating always goes there.
+
+### A second folder is optional and chosen from Settings
+
+The learner can add a second folder from Settings, through the operating system's folder dialog the shell owns (ADR-0018, 2026-12-15 revision). The app suggests one synced to the cloud when it finds one (OneDrive, Google Drive). From then on every backup is written to both folders. The folder is a setting of this computer, kept by the shell and not in the database, so a database restored elsewhere never points at another computer's folder.
+
+### A missing folder is reported, never created
+
+If the second folder isn't there when a backup is due, the backup still goes to the data folder, the second folder is skipped, and Settings says so. The app never creates the folder itself, since a folder created where a cloud drive should be mounted wouldn't be synced.
+
+### Each copy is consistent and verified
+
+The API writes each backup with SQLite's online backup, with the database key set explicitly on the destination, to a temporary file in the target folder. Before renaming it into place it checks that the file header isn't plaintext SQLite, that the copy opens with the key and fails without it, and that `integrity_check` passes.
+
+### Each backup carries its context in two layers
+
+A backup holds the encrypted database, the wrapped key file and an envelope in two layers:
+
+- **In the clear:** the format version, the profile id, the recovery key fingerprint, the schema migration version, the date, why the backup was taken (the daily copy, before migrating from one version to another, after a new recovery key, or by hand) and a checksum of the database copy. This is enough to list the copies, to tell a truncated one from a good one, and to refuse one from another profile or a newer version before the learner types anything.
+- **Encrypted:** the app version and the operating system, a name the learner gives this computer, how much the copy holds (resources, focus sessions, learning paths) and the date of the last activity. These details are encrypted with a key derived from the database key through HKDF with its own label, so they can be read once the recovery key is typed during a restore.
+
+### When backups are taken
+
+- At most once a day while the app is open. A backup on close is a bonus, not something the design relies on, since Windows may not let the app finish when it shuts down.
+- Before running pending migrations. On the desktop, connecting to the database no longer runs them by itself: when the API starts with migrations pending, it takes a backup first, with "before migrating" as its reason, and only then runs them.
+- Right after a new recovery key is written, so the newest copy opens with the newest key.
+
+### Retention, and never someone else's copies
+
+Each folder keeps, on its own, the last 7 daily, 4 weekly and 3 monthly copies, so a silent problem can't replace every good copy within a week. The app only prunes backups that carry its own profile id.
+
+### Settings shows the state, and the app reminds
+
+Settings shows the date of the last verified backup in each folder. When the last one is older than a few days, or there is no second folder yet, the app shows a reminder like the one for an unconfirmed recovery key.
+
+### Restoring
+
+On first launch, if the app finds backups in the suggested cloud folder, restoring is offered before creating a profile; a fresh installation can also restore from any folder the learner points to. Restoring runs in a screen the shell owns, before the API has the database key (ADR-0018, 2026-12-15 revision).
+
+A backup is treated as untrusted input: the app checks the checksum, the wrapped key file's authentication, the profile id and the schema version before using it. The app lists the copies from the clear layer; the learner types the recovery key, the app recovers the database key, shows each copy's details and warns when a copy was made on a computer with another name. The chosen copy's database key is stored in the new computer's keystore and the restored database is opened.
+
+A backup from an older version is migrated after restoring, with a copy of the restored database kept first. A backup from a newer version than the app is refused with a message to update Cauce.
+
+### What isn't supported
+
+- Two computers using the same profile and the same backup folder: their copies diverge and sync tools create conflicting files. The supported way to move is to restore on the new computer and stop using the old one.
+- Separate operating system users on one computer each have their own keystore, profile and backup folders; nothing is shared between them.
+
+## Consequences
+
+### Positive
+
+- Every installation has backups from its first day, with nothing to set up.
+- Going back after a failed update never depends on a folder the learner chose.
+- A copy in a synced folder survives a dead disk, and a reinstalled or new computer gets the learner's data back with it and the recovery key.
+- Copies are verified and retained in steps, so one bad day doesn't erase the good ones.
+- Restoring becomes a choice with context: why each copy was taken, on which computer, and how much it holds.
+- The cloud account holds nothing readable about the learner beyond when backups were taken and why.
+
+### Negative
+
+- Several copies of the database take space in the app's data folder.
+- A learner who never adds a second folder loses the copies along with the disk, and only the reminder pushes them to add one.
+- Another key is derived from the database key, and a restore needs it to show the details.
+- The clear layer still shows when backups were taken and when the app was updated.
+- Backups, restoring and the backup before migrating are flows that rarely run on their own, so they need tests that exercise them before every release.
+
+## Rejected Alternatives
+
+- **A folder chosen before the app opens, as in apps whose data is the folder:** it adds a decision before the learner has seen the app, and the backup before a migration would still need a place when that folder is missing.
+- **Backups only in the chosen folder, none until one is chosen:** what ADR-0020's 2026-11-17 revision assumed, which leaves a failed update with nothing to restore.
+- **All the context in the clear:** it would tell anyone with access to the cloud account how much the learner has recorded and when they study.
+- **All the context encrypted:** the app couldn't list the copies or refuse an unusable one before the learner typed the 12 words, which they would then type for nothing.
+- **Copying the database file directly:** a copy of a database in use is no more consistent than a crash; the online backup copies it while the app keeps reading and writing.
+
+## Deferred
+
+- **A notifications channel in the app**, grouping notices by subject (backups, updates, the recovery key), each with its level, worked out from the current state rather than stored. The reminder above moves there when it exists. Tracked in #523.
+- **A privacy notice** that says which details travel with each backup, which are encrypted and why. Tracked in #524.
+- **Several computers sharing one profile** stays unsupported. Keeping them in step is a sync problem, not a backup one, and belongs to the offline sync decision ADR-0017 points to.
+
+## References
+
+- ADR-0017: Mobile client strategy — points to the offline sync decision that sharing a profile across computers belongs to
+- ADR-0018: Desktop client strategy (revision 2026-12-04) — a failed update restores the backup taken before migrating, which this ADR keeps in the app's data folder
+- ADR-0018: Desktop client strategy (revision 2026-12-15) — the folder dialog and the restore screen belong to the shell
+- ADR-0020: Authentication architecture (revision 2026-11-17) — the keystore, the recovery key and the wrapped key file a backup carries, and the backup rules this ADR takes over
+- ADR-0034: Database engine per deployment — the encrypted SQLite database these backups copy
+- SQLite Online Backup API (sqlite.org/backup.html) — copies a database while other connections keep reading and writing it
