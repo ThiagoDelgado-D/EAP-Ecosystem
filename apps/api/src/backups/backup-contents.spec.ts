@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { faker } from "@faker-js/faker";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import type { DataSource } from "typeorm";
-import type { UUID } from "domain-lib";
 import {
   createDbMock,
   sqliteMigrationsThrough,
 } from "../database/testing/create-db-mock.js";
+import { insertFocusSession } from "../database/testing/insert-focus-session.js";
 import { insertLearner } from "../database/testing/insert-learner.js";
 import { insertResource } from "../database/testing/insert-resource.js";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
@@ -14,42 +14,9 @@ import {
   backupContentsOf,
   NoSchemaMigrationError,
 } from "./backup-contents.js";
+import { connectionOf, seedLearner } from "./testing/learner-database.js";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
-
-const sqliteDate = (moment: Date): string =>
-  moment.toISOString().replace("T", " ").replace("Z", "");
-
-const connectionOf = (dataSource: DataSource): EncryptedSqlite.Database =>
-  (
-    dataSource.driver as unknown as {
-      databaseConnection: EncryptedSqlite.Database;
-    }
-  ).databaseConnection;
-
-const insertFocusSession = (
-  database: EncryptedSqlite.Database,
-  learnerId: UUID,
-  startedAt: Date,
-): void => {
-  database
-    .prepare(
-      `INSERT INTO "pomodoro_sessions" ("id", "userId", "startedAt", "plannedMin") VALUES (?, ?, ?, ?)`,
-    )
-    .run(randomUUID(), learnerId, sqliteDate(startedAt), 25);
-};
-
-const insertLearningPath = (
-  database: EncryptedSqlite.Database,
-  learnerId: UUID,
-  title: string,
-): void => {
-  database
-    .prepare(
-      `INSERT INTO "learning_paths" ("id", "userId", "title", "mode") VALUES (?, ?, ?, ?)`,
-    )
-    .run(randomUUID(), learnerId, title, "sequential");
-};
 
 describe("backupContentsOf", () => {
   let dataSource: DataSource;
@@ -73,34 +40,26 @@ describe("backupContentsOf", () => {
     });
   });
 
-  it("counts resources, focus sessions and learning paths", async () => {
-    const learnerId = await insertLearner(dataSource);
-    await insertResource(
-      dataSource,
-      learnerId,
-      "Designing Data-Intensive Applications",
-    );
-    await insertResource(dataSource, learnerId, "Crafting Interpreters");
-    insertFocusSession(database, learnerId, new Date());
-    insertLearningPath(database, learnerId, "Backend fundamentals");
+  it("counts what a learner has recorded", async () => {
+    const learner = await seedLearner(dataSource);
 
     expect(backupContentsOf(database)).toMatchObject({
-      resources: 2,
-      focusSessions: 1,
-      learningPaths: 1,
+      resources: learner.resourceTitles.length,
+      focusSessions: learner.focusSessions,
+      learningPaths: learner.learningPaths,
     });
   });
 
   it("takes the latest moment anything was touched as the last activity", async () => {
     const learnerId = await insertLearner(dataSource);
-    await insertResource(
+    await insertResource(dataSource, learnerId, faker.book.title());
+    const latestFocusSession = new Date(Date.now() + ONE_HOUR_MS);
+    await insertFocusSession(
       dataSource,
       learnerId,
-      "The Rust Programming Language",
+      new Date(Date.now() - ONE_HOUR_MS),
     );
-    const latestFocusSession = new Date(Date.now() + ONE_HOUR_MS);
-    insertFocusSession(database, learnerId, new Date(Date.now() - ONE_HOUR_MS));
-    insertFocusSession(database, learnerId, latestFocusSession);
+    await insertFocusSession(dataSource, learnerId, latestFocusSession);
 
     expect(backupContentsOf(database).lastActivityAt).toBe(
       latestFocusSession.toISOString(),

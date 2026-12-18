@@ -4,13 +4,16 @@ import {
   openBackupDetails,
   sealBackupDetails,
 } from "./backup-details.js";
-import { aDatabaseKey, detailsOfALaptop } from "./testing/backup-fixtures.js";
+import {
+  aDatabaseKey,
+  generateBackupDetails,
+} from "./testing/backup-fixtures.js";
 
 describe("backup details", () => {
   it("opens with the database key and profile they were sealed with", () => {
     const databaseKey = aDatabaseKey();
     const profileId = randomUUID();
-    const details = detailsOfALaptop();
+    const details = generateBackupDetails();
 
     const sealed = sealBackupDetails(details, databaseKey, profileId);
 
@@ -20,7 +23,7 @@ describe("backup details", () => {
   it("keeps a computer with no name as null", () => {
     const databaseKey = aDatabaseKey();
     const profileId = randomUUID();
-    const unnamedComputer = { ...detailsOfALaptop(), computerName: null };
+    const unnamedComputer = generateBackupDetails({ computerName: null });
 
     const sealed = sealBackupDetails(unnamedComputer, databaseKey, profileId);
 
@@ -30,7 +33,7 @@ describe("backup details", () => {
   });
 
   it("doesn't show the details in what it writes", () => {
-    const details = detailsOfALaptop();
+    const details = generateBackupDetails({ computerName: "Zoë's laptop" });
 
     const sealed = sealBackupDetails(details, aDatabaseKey(), randomUUID());
 
@@ -40,7 +43,7 @@ describe("backup details", () => {
   it("refuses another database key", () => {
     const profileId = randomUUID();
     const sealed = sealBackupDetails(
-      detailsOfALaptop(),
+      generateBackupDetails(),
       aDatabaseKey(),
       profileId,
     );
@@ -53,7 +56,7 @@ describe("backup details", () => {
   it("refuses details moved to another profile's backup", () => {
     const databaseKey = aDatabaseKey();
     const sealed = sealBackupDetails(
-      detailsOfALaptop(),
+      generateBackupDetails(),
       databaseKey,
       randomUUID(),
     );
@@ -67,7 +70,7 @@ describe("backup details", () => {
     const databaseKey = aDatabaseKey();
     const profileId = randomUUID();
     const sealed = sealBackupDetails(
-      detailsOfALaptop(),
+      generateBackupDetails(),
       databaseKey,
       profileId,
     );
@@ -87,7 +90,7 @@ describe("backup details", () => {
     const databaseKey = aDatabaseKey();
     const profileId = randomUUID();
     const sealed = sealBackupDetails(
-      detailsOfALaptop(),
+      generateBackupDetails(),
       databaseKey,
       profileId,
     );

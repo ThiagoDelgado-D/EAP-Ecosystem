@@ -1,34 +1,20 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sealBackupDetails } from "./backup-details.js";
-import { aDatabaseKey, detailsOfALaptop } from "./testing/backup-fixtures.js";
+import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
+import { generateBackupEnvelopeFacts } from "./testing/backup-fixtures.js";
 import {
   BACKUP_ENVELOPE_FORMAT,
   BackupEnvelopeUnreadableError,
   buildBackupEnvelope,
   checksumOf,
   readBackupEnvelope,
-  type BackupEnvelopeFacts,
 } from "./backup-envelope.js";
-
-const factsOfADailyBackup = (): BackupEnvelopeFacts => {
-  const profileId = randomUUID();
-  return {
-    profileId,
-    recoveryKeyFingerprint: randomBytes(16).toString("hex"),
-    schemaMigration: "EnableUnaccent1780600000000",
-    takenAt: new Date(),
-    reason: { type: "daily" },
-    databaseChecksum: randomBytes(32).toString("hex"),
-    details: sealBackupDetails(detailsOfALaptop(), aDatabaseKey(), profileId),
-  };
-};
 
 const writtenEnvelopeWith = (changes: Record<string, unknown>): string =>
   JSON.stringify({
-    ...buildBackupEnvelope(factsOfADailyBackup()),
+    ...buildBackupEnvelope(generateBackupEnvelopeFacts()),
     ...changes,
   });
 
@@ -71,13 +57,13 @@ describe("checksumOf", () => {
 
 describe("backup envelope", () => {
   it("reads back what it wrote", () => {
-    const envelope = buildBackupEnvelope(factsOfADailyBackup());
+    const envelope = buildBackupEnvelope(generateBackupEnvelopeFacts());
 
     expect(readBackupEnvelope(JSON.stringify(envelope))).toEqual(envelope);
   });
 
   it("writes its format and the date as ISO text", () => {
-    const facts = factsOfADailyBackup();
+    const facts = generateBackupEnvelopeFacts();
 
     const envelope = buildBackupEnvelope(facts);
 
@@ -86,14 +72,14 @@ describe("backup envelope", () => {
   });
 
   it("keeps the schemas of a backup taken before migrating", () => {
-    const beforeMigrating = {
-      ...factsOfADailyBackup(),
+    const [baseline, ...laterMigrations] = sqliteMigrations;
+    const beforeMigrating = generateBackupEnvelopeFacts({
       reason: {
-        type: "before-migrating" as const,
-        fromSchema: "EnableUnaccent1780600000000",
-        toSchema: "AddBackupSettings1781200000000",
+        type: "before-migrating",
+        fromSchema: baseline.name,
+        toSchema: laterMigrations[laterMigrations.length - 1].name,
       },
-    };
+    });
     const written = JSON.stringify(buildBackupEnvelope(beforeMigrating));
 
     expect(readBackupEnvelope(written).reason).toEqual(beforeMigrating.reason);
