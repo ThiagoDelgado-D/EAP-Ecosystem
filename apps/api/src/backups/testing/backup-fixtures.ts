@@ -1,8 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import type { BackupDetails } from "../backup-details.js";
 import { buildBackupEnvelope, type BackupReason } from "../backup-envelope.js";
 import type { ListedBackup } from "../backup-retention.js";
-import { backupName } from "../backup-writer.js";
+import { BACKUP_FILES, backupName } from "../backup-writer.js";
 
 export const PROFILE_OF_THIS_COMPUTER = randomUUID();
 
@@ -58,4 +60,17 @@ export const dailyBackupsBetween = (
     backups.push(backupTakenOn(new Date(day)));
   }
   return backups;
+};
+
+export const placeBackupIn = (
+  folder: string,
+  backup: ListedBackup,
+): ListedBackup => {
+  const path = join(folder, basename(backup.path));
+  mkdirSync(path);
+  writeFileSync(
+    join(path, BACKUP_FILES.envelope),
+    JSON.stringify(backup.envelope),
+  );
+  return { path, envelope: backup.envelope };
 };

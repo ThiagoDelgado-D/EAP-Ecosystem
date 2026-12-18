@@ -59,8 +59,10 @@ export const BACKUP_FILES = {
 const PRIVATE_FOLDER = 0o700;
 const PRIVATE_FILE = 0o600;
 
+export const BACKUP_NAME_PREFIX = "cauce-backup-";
+
 export const backupName = (takenAt: Date): string =>
-  `cauce-backup-${takenAt.toISOString().replaceAll(":", "-")}`;
+  `${BACKUP_NAME_PREFIX}${takenAt.toISOString().replaceAll(":", "-")}`;
 
 const recoveryKeyFingerprintIn = (wrappedKeyFile: string): string => {
   let wrapped: { fingerprint?: unknown } | null;
