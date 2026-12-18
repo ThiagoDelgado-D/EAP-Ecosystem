@@ -59,7 +59,7 @@ export const registerSqlFunctions = (database: EncryptedSqlite.Database): void =
   database.function("unaccent", { deterministic: true }, stripAccents);
 };
 
-const prepareEncryptedDatabase =
+export const prepareEncryptedDatabase =
   (key: string) =>
   (database: EncryptedSqlite.Database): void => {
     database.pragma("cipher = 'sqlcipher'");

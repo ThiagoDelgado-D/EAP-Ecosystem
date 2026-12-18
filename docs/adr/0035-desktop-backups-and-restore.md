@@ -117,6 +117,31 @@ A backup from an older version is migrated after restoring, with a copy of the r
 - **A privacy notice** that says which details travel with each backup, which are encrypted and why. Tracked in #524.
 - **Several computers sharing one profile** stays unsupported. Keeping them in step is a sync problem, not a backup one, and belongs to the offline sync decision ADR-0017 points to.
 
+## Revision 2026-12-18 — Copies are written with VACUUM INTO
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Writing the first backup (#526) on the database the desktop app actually uses showed that the driver refuses SQLite's online backup from an encrypted database: it opens the destination without a key and offers no way to give it one, so the copy fails as incompatible with its source.
+
+### What the original decision assumed
+
+That each copy is written with SQLite's online backup, with the database key set explicitly on the destination.
+
+### Why it changed
+
+`VACUUM INTO`, run on the connection that already holds the key, writes the copy encrypted with the same cipher and key. Like the online backup, it reads one consistent state of the database while the app keeps reading and writing, and SQLite documents it as the alternative for copying a database in use. Tried on an encrypted database in WAL mode, the copy's header isn't plaintext SQLite, it opens with the key and passes `integrity_check`, and it fails to open without the key.
+
+### New decision
+
+Each copy is written with `VACUUM INTO` to a temporary name in the target folder. Every check of "Each copy is consistent and verified" stays as it is. The copy also comes out compacted, which costs a full rewrite of a database that is small.
+
+### Alternatives rejected in this revision
+
+- **Opening the destination with the key and copying page by page through the online backup:** the driver exposes no way to reach a destination connection it didn't open itself.
+- **Copying the file while the app holds no connection:** it means stopping the API for every backup, and the daily backup happens while the app is open.
+
 ## References
 
 - ADR-0017: Mobile client strategy — points to the offline sync decision that sharing a profile across computers belongs to
@@ -125,3 +150,7 @@ A backup from an older version is migrated after restoring, with a copy of the r
 - ADR-0020: Authentication architecture (revision 2026-11-17) — the keystore, the recovery key and the wrapped key file a backup carries, and the backup rules this ADR takes over
 - ADR-0034: Database engine per deployment — the encrypted SQLite database these backups copy
 - SQLite Online Backup API (sqlite.org/backup.html) — copies a database while other connections keep reading and writing it
+
+Revision 2026-12-18 — copies are written with VACUUM INTO:
+
+- SQLite VACUUM (sqlite.org/lang_vacuum.html) — `VACUUM INTO` writes a copy of a database in use into a new file
