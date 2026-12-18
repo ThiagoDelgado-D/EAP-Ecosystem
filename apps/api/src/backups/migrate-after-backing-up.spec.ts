@@ -8,10 +8,8 @@ import {
   databaseEntities,
   prepareEncryptedDatabase,
 } from "../database/database-options.js";
-import { AddResourceTypeCatalog1780500000000 } from "../database/migrations/sqlite/1780500000000-add-resource-type-catalog.js";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { connectionOf } from "../database/sqlite-connection.js";
-import { sqliteMigrationsThrough } from "../database/testing/create-db-mock.js";
 import { listBackups } from "./backup-folder.js";
 import { BackupService } from "./backup-service.js";
 import {
@@ -23,7 +21,11 @@ import {
   generateBackupPlaces,
   placeWrappedKeyFile,
 } from "./testing/backup-fixtures.js";
-import { openLearnerDatabase } from "./testing/learner-database.js";
+import {
+  leaveLearnerOnPreviousSchema,
+  openLearnerDatabase,
+  PREVIOUS_SCHEMA,
+} from "./testing/learner-database.js";
 
 describe("migrateAfterBackingUp", () => {
   let dataFolder: string;
@@ -52,16 +54,6 @@ describe("migrateAfterBackingUp", () => {
       places,
     );
 
-  const leaveLearnerOnPreviousVersion = async (): Promise<string> => {
-    const learner = await openLearnerDatabase(
-      dataFolder,
-      databaseKey,
-      sqliteMigrationsThrough(AddResourceTypeCatalog1780500000000),
-    );
-    await learner.dataSource.destroy();
-    return learner.learner.learnerId;
-  };
-
   beforeEach(() => {
     dataFolder = mkdtempSync(join(tmpdir(), "cauce-data-"));
     localFolder = mkdtempSync(join(tmpdir(), "cauce-local-backups-"));
@@ -79,11 +71,14 @@ describe("migrateAfterBackingUp", () => {
     }
   });
 
-  const previousSchema = AddResourceTypeCatalog1780500000000.name;
+  const previousSchema = PREVIOUS_SCHEMA.name;
   const newestSchema = sqliteMigrations[sqliteMigrations.length - 1].name;
 
   it("backs up at the schema the learner had, then migrates to the newest one", async () => {
-    const learnerId = await leaveLearnerOnPreviousVersion();
+    const learnerId = await leaveLearnerOnPreviousSchema(
+      dataFolder,
+      databaseKey,
+    );
     const dataSource = await openWithUpdatedApp();
 
     await migrateAfterBackingUp(dataSource, backupsFor(dataSource));
@@ -101,7 +96,7 @@ describe("migrateAfterBackingUp", () => {
   });
 
   it("leaves the database on its schema when the backup before migrating fails", async () => {
-    await leaveLearnerOnPreviousVersion();
+    await leaveLearnerOnPreviousSchema(dataFolder, databaseKey);
     writeFileSync(places.wrappedKeyFile, "not a wrapped key");
     const dataSource = await openWithUpdatedApp();
 
@@ -112,7 +107,7 @@ describe("migrateAfterBackingUp", () => {
   });
 
   it("leaves the database on its schema when the app's backup folder isn't there", async () => {
-    await leaveLearnerOnPreviousVersion();
+    await leaveLearnerOnPreviousSchema(dataFolder, databaseKey);
     rmSync(localFolder, { recursive: true });
     const dataSource = await openWithUpdatedApp();
 
@@ -142,7 +137,7 @@ describe("migrateAfterBackingUp", () => {
   });
 
   it("migrates without a backup when the API runs outside the desktop", async () => {
-    await leaveLearnerOnPreviousVersion();
+    await leaveLearnerOnPreviousSchema(dataFolder, databaseKey);
     const dataSource = await openWithUpdatedApp();
 
     await migrateAfterBackingUp(dataSource);

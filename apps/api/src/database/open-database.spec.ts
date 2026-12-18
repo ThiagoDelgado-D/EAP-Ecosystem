@@ -12,12 +12,10 @@ import {
   generateBackupPlaces,
   placeWrappedKeyFile,
 } from "../backups/testing/backup-fixtures.js";
-import { openLearnerDatabase } from "../backups/testing/learner-database.js";
+import { leaveLearnerOnPreviousSchema } from "../backups/testing/learner-database.js";
 import { useShellSecrets } from "../shell-secrets.js";
 import { databaseOptions } from "./database-options.js";
-import { AddResourceTypeCatalog1780500000000 } from "./migrations/sqlite/1780500000000-add-resource-type-catalog.js";
 import { openDatabase } from "./open-database.js";
-import { sqliteMigrationsThrough } from "./testing/create-db-mock.js";
 
 describe("openDatabase", () => {
   let dataFolder: string;
@@ -48,16 +46,6 @@ describe("openDatabase", () => {
     return places;
   };
 
-  const leaveLearnerOnPreviousVersion = async (): Promise<string> => {
-    const learner = await openLearnerDatabase(
-      dataFolder,
-      databaseKey,
-      sqliteMigrationsThrough(AddResourceTypeCatalog1780500000000),
-    );
-    await learner.dataSource.destroy();
-    return learner.learner.learnerId;
-  };
-
   beforeEach(() => {
     dataFolder = mkdtempSync(join(tmpdir(), "cauce-data-"));
     localFolder = mkdtempSync(join(tmpdir(), "cauce-local-backups-"));
@@ -82,7 +70,10 @@ describe("openDatabase", () => {
   });
 
   it("should back up the learner's database before migrating it on the desktop", async () => {
-    const learnerId = await leaveLearnerOnPreviousVersion();
+    const learnerId = await leaveLearnerOnPreviousSchema(
+      dataFolder,
+      databaseKey,
+    );
     runOnTheDesktop();
 
     opened = await openDatabase(sqliteOptions());
@@ -96,7 +87,7 @@ describe("openDatabase", () => {
   });
 
   it("should refuse to open a database it couldn't back up before migrating", async () => {
-    await leaveLearnerOnPreviousVersion();
+    await leaveLearnerOnPreviousSchema(dataFolder, databaseKey);
     const places = runOnTheDesktop();
     writeFileSync(places.wrappedKeyFile, "not a wrapped key");
 

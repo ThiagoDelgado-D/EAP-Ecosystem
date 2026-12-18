@@ -7,9 +7,13 @@ import {
   databaseEntities,
   prepareEncryptedDatabase,
 } from "../../database/database-options.js";
+import { AddResourceTypeCatalog1780500000000 } from "../../database/migrations/sqlite/1780500000000-add-resource-type-catalog.js";
 import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
 import { connectionOf } from "../../database/sqlite-connection.js";
-import type { MigrationClass } from "../../database/testing/create-db-mock.js";
+import {
+  sqliteMigrationsThrough,
+  type MigrationClass,
+} from "../../database/testing/create-db-mock.js";
 import { insertFocusSession } from "../../database/testing/insert-focus-session.js";
 import { insertLearner } from "../../database/testing/insert-learner.js";
 import { insertLocalIdentity } from "../../database/testing/insert-local-identity.js";
@@ -86,4 +90,19 @@ export const openLearnerDatabase = async (
   await dataSource.initialize();
   const learner = await seedLearner(dataSource);
   return { dataSource, connection: connectionOf(dataSource), learner };
+};
+
+export const PREVIOUS_SCHEMA = AddResourceTypeCatalog1780500000000;
+
+export const leaveLearnerOnPreviousSchema = async (
+  folder: string,
+  databaseKey: string,
+): Promise<UUID> => {
+  const learner = await openLearnerDatabase(
+    folder,
+    databaseKey,
+    sqliteMigrationsThrough(PREVIOUS_SCHEMA),
+  );
+  await learner.dataSource.destroy();
+  return learner.learner.learnerId;
 };
