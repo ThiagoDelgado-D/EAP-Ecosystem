@@ -259,7 +259,7 @@ The recovery key existed only as a module. Right after the profile is created, t
 
 ### 2026-12-17 — Testing and replacing the recovery key from Settings
 
-Settings could only reach the recovery key through the first launch. Its Login & security section now shows the key's state on the desktop and offers to test it, by typing all 12 words in the shell's window, or to replace it. A replacement is generated in memory and written only once three of its words are typed back, so cancelling at any step keeps the current key working ([#519], [#520]).
+Settings could only reach the recovery key through the first launch. Its Login & security section now shows the key's state on the desktop and offers to test it, by typing all 12 words in the shell's window, or to replace it. A replacement is generated in memory and written only once three of its words are typed back, so cancelling at any step keeps the current key working ([#519], [#520], [#521]).
 
 ## Known limits and deferred
 
@@ -317,3 +317,4 @@ Settings could only reach the recovery key through the first launch. Its Login &
 [#516]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/516
 [#519]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/519
 [#520]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/520
+[#521]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/521
