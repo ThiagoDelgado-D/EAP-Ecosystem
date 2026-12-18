@@ -1,14 +1,20 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { faker } from "@faker-js/faker";
 import EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { prepareEncryptedDatabase } from "../database/database-options.js";
+import { insertResource } from "../database/testing/insert-resource.js";
 import {
   BackupVerificationError,
   copyEncryptedDatabase,
   verifyBackupCopy,
 } from "./backup-copy.js";
 import { aDatabaseKey } from "./testing/backup-fixtures.js";
+import {
+  openLearnerDatabase,
+  type LearnerDatabase,
+} from "./testing/learner-database.js";
 
 const PLAINTEXT_HEADER = Buffer.from("SQLite format 3\0");
 const PAGE_SIZE = 4096;
@@ -35,36 +41,39 @@ const failedCheckOf = (verify: () => void): string | undefined => {
 describe("encrypted database copy", () => {
   let folder: string;
   let databaseKey: string;
+  let learner: LearnerDatabase;
   let learnerDatabase: EncryptedSqlite.Database;
 
-  beforeEach(() => {
+  const resourceTitlesIn = (copy: string): string[] => {
+    const reopened = openEncrypted(copy, databaseKey);
+    const titles = reopened
+      .prepare(`SELECT "title" FROM "learning_resources"`)
+      .pluck()
+      .all() as string[];
+    reopened.close();
+    return titles.sort();
+  };
+
+  beforeEach(async () => {
     folder = mkdtempSync(join(tmpdir(), "cauce-backup-copy-"));
     databaseKey = aDatabaseKey();
-    learnerDatabase = openEncrypted(join(folder, "cauce.db"), databaseKey);
-    learnerDatabase.pragma("journal_mode = WAL");
-    learnerDatabase.exec("CREATE TABLE topic (name TEXT NOT NULL)");
-    learnerDatabase
-      .prepare("INSERT INTO topic (name) VALUES (?), (?)")
-      .run("Distributed systems", "Linear algebra");
+    learner = await openLearnerDatabase(folder, databaseKey);
+    learnerDatabase = learner.connection;
   });
 
-  afterEach(() => {
-    learnerDatabase.close();
+  afterEach(async () => {
+    await learner.dataSource.destroy();
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("writes a copy that opens with the key and holds the same rows", () => {
+  it("writes a copy that opens with the key and holds the learner's resources", () => {
     const copy = join(folder, "copy.db");
 
     copyEncryptedDatabase(learnerDatabase, copy, databaseKey);
 
-    const reopened = openEncrypted(copy, databaseKey);
-    const names = reopened
-      .prepare("SELECT name FROM topic ORDER BY name")
-      .pluck()
-      .all();
-    reopened.close();
-    expect(names).toEqual(["Distributed systems", "Linear algebra"]);
+    expect(resourceTitlesIn(copy)).toEqual(
+      [...learner.learner.resourceTitles].sort(),
+    );
   });
 
   it("writes a copy whose header isn't plaintext SQLite", () => {
@@ -77,18 +86,18 @@ describe("encrypted database copy", () => {
     );
   });
 
-  it("includes rows written since the database was opened", () => {
-    learnerDatabase
-      .prepare("INSERT INTO topic (name) VALUES (?)")
-      .run("Compilers");
+  it("includes resources added since the database was opened", async () => {
+    const addedToday = faker.book.title();
+    await insertResource(
+      learner.dataSource,
+      learner.learner.learnerId,
+      addedToday,
+    );
     const copy = join(folder, "copy.db");
 
     copyEncryptedDatabase(learnerDatabase, copy, databaseKey);
 
-    const reopened = openEncrypted(copy, databaseKey);
-    const count = reopened.prepare("SELECT count(*) FROM topic").pluck().get();
-    reopened.close();
-    expect(count).toBe(3);
+    expect(resourceTitlesIn(copy)).toContain(addedToday);
   });
 
   it("refuses to write over a file that's already there", () => {
