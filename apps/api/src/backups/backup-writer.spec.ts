@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -24,6 +24,7 @@ import {
 import {
   aDatabaseKey,
   generateBackupDetails,
+  placeWrappedKeyFile,
 } from "./testing/backup-fixtures.js";
 import {
   openLearnerDatabase,
@@ -59,13 +60,9 @@ describe("writeBackup", () => {
     dataFolder = mkdtempSync(join(tmpdir(), "cauce-data-"));
     backupFolder = mkdtempSync(join(tmpdir(), "cauce-backups-"));
     databaseKey = aDatabaseKey();
-    recoveryKeyFingerprint = randomBytes(16).toString("hex");
-    wrappedKeyFile = join(dataFolder, "wrapped-database-key.json");
-    writeFileSync(
-      wrappedKeyFile,
-      JSON.stringify({ format: 1, fingerprint: recoveryKeyFingerprint }),
-      { mode: PRIVATE_MODE },
-    );
+    const wrappedKey = placeWrappedKeyFile(dataFolder);
+    wrappedKeyFile = wrappedKey.path;
+    recoveryKeyFingerprint = wrappedKey.fingerprint;
     learner = await openLearnerDatabase(dataFolder, databaseKey);
   });
 
