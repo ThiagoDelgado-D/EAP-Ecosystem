@@ -133,4 +133,12 @@ describe("localProfileIdOf", () => {
 
     expect(localProfileIdOf(connectionOf(dataSource))).toBeUndefined();
   });
+
+  it("finds none in a database no migration has created tables in yet", () => {
+    const untouchedDatabase = new EncryptedSqlite(":memory:");
+
+    expect(localProfileIdOf(untouchedDatabase)).toBeUndefined();
+
+    untouchedDatabase.close();
+  });
 });

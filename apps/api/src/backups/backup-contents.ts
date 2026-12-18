@@ -26,6 +26,8 @@ const LAST_ACTIVITY = `
 
 const LOCAL_PROFILE = `SELECT "userId" FROM "identities" WHERE "provider" = ? LIMIT 1`;
 
+const IDENTITIES_TABLE = `SELECT 1 FROM "sqlite_master" WHERE "type" = 'table' AND "name" = 'identities'`;
+
 const LAST_MIGRATION = `SELECT "name" FROM "migrations" ORDER BY "timestamp" DESC LIMIT 1`;
 
 const countOf = (database: EncryptedSqlite.Database, table: string): number =>
@@ -61,7 +63,9 @@ export const appliedSchemaMigration = (
 
 export const localProfileIdOf = (
   database: EncryptedSqlite.Database,
-): string | undefined =>
-  database.prepare(LOCAL_PROFILE).pluck().get(IdentityProvider.LOCAL) as
+): string | undefined => {
+  if (!database.prepare(IDENTITIES_TABLE).get()) return undefined;
+  return database.prepare(LOCAL_PROFILE).pluck().get(IdentityProvider.LOCAL) as
     | string
     | undefined;
+};
