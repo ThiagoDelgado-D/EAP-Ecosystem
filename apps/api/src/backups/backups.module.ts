@@ -33,3 +33,6 @@ const backupServiceOf = (dataSource: DataSource): BackupService => {
   exports: [BackupService],
 })
 export class BackupsModule {}
+
+export const backupModules = (isDesktop: boolean): (typeof BackupsModule)[] =>
+  isDesktop ? [BackupsModule] : [];

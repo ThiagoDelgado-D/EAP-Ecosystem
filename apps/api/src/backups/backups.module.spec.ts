@@ -9,7 +9,11 @@ import { DataSource } from "typeorm";
 import { useShellSecrets } from "../shell-secrets.js";
 import { useBackupPlaces } from "./backup-places.js";
 import { BackupService } from "./backup-service.js";
-import { BackupsModule, ShellBackupsMissingError } from "./backups.module.js";
+import {
+  backupModules,
+  BackupsModule,
+  ShellBackupsMissingError,
+} from "./backups.module.js";
 import { DailyBackup } from "./daily-backup.js";
 import {
   aDatabaseKey,
@@ -107,5 +111,10 @@ describe("BackupsModule", () => {
     await expect(startApiWithBackups()).rejects.toBeInstanceOf(
       ShellBackupsMissingError,
     );
+  });
+
+  it("joins the API only on the desktop", () => {
+    expect(backupModules(true)).toEqual([BackupsModule]);
+    expect(backupModules(false)).toEqual([]);
   });
 });
