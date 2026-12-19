@@ -110,6 +110,19 @@ describe("BackupService", () => {
     ]);
   });
 
+  it("writes into a second folder chosen after the API started", async () => {
+    const service = serviceFor();
+
+    service.useSecondFolder(cloudFolder);
+    const run = await service.backUp({ type: "daily" });
+
+    expect(foldersOf(run).map((folder) => folder.folder)).toEqual([
+      localFolder,
+      cloudFolder,
+    ]);
+    expect(listBackups(cloudFolder, learner.learner.learnerId)).toHaveLength(1);
+  });
+
   it("reports a folder whose backup failed and leaves nothing there", async () => {
     writeFileSync(places.wrappedKeyFile, "not a wrapped key");
 
