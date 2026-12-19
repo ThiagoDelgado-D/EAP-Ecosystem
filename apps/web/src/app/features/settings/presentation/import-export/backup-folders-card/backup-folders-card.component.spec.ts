@@ -121,6 +121,20 @@ describe('BackupFoldersCardComponent', () => {
     expect(fixture.componentInstance.done()).toBe(CHOICE_MESSAGES.changed);
   });
 
+  test('says backups keep going to a folder chosen again', async () => {
+    const alreadyChosen: BackupFolders = {
+      localFolder: backedUp(DATA_FOLDER, daysAgo(0)),
+      secondFolder: backedUp(CLOUD_FOLDER, daysAgo(1)),
+    };
+    const fixture = await renderWith(alreadyChosen);
+    host.chooseSecondBackupFolder.mockResolvedValue({ chosen: true });
+    api.folders.mockResolvedValue(alreadyChosen);
+
+    await fixture.componentInstance.choose();
+
+    expect(fixture.componentInstance.done()).toBe(CHOICE_MESSAGES.kept);
+  });
+
   test('says nothing when the learner cancels', async () => {
     const fixture = await renderWith(onlyOnThisComputer);
     host.chooseSecondBackupFolder.mockResolvedValue({ chosen: false, reason: 'cancelled' });
@@ -130,7 +144,7 @@ describe('BackupFoldersCardComponent', () => {
     expect(fixture.componentInstance.done()).toBeNull();
   });
 
-  test("says when the folder picker couldn't open", async () => {
+  test("says when the shell couldn't change the folder", async () => {
     const fixture = await renderWith(onlyOnThisComputer);
     host.chooseSecondBackupFolder.mockResolvedValue({ chosen: false, reason: 'unavailable' });
 

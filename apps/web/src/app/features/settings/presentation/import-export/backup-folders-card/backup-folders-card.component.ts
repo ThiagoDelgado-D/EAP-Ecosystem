@@ -6,7 +6,8 @@ import { BackupFoldersStore } from '@core/host/backup-folders.store';
 export const CHOICE_MESSAGES = {
   added: 'Backups will also go to this folder.',
   changed: 'Backups now go to the new folder.',
-  unavailable: "Cauce couldn't open the folder picker. Try again.",
+  kept: 'Backups keep going to this folder.',
+  unavailable: "Cauce couldn't change the backup folder. Try again.",
 } as const;
 
 interface FolderRow {
@@ -51,11 +52,11 @@ export class BackupFoldersCardComponent {
   readonly done = signal<string | null>(null);
 
   async choose(): Promise<void> {
-    const hadSecondFolder = this.hasSecondFolder();
+    const previousFolder = this.secondFolderPath();
     this.done.set(null);
     const choice = await this.backups.chooseSecondFolder();
     if (choice.chosen) {
-      this.done.set(hadSecondFolder ? CHOICE_MESSAGES.changed : CHOICE_MESSAGES.added);
+      this.done.set(this.messageAfterChoosing(previousFolder));
     } else if (choice.reason === 'unavailable') {
       this.done.set(CHOICE_MESSAGES.unavailable);
     }
@@ -63,5 +64,15 @@ export class BackupFoldersCardComponent {
 
   retry(): Promise<void> {
     return this.backups.refresh();
+  }
+
+  private secondFolderPath(): string | null {
+    return this.folders()?.secondFolder?.folder ?? null;
+  }
+
+  private messageAfterChoosing(previousFolder: string | null): string {
+    if (previousFolder === null) return CHOICE_MESSAGES.added;
+    if (previousFolder === this.secondFolderPath()) return CHOICE_MESSAGES.kept;
+    return CHOICE_MESSAGES.changed;
   }
 }
