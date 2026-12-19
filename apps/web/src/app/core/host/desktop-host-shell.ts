@@ -6,6 +6,7 @@ import type {
   ProfileCreation,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  SecondBackupFolderChoice,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
 
@@ -40,5 +41,9 @@ export class DesktopHostShell extends HostShell {
 
   replaceRecoveryKey(): Promise<RecoveryKeyOutcome> {
     return this.bridge.replaceRecoveryKey();
+  }
+
+  chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice> {
+    return this.bridge.chooseSecondBackupFolder();
   }
 }

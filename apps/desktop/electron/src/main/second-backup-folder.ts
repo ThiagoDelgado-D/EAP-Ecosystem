@@ -1,0 +1,60 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { SecondBackupFolderChoice } from "desktop-channel";
+import { writePrivateFile } from "./private-file.js";
+
+export interface SecondBackupFolderHost {
+  pickFolder(suggested: string | undefined): Promise<string | undefined>;
+  confirmFolder(folder: string, replacing: string | null): Promise<boolean>;
+  handToApi(folder: string): void;
+}
+
+export const readSecondBackupFolder = (settingsFile: string): string | null => {
+  if (!existsSync(settingsFile)) return null;
+  try {
+    const { secondFolder } = JSON.parse(readFileSync(settingsFile, "utf8")) as {
+      secondFolder?: unknown;
+    };
+    return typeof secondFolder === "string" ? secondFolder : null;
+  } catch {
+    return null;
+  }
+};
+
+const keepSecondBackupFolder = (
+  settingsFile: string,
+  secondFolder: string,
+): void => writePrivateFile(settingsFile, JSON.stringify({ secondFolder }));
+
+export const suggestedCloudFolder = (
+  environment: NodeJS.ProcessEnv,
+  homeFolder: string,
+): string | undefined =>
+  [
+    environment.OneDriveConsumer,
+    environment.OneDrive,
+    join(homeFolder, "OneDrive"),
+    join(homeFolder, "Google Drive"),
+  ].find((folder): folder is string => !!folder && existsSync(folder));
+
+export const secondBackupFolderChooser =
+  (
+    settingsFile: string,
+    host: SecondBackupFolderHost,
+    suggested: () => string | undefined,
+  ) =>
+  async (): Promise<SecondBackupFolderChoice> => {
+    try {
+      const current = readSecondBackupFolder(settingsFile);
+      const folder = await host.pickFolder(current ?? suggested());
+      if (!folder) return { chosen: false, reason: "cancelled" };
+      if (!(await host.confirmFolder(folder, current))) {
+        return { chosen: false, reason: "cancelled" };
+      }
+      keepSecondBackupFolder(settingsFile, folder);
+      host.handToApi(folder);
+      return { chosen: true };
+    } catch {
+      return { chosen: false, reason: "unavailable" };
+    }
+  };

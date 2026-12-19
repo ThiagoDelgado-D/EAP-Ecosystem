@@ -6,6 +6,7 @@ import {
   type ProfileCreation,
   type RecoveryKeyOutcome,
   type RecoveryKeyStatus,
+  type SecondBackupFolderChoice,
 } from "desktop-channel";
 
 export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
@@ -30,4 +31,8 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
     invoke(HOST_OPERATIONS.testRecoveryKey) as Promise<RecoveryKeyOutcome>,
   replaceRecoveryKey: () =>
     invoke(HOST_OPERATIONS.replaceRecoveryKey) as Promise<RecoveryKeyOutcome>,
+  chooseSecondBackupFolder: () =>
+    invoke(
+      HOST_OPERATIONS.chooseSecondBackupFolder,
+    ) as Promise<SecondBackupFolderChoice>,
 });

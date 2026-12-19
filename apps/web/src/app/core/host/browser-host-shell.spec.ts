@@ -43,4 +43,13 @@ describe('BrowserHostShell', () => {
       await expect(host[operation]()).resolves.toBe('closed');
     },
   );
+
+  test('should have no second backup folder to choose', async () => {
+    const host = new BrowserHostShell();
+
+    await expect(host.chooseSecondBackupFolder()).resolves.toEqual({
+      chosen: false,
+      reason: 'unavailable',
+    });
+  });
 });

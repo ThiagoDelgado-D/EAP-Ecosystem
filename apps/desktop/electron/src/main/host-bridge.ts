@@ -5,6 +5,7 @@ import type {
   LocalAccessAnswer,
   LocalProfileName,
   ProfileCreation,
+  SecondBackupFolderChoice,
 } from "desktop-channel";
 import type { LocalAccessClient } from "./local-access.js";
 import type { RecoveryKeyHost } from "./recovery-key/recovery-key-host.js";
@@ -21,7 +22,7 @@ export class LocalAccessUnavailableError extends Error {
   }
 }
 
-const HOST_FACTS: HostFacts = { inPlaceUpdates: false, backups: false };
+const HOST_FACTS: HostFacts = { inPlaceUpdates: false, backups: true };
 
 const isOptionalString = (value: unknown): boolean =>
   value === undefined || value === null || typeof value === "string";
@@ -59,6 +60,7 @@ export const hostBridgeHandlers = (
     RecoveryKeyHost,
     "prepare" | "status" | "show" | "test" | "replace"
   >,
+  chooseSecondBackupFolder: () => Promise<SecondBackupFolderChoice>,
 ): BridgeHandlers => ({
   getHostFacts: () => Promise.resolve(HOST_FACTS),
   getLaunchState: () => Promise.resolve(state.launchState),
@@ -89,4 +91,5 @@ export const hostBridgeHandlers = (
   showRecoveryKey: () => recoveryKey.show(),
   testRecoveryKey: () => recoveryKey.test(),
   replaceRecoveryKey: () => recoveryKey.replace(),
+  chooseSecondBackupFolder: () => chooseSecondBackupFolder(),
 });

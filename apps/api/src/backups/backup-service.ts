@@ -54,13 +54,17 @@ const newestOf = (moments: string[]): string | null =>
 export class BackupService {
   constructor(
     private readonly source: BackupSource,
-    private readonly places: BackupPlaces,
+    private places: BackupPlaces,
     private readonly now: () => Date = () => new Date(),
     private readonly queue: BackupQueue = new BackupQueue(),
   ) {}
 
   backUp(reason: BackupReason): Promise<BackupRun> {
     return this.queue.run(() => this.backUpNow(reason));
+  }
+
+  useSecondFolder(secondFolder: string): void {
+    this.places = { ...this.places, secondFolder };
   }
 
   lastBackups(): FolderState[] {

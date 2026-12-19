@@ -15,6 +15,10 @@ export type RecoveryKeyStatus = "none" | "pending" | "confirmed";
 
 export type RecoveryKeyOutcome = "confirmed" | "later" | "closed";
 
+export type SecondBackupFolderChoice =
+  | { chosen: true }
+  | { chosen: false; reason: "cancelled" | "unavailable" };
+
 export interface HostBridge {
   getHostFacts(): Promise<HostFacts>;
   getLaunchState(): Promise<LaunchState>;
@@ -23,6 +27,7 @@ export interface HostBridge {
   showRecoveryKey(): Promise<RecoveryKeyOutcome>;
   testRecoveryKey(): Promise<RecoveryKeyOutcome>;
   replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
+  chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
 }
 
 export type HostOperation = keyof HostBridge;
@@ -37,4 +42,5 @@ export const HOST_OPERATIONS = {
   showRecoveryKey: "host:show-recovery-key",
   testRecoveryKey: "host:test-recovery-key",
   replaceRecoveryKey: "host:replace-recovery-key",
+  chooseSecondBackupFolder: "host:choose-second-backup-folder",
 } as const satisfies Record<HostOperation, string>;

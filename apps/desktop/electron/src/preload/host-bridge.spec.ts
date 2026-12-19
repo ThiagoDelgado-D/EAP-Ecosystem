@@ -79,4 +79,15 @@ describe("hostBridge", () => {
     expect(invoke).toHaveBeenCalledWith(HOST_OPERATIONS.replaceRecoveryKey);
     expect(outcome).toBe("confirmed");
   });
+
+  it("should ask the shell to choose the second backup folder without sending a path", async () => {
+    const invoke = vi.fn().mockResolvedValue({ chosen: true });
+
+    const choice = await hostBridge(invoke).chooseSecondBackupFolder();
+
+    expect(invoke).toHaveBeenCalledWith(
+      HOST_OPERATIONS.chooseSecondBackupFolder,
+    );
+    expect(choice).toEqual({ chosen: true });
+  });
 });

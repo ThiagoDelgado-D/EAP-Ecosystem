@@ -4,6 +4,7 @@ import type {
   LocalAccessAnswer,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  SecondBackupFolderChoice,
 } from "desktop-channel";
 import {
   hostBridgeHandlers,
@@ -59,6 +60,7 @@ describe("hostBridgeHandlers", () => {
     test: Mock<() => Promise<RecoveryKeyOutcome>>;
     replace: Mock<() => Promise<RecoveryKeyOutcome>>;
   };
+  let chooseSecondBackupFolder: Mock<() => Promise<SecondBackupFolderChoice>>;
   let handlers: BridgeHandlers;
 
   beforeEach(() => {
@@ -74,18 +76,29 @@ describe("hostBridgeHandlers", () => {
       replace: vi.fn<() => Promise<RecoveryKeyOutcome>>(),
     };
     recoveryKey.prepare.mockResolvedValue(undefined);
+    chooseSecondBackupFolder = vi.fn<() => Promise<SecondBackupFolderChoice>>();
     handlers = hostBridgeHandlers(
       localAccess as LocalAccessClient,
       state,
       placeSession,
       recoveryKey,
+      chooseSecondBackupFolder,
     );
   });
 
-  it("should say the host supports neither updates in place nor backups yet", async () => {
+  it("should say the host supports backups but not updates in place yet", async () => {
     const hostFacts = await handlers.getHostFacts();
 
-    expect(hostFacts).toEqual({ inPlaceUpdates: false, backups: false });
+    expect(hostFacts).toEqual({ inPlaceUpdates: false, backups: true });
+  });
+
+  it("should choose the second backup folder in the shell, ignoring any path the window sends", async () => {
+    chooseSecondBackupFolder.mockResolvedValue({ chosen: true });
+
+    const choice = await handlers.chooseSecondBackupFolder("/folder/of/a/script");
+
+    expect(chooseSecondBackupFolder).toHaveBeenCalledWith();
+    expect(choice).toEqual({ chosen: true });
   });
 
   it("should tell the current launch state", async () => {

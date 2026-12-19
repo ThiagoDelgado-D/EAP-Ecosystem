@@ -4,6 +4,7 @@ import type {
   ProfileCreation,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  SecondBackupFolderChoice,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
 
@@ -36,5 +37,9 @@ export class BrowserHostShell extends HostShell {
 
   replaceRecoveryKey(): Promise<RecoveryKeyOutcome> {
     return Promise.resolve('closed');
+  }
+
+  chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice> {
+    return Promise.resolve({ chosen: false, reason: 'unavailable' });
   }
 }

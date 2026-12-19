@@ -1,5 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { jest } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -37,6 +39,11 @@ class FakeShellPort implements ShellPort {
     this.events.emit("message", { data });
   }
 }
+
+const shellBackups = () => ({
+  backUpAfterNewRecoveryKey: jest.fn(() => Promise.resolve()),
+  useSecondFolder: jest.fn<(folder: string) => void>(),
+});
 
 const unusedLocalAccess: LocalAccess = {
   openSession: () => Promise.reject(new Error("not expected in this test")),
@@ -107,12 +114,22 @@ describe("connectToShell", () => {
   });
 
   it("should back up when the shell says a new recovery key was written", () => {
-    const backUpAfterNewRecoveryKey = jest.fn(() => Promise.resolve());
-    connectToShell(app, shell, unusedLocalAccess, backUpAfterNewRecoveryKey);
+    const backups = shellBackups();
+    connectToShell(app, shell, unusedLocalAccess, backups);
 
     shell.send({ type: "new-recovery-key" });
 
-    expect(backUpAfterNewRecoveryKey).toHaveBeenCalledTimes(1);
+    expect(backups.backUpAfterNewRecoveryKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("should back up into the second folder the learner chose in the shell", () => {
+    const chosenCloudFolder = join(tmpdir(), "OneDrive", "Cauce backups");
+    const backups = shellBackups();
+    connectToShell(app, shell, unusedLocalAccess, backups);
+
+    shell.send({ type: "second-backup-folder", folder: chosenCloudFolder });
+
+    expect(backups.useSecondFolder).toHaveBeenCalledWith(chosenCloudFolder);
   });
 
   it("should do nothing when the API runs without a shell", () => {
