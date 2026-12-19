@@ -1,0 +1,61 @@
+@if (reminder(); as reminder) {
+  @if (!dismissed()) {
+    <output
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft bg-surface-overlay px-4 py-3 sm:px-5"
+    >
+      <div class="min-w-0">
+        @switch (reminder.reason) {
+          @case ('second-folder-missing') {
+            <p class="text-[0.85rem] font-semibold text-ink-strong">
+              Your second backup folder isn't there
+            </p>
+            <p class="text-xs text-ink-dim">
+              Backups still go to this computer. Connect the drive, or choose another folder.
+            </p>
+          }
+          @case ('stale') {
+            <p class="text-[0.85rem] font-semibold text-ink-strong">
+              Your last backup is from {{ reminder.lastBackupAt | date: 'MMM d' }}
+            </p>
+            <p class="text-xs text-ink-dim">
+              Cauce backs up every day it's open. Check your backup folders in Settings.
+            </p>
+          }
+          @case ('no-second-folder') {
+            <p class="text-[0.85rem] font-semibold text-ink-strong">
+              Your backups only live on this computer
+            </p>
+            <p class="text-xs text-ink-dim">
+              Add a second folder, ideally one synced to the cloud, so a lost disk doesn't take them
+              with it.
+            </p>
+          }
+        }
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          (click)="dismiss()"
+          class="btn btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Not now
+        </button>
+        @if (reminder.reason === 'stale') {
+          <a routerLink="/settings" class="btn btn-secondary">Open Settings</a>
+        } @else {
+          <button
+            type="button"
+            (click)="choose()"
+            [disabled]="choosing()"
+            [attr.aria-busy]="choosing()"
+            class="btn btn-primary disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {{
+              reminder.reason === 'no-second-folder' ? 'Choose a folder' : 'Choose another folder'
+            }}
+          </button>
+        }
+      </div>
+    </output>
+  }
+}
