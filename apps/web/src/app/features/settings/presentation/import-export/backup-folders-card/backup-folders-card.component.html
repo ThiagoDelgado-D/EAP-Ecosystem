@@ -66,7 +66,7 @@
         [attr.aria-busy]="choosing()"
         class="btn disabled:cursor-not-allowed disabled:opacity-40"
         [class.btn-primary]="!hasSecondFolder()"
-        [class.btn-secondary]="hasSecondFolder()"
+        [class.btn-outline]="hasSecondFolder()"
       >
         {{ hasSecondFolder() ? 'Change second folder' : 'Choose a second folder' }}
       </button>
@@ -74,7 +74,7 @@
   } @else if (unreadable()) {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-xs text-ink-dim">Cauce couldn't read the state of your backups.</p>
-      <button type="button" (click)="retry()" class="btn btn-secondary">Try again</button>
+      <button type="button" (click)="retry()" class="btn btn-outline">Try again</button>
     </div>
   } @else {
     <div class="skel h-16 rounded-lg"></div>
