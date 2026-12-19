@@ -65,6 +65,7 @@
   goes on to the intake with the new session
 - On the desktop's first launch the shell shows the recovery key in a window of its own, above the app: 12 words to write down, three of them typed back to confirm, or left for later with a reminder in the app until they're confirmed. The key works as soon as it's shown, and the same words come back until they're confirmed
 - Settings on the desktop shows the recovery key's state and lets the learner test it, by typing all 12 words in the shell's window, or replace it; a replacement keeps the current key working until the new words are confirmed
+- Settings on the desktop shows each backup folder, where it is and when its last verified backup was, says when the second folder isn't there, and lets the learner choose or change the second folder in the shell's own dialogs. A reminder at the top of the app asks for a second folder while there is none, and says when it's missing or the last backup is more than three days old
 
 ### Changed
 
