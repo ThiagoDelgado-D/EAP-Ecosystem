@@ -1,5 +1,10 @@
 import { utilityProcess, type UtilityProcess } from "electron";
-import type { ApiMessage, ShellMessage, ShellSecrets } from "desktop-channel";
+import type {
+  ApiMessage,
+  BackupPlaces,
+  ShellMessage,
+  ShellSecrets,
+} from "desktop-channel";
 
 export interface ApiLaunch {
   entry: string;
@@ -60,6 +65,7 @@ export const apiEnvironment = (
 export const startApi = (
   launch: ApiLaunch,
   secrets: ShellSecrets,
+  backupPlaces: BackupPlaces,
   startTimeoutMs = API_START_TIMEOUT_MS,
 ): Promise<RunningApi> =>
   new Promise((resolve, reject) => {
@@ -89,6 +95,11 @@ export const startApi = (
     api.on("message", (message: ApiMessage) => {
       if (message.type === "secrets-request") {
         const handover: ShellMessage = { type: "secrets", secrets };
+        api.postMessage(handover);
+        return;
+      }
+      if (message.type === "backup-places-request") {
+        const handover: ShellMessage = { type: "backup-places", places: backupPlaces };
         api.postMessage(handover);
         return;
       }

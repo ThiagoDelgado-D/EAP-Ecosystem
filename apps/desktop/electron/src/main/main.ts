@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
 import { startApi, stopApi, type RunningApi } from "./api-process.js";
+import { prepareBackupPlaces } from "./backup-places.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { electronKeystore } from "./keystore.js";
@@ -75,7 +76,16 @@ app
   .whenReady()
   .then(async () => {
     const databaseKey = await loadDatabaseKey(electronKeystore, databaseKeyLocation);
-    const runningApi = await startApi(launch, deriveShellSecrets(databaseKey));
+    const backupPlaces = prepareBackupPlaces({
+      dataFolder,
+      wrappedKeyFile: recoveryKeyFiles.wrappedKeyFile,
+      appVersion: app.getVersion(),
+    });
+    const runningApi = await startApi(
+      launch,
+      deriveShellSecrets(databaseKey),
+      backupPlaces,
+    );
     api = runningApi;
     runningApi.process.once("exit", () => app.quit());
     const localAccess = localAccessClient(runningApi.process);
