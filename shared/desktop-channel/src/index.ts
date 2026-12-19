@@ -24,6 +24,7 @@ export type ShellMessage =
   | { type: "secrets"; secrets: ShellSecrets }
   | { type: "backup-places"; places: BackupPlaces }
   | { type: "new-recovery-key" }
+  | { type: "second-backup-folder"; folder: string }
   | { type: "session-request" }
   | { type: "create-profile"; profile: LocalProfileName };
 
