@@ -22,7 +22,7 @@ export class LocalAccessUnavailableError extends Error {
   }
 }
 
-const HOST_FACTS: HostFacts = { inPlaceUpdates: false, backups: false };
+const HOST_FACTS: HostFacts = { inPlaceUpdates: false, backups: true };
 
 const isOptionalString = (value: unknown): boolean =>
   value === undefined || value === null || typeof value === "string";

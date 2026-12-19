@@ -796,6 +796,11 @@ const probeWindow = async (
     "chooseSecondBackupFolder,createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,replaceRecoveryKey,showRecoveryKey,testRecoveryKey",
   );
   check(
+    "backups supported by the host",
+    await evaluate("window.cauceHost.getHostFacts().then((facts) => facts.backups)"),
+    true,
+  );
+  check(
     "host bridge in an embedded frame",
     await evaluate(
       "new Promise((resolve) => { const frame = document.createElement('iframe'); frame.onload = () => resolve(typeof frame.contentWindow.cauceHost); document.body.append(frame); })",

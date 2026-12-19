@@ -86,10 +86,10 @@ describe("hostBridgeHandlers", () => {
     );
   });
 
-  it("should say the host supports neither updates in place nor backups yet", async () => {
+  it("should say the host supports backups but not updates in place yet", async () => {
     const hostFacts = await handlers.getHostFacts();
 
-    expect(hostFacts).toEqual({ inPlaceUpdates: false, backups: false });
+    expect(hostFacts).toEqual({ inPlaceUpdates: false, backups: true });
   });
 
   it("should choose the second backup folder in the shell, ignoring any path the window sends", async () => {
