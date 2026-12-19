@@ -1,7 +1,9 @@
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
 import {
   announceNewRecoveryKey,
+  handSecondBackupFolder,
   startApi,
   stopApi,
   type RunningApi,
@@ -25,7 +27,12 @@ import {
   shellScreenSession,
 } from "./recovery-key/recovery-key-window.js";
 import { registerHostBridge } from "./register-host-bridge.js";
-import { readSecondBackupFolder } from "./second-backup-folder.js";
+import { secondBackupFolderDialogs } from "./second-backup-folder-dialogs.js";
+import {
+  readSecondBackupFolder,
+  secondBackupFolderChooser,
+  suggestedCloudFolder,
+} from "./second-backup-folder.js";
 import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
@@ -140,6 +147,14 @@ app
       await placeSession(launchAnswer.refreshToken);
       await recoveryKey.prepare(launchAnswer.profileId);
     }
+    const chooseSecondBackupFolder = secondBackupFolderChooser(
+      backupSettingsFile,
+      {
+        ...secondBackupFolderDialogs(() => appWindow),
+        handToApi: (folder) => handSecondBackupFolder(runningApi.process, folder),
+      },
+      () => suggestedCloudFolder(process.env, homedir()),
+    );
     registerHostBridge(
       ipcMain,
       hostBridgeHandlers(
@@ -147,6 +162,7 @@ app
         { launchState },
         placeSession,
         recoveryKey,
+        chooseSecondBackupFolder,
       ),
       () => runningApi.origin,
     );

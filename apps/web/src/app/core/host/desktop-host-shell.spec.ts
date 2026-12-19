@@ -55,4 +55,13 @@ describe('DesktopHostShell', () => {
     await expect(new DesktopHostShell(bridge).replaceRecoveryKey()).resolves.toBe('closed');
     expect(bridge.replaceRecoveryKey).toHaveBeenCalledOnce();
   });
+
+  test('should ask the shell to choose the second backup folder', async () => {
+    const bridge = shellBridge();
+
+    await expect(new DesktopHostShell(bridge).chooseSecondBackupFolder()).resolves.toEqual({
+      chosen: true,
+    });
+    expect(bridge.chooseSecondBackupFolder).toHaveBeenCalledOnce();
+  });
 });

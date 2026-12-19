@@ -6,6 +6,7 @@ import type {
   ProfileCreation,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  SecondBackupFolderChoice,
 } from 'desktop-channel';
 
 export abstract class HostShell implements HostBridge {
@@ -16,4 +17,5 @@ export abstract class HostShell implements HostBridge {
   abstract showRecoveryKey(): Promise<RecoveryKeyOutcome>;
   abstract testRecoveryKey(): Promise<RecoveryKeyOutcome>;
   abstract replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
+  abstract chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
 }

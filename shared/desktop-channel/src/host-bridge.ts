@@ -27,6 +27,7 @@ export interface HostBridge {
   showRecoveryKey(): Promise<RecoveryKeyOutcome>;
   testRecoveryKey(): Promise<RecoveryKeyOutcome>;
   replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
+  chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
 }
 
 export type HostOperation = keyof HostBridge;
@@ -41,4 +42,5 @@ export const HOST_OPERATIONS = {
   showRecoveryKey: "host:show-recovery-key",
   testRecoveryKey: "host:test-recovery-key",
   replaceRecoveryKey: "host:replace-recovery-key",
+  chooseSecondBackupFolder: "host:choose-second-backup-folder",
 } as const satisfies Record<HostOperation, string>;
