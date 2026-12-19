@@ -7,7 +7,8 @@ export const CHOICE_MESSAGES = {
   added: 'Backups will also go to this folder.',
   changed: 'Backups now go to the new folder.',
   kept: 'Backups keep going to this folder.',
-  unavailable: "Cauce couldn't change the backup folder. Try again.",
+  unavailable: "Cauce couldn't open the folder dialog. Try again.",
+  notSaved: "Cauce couldn't save the folder you chose. Backups keep going where they did.",
 } as const;
 
 interface FolderRow {
@@ -59,6 +60,8 @@ export class BackupFoldersCardComponent {
       this.done.set(this.messageAfterChoosing(previousFolder));
     } else if (choice.reason === 'unavailable') {
       this.done.set(CHOICE_MESSAGES.unavailable);
+    } else if (choice.reason === 'not-saved') {
+      this.done.set(CHOICE_MESSAGES.notSaved);
     }
   }
 

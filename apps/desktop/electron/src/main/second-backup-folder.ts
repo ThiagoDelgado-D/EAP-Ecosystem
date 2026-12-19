@@ -47,18 +47,23 @@ export const secondBackupFolderChooser =
     suggested: () => string | undefined,
   ) =>
   async (): Promise<SecondBackupFolderChoice> => {
+    const current = readSecondBackupFolder(settingsFile);
+    let folder: string | undefined;
     try {
-      const current = readSecondBackupFolder(settingsFile);
-      const folder = await host.pickFolder(current ?? suggested());
+      folder = await host.pickFolder(current ?? suggested());
       if (!folder) return { chosen: false, reason: "cancelled" };
       if (isSameFolder(folder, current)) return { chosen: true };
       if (!(await host.confirmFolder(folder, current))) {
         return { chosen: false, reason: "cancelled" };
       }
+    } catch {
+      return { chosen: false, reason: "unavailable" };
+    }
+    try {
       keepSecondBackupFolder(settingsFile, folder);
       host.handToApi(folder);
       return { chosen: true };
     } catch {
-      return { chosen: false, reason: "unavailable" };
+      return { chosen: false, reason: "not-saved" };
     }
   };

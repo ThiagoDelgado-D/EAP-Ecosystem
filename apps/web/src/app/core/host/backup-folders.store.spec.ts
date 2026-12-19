@@ -89,6 +89,7 @@ describe('BackupFoldersStore', () => {
   test.each<SecondBackupFolderChoice>([
     { chosen: false, reason: 'cancelled' },
     { chosen: false, reason: 'unavailable' },
+    { chosen: false, reason: 'not-saved' },
   ])('keeps the folders as they were when the choice ends $reason', async (choice) => {
     await loadOnDesktop(onlyOnThisComputer);
     host.chooseSecondBackupFolder.mockResolvedValue(choice);

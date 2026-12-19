@@ -144,13 +144,22 @@ describe('BackupFoldersCardComponent', () => {
     expect(fixture.componentInstance.done()).toBeNull();
   });
 
-  test("says when the shell couldn't change the folder", async () => {
+  test("says when the shell couldn't open the folder dialog", async () => {
     const fixture = await renderWith(onlyOnThisComputer);
     host.chooseSecondBackupFolder.mockResolvedValue({ chosen: false, reason: 'unavailable' });
 
     await fixture.componentInstance.choose();
 
     expect(fixture.componentInstance.done()).toBe(CHOICE_MESSAGES.unavailable);
+  });
+
+  test("says when the shell couldn't save the folder the learner confirmed", async () => {
+    const fixture = await renderWith(onlyOnThisComputer);
+    host.chooseSecondBackupFolder.mockResolvedValue({ chosen: false, reason: 'not-saved' });
+
+    await fixture.componentInstance.choose();
+
+    expect(fixture.componentInstance.done()).toBe(CHOICE_MESSAGES.notSaved);
   });
 
   test('disables the button while the folder picker is open', async () => {

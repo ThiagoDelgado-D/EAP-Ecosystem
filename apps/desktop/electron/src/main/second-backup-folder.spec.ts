@@ -156,6 +156,39 @@ describe("second backup folder", () => {
       expect(choice).toEqual({ chosen: false, reason: "unavailable" });
     });
 
+    it("says it's unavailable when the confirmation fails", async () => {
+      host.pickFolder.mockResolvedValue(join(dataFolder, "Box"));
+      host.confirmFolder.mockRejectedValue(new Error("window closed"));
+
+      const choice = await chooseWith();
+
+      expect(choice).toEqual({ chosen: false, reason: "unavailable" });
+      expect(host.handToApi).not.toHaveBeenCalled();
+    });
+
+    it("says the folder wasn't saved when keeping it fails after the learner confirmed it", async () => {
+      mkdirSync(settingsFile);
+      host.pickFolder.mockResolvedValue(join(dataFolder, "pCloud Drive"));
+      host.confirmFolder.mockResolvedValue(true);
+
+      const choice = await chooseWith();
+
+      expect(choice).toEqual({ chosen: false, reason: "not-saved" });
+      expect(host.handToApi).not.toHaveBeenCalled();
+    });
+
+    it("says the folder wasn't saved when handing it to the API fails", async () => {
+      host.pickFolder.mockResolvedValue(join(dataFolder, "MEGA"));
+      host.confirmFolder.mockResolvedValue(true);
+      host.handToApi.mockImplementation(() => {
+        throw new Error("the API has exited");
+      });
+
+      const choice = await chooseWith();
+
+      expect(choice).toEqual({ chosen: false, reason: "not-saved" });
+    });
+
     it.skipIf(process.platform === "win32")(
       "keeps the setting readable only by its owner",
       async () => {
