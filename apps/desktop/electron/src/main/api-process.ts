@@ -120,3 +120,10 @@ export const stopApi = (api: UtilityProcess): Promise<void> =>
     const shutdown: ShellMessage = { type: "shutdown" };
     api.postMessage(shutdown);
   });
+
+export const announceNewRecoveryKey = (
+  api: Pick<UtilityProcess, "postMessage">,
+): void => {
+  const announcement: ShellMessage = { type: "new-recovery-key" };
+  api.postMessage(announcement);
+};

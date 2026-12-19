@@ -25,6 +25,7 @@ const electron = vi.hoisted(() => ({ fork: vi.fn() }));
 vi.mock("electron", () => ({ utilityProcess: { fork: electron.fork } }));
 
 const {
+  announceNewRecoveryKey,
   API_START_TIMEOUT_MS,
   apiEnvironment,
   ApiExitedError,
@@ -216,5 +217,15 @@ describe("stopApi", () => {
     await stopping;
 
     expect(api.received).toEqual([{ type: "shutdown" }]);
+  });
+});
+
+describe("announceNewRecoveryKey", () => {
+  it("should tell the API that a new recovery key was written", () => {
+    const api = new FakeApiProcess();
+
+    announceNewRecoveryKey(api as never);
+
+    expect(api.received).toEqual([{ type: "new-recovery-key" }]);
   });
 });
