@@ -17,7 +17,7 @@ export type RecoveryKeyOutcome = "confirmed" | "later" | "closed";
 
 export type SecondBackupFolderChoice =
   | { chosen: true }
-  | { chosen: false; reason: "cancelled" | "unavailable" };
+  | { chosen: false; reason: "cancelled" | "unavailable" | "not-saved" };
 
 export interface HostBridge {
   getHostFacts(): Promise<HostFacts>;
