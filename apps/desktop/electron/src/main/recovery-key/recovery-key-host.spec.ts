@@ -41,6 +41,7 @@ describe("recoveryKeyHost", () => {
   let confirm: Mock<() => void>;
   let workingKey: RecoveryKey;
   let replace: Mock<(recoveryKey: RecoveryKey, profileId: string) => void>;
+  let announceNewRecoveryKey: Mock<() => void>;
   let host: RecoveryKeyHost;
 
   beforeEach(() => {
@@ -50,12 +51,14 @@ describe("recoveryKeyHost", () => {
     confirm = vi.fn<() => void>();
     workingKey = recoveryKey;
     replace = vi.fn<(recoveryKey: RecoveryKey, profileId: string) => void>();
+    announceNewRecoveryKey = vi.fn<() => void>();
     host = recoveryKeyHost({
       prepare: () => Promise.resolve(prepared),
       confirm,
       opens: (typed, profileId) =>
         profileId === LOCAL_PROFILE_ID && typed.words === workingKey.words,
       replace,
+      announceNewRecoveryKey,
       openWindow: () => {
         const window = new FakeRecoveryKeyWindow();
         windows.push(window);
@@ -84,7 +87,7 @@ describe("recoveryKeyHost", () => {
     expect(challenge.words.join(" ")).toBe(recoveryKey.words);
   });
 
-  it("should confirm the right words, close the window and stop asking", async () => {
+  it("should confirm the right words, announce the key once confirmed, close the window and stop asking", async () => {
     await host.prepare("profile");
     const outcome = host.show();
     const { positions } = await host.screen.getChallenge();
@@ -94,6 +97,10 @@ describe("recoveryKeyHost", () => {
     expect(check).toEqual({ confirmed: true });
     expect(await outcome).toBe("confirmed");
     expect(confirm).toHaveBeenCalledOnce();
+    expect(announceNewRecoveryKey).toHaveBeenCalledOnce();
+    expect(confirm.mock.invocationCallOrder[0]).toBeLessThan(
+      announceNewRecoveryKey.mock.invocationCallOrder[0],
+    );
     expect(windows[0].closed).toBe(true);
     expect(host.status()).toBe("confirmed");
   });
@@ -107,6 +114,7 @@ describe("recoveryKeyHost", () => {
 
     expect(check).toEqual({ confirmed: false, wrongPositions: positions });
     expect(confirm).not.toHaveBeenCalled();
+    expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     expect(windows[0].closed).toBe(false);
     expect(host.status()).toBe("pending");
   });
@@ -118,6 +126,7 @@ describe("recoveryKeyHost", () => {
     await host.screen.later();
 
     expect(await outcome).toBe("later");
+    expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     expect(windows[0].closed).toBe(true);
     expect(host.status()).toBe("pending");
   });
@@ -129,6 +138,7 @@ describe("recoveryKeyHost", () => {
     await host.screen.cancel();
 
     expect(await outcome).toBe("closed");
+    expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     expect(windows[0].closed).toBe(true);
     expect(host.status()).toBe("pending");
   });
@@ -139,6 +149,7 @@ describe("recoveryKeyHost", () => {
     windows[0].close();
 
     expect(await firstShowing).toBe("closed");
+    expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     void host.show();
     const challenge = await host.screen.getChallenge();
     expect(windows).toHaveLength(2);
@@ -203,6 +214,7 @@ describe("recoveryKeyHost", () => {
 
       expect(check).toEqual({ confirmed: true });
       expect(await outcome).toBe("confirmed");
+      expect(announceNewRecoveryKey).not.toHaveBeenCalled();
       expect(windows[0].closed).toBe(true);
     });
 
@@ -265,7 +277,7 @@ describe("recoveryKeyHost", () => {
       expect(challenge.words.join(" ")).not.toBe(recoveryKey.words);
     });
 
-    it("should write the new key only once three of its words are typed back", async () => {
+    it("should write and then announce the new key only once three of its words are typed back", async () => {
       const outcome = host.replace();
       const { words, positions } = await host.screen.getChallenge();
 
@@ -278,6 +290,10 @@ describe("recoveryKeyHost", () => {
       const [newKey, profileId] = replace.mock.calls[0];
       expect(newKey.words).toBe(words.join(" "));
       expect(profileId).toBe(LOCAL_PROFILE_ID);
+      expect(announceNewRecoveryKey).toHaveBeenCalledOnce();
+      expect(replace.mock.invocationCallOrder[0]).toBeLessThan(
+        announceNewRecoveryKey.mock.invocationCallOrder[0],
+      );
       expect(windows[0].closed).toBe(true);
     });
 
@@ -287,6 +303,7 @@ describe("recoveryKeyHost", () => {
       await host.screen.confirm(["wrong", "words", "typed"]);
 
       expect(replace).not.toHaveBeenCalled();
+      expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     });
 
     it("should keep the current key when cancelled", async () => {
@@ -296,6 +313,7 @@ describe("recoveryKeyHost", () => {
 
       expect(await outcome).toBe("closed");
       expect(replace).not.toHaveBeenCalled();
+      expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     });
 
     it("should keep the current key when the window is closed", async () => {
@@ -305,6 +323,7 @@ describe("recoveryKeyHost", () => {
 
       expect(await outcome).toBe("closed");
       expect(replace).not.toHaveBeenCalled();
+      expect(announceNewRecoveryKey).not.toHaveBeenCalled();
     });
 
     it("should offer a different new key each time", async () => {
