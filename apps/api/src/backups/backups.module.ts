@@ -1,6 +1,9 @@
 import { Module } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { JwtServiceImpl } from "infrastructure-lib";
+import { EnvironmentService } from "../config/environment.service.js";
 import { BackupService } from "./backup-service.js";
+import { BackupsController } from "./backups.controller.js";
 import { DailyBackup } from "./daily-backup.js";
 import { shellBackupsOf } from "./shell-backups.js";
 
@@ -18,6 +21,7 @@ const backupServiceOf = (dataSource: DataSource): BackupService => {
 };
 
 @Module({
+  controllers: [BackupsController],
   providers: [
     {
       provide: BackupService,
@@ -28,6 +32,15 @@ const backupServiceOf = (dataSource: DataSource): BackupService => {
       provide: DailyBackup,
       useFactory: (backups: BackupService) => new DailyBackup(backups),
       inject: [BackupService],
+    },
+    {
+      provide: "IJwtService",
+      useFactory: (env: EnvironmentService) =>
+        new JwtServiceImpl({
+          secret: env.jwtSecret,
+          expiresInSeconds: env.jwtExpiresInSeconds,
+        }),
+      inject: [EnvironmentService],
     },
   ],
   exports: [BackupService],
