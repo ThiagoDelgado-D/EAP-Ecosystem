@@ -25,6 +25,7 @@ import {
   shellScreenSession,
 } from "./recovery-key/recovery-key-window.js";
 import { registerHostBridge } from "./register-host-bridge.js";
+import { readSecondBackupFolder } from "./second-backup-folder.js";
 import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
@@ -62,6 +63,8 @@ const recoveryKeyFiles = {
   pendingKeyFile: join(dataFolder, "pending-recovery-key.json"),
 };
 
+const backupSettingsFile = join(dataFolder, "backup-settings.json");
+
 const launch = {
   entry: join(apiFolder, "dist", "apps", "api", "src", "main.js"),
   workingDirectory: apiFolder,
@@ -85,6 +88,7 @@ app
       dataFolder,
       wrappedKeyFile: recoveryKeyFiles.wrappedKeyFile,
       appVersion: app.getVersion(),
+      secondFolder: readSecondBackupFolder(backupSettingsFile),
     });
     const runningApi = await startApi(
       launch,

@@ -25,6 +25,7 @@ describe("prepareBackupPlaces", () => {
       dataFolder,
       wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
       appVersion: "1.0.0",
+      secondFolder: null,
     };
   });
 
@@ -40,6 +41,15 @@ describe("prepareBackupPlaces", () => {
       appVersion: source.appVersion,
       computerName: null,
     });
+  });
+
+  it("also backs up into the second folder kept on this computer", () => {
+    const keptCloudFolder = join(dataFolder, "OneDrive", "Cauce");
+
+    const places = prepareBackupPlaces({ ...source, secondFolder: keptCloudFolder });
+
+    expect(places.secondFolder).toBe(keptCloudFolder);
+    expect(existsSync(keptCloudFolder)).toBe(false);
   });
 
   it("creates the backup folder on the first launch", () => {
