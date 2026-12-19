@@ -72,6 +72,7 @@ const requestFromShell = <Answer extends ShellMessage["type"]>(
 
 export interface ShellBackups {
   backUpAfterNewRecoveryKey(): Promise<unknown>;
+  useSecondFolder(folder: string): void;
 }
 
 const logger = new Logger("DesktopShell");
@@ -79,6 +80,7 @@ const logger = new Logger("DesktopShell");
 const shellBackupsIn = (app: INestApplication): ShellBackups => ({
   backUpAfterNewRecoveryKey: () =>
     app.get(BackupService).backUp({ type: "new-recovery-key" }),
+  useSecondFolder: (folder) => app.get(BackupService).useSecondFolder(folder),
 });
 
 export const connectToShell = (
@@ -99,6 +101,10 @@ export const connectToShell = (
       backups.backUpAfterNewRecoveryKey().catch((error: unknown) =>
         logger.error("The backup after a new recovery key failed", error),
       );
+      return;
+    }
+    if (data.type === "second-backup-folder") {
+      backups.useSecondFolder(data.folder);
       return;
     }
     if (isLocalAccessRequest(data)) {

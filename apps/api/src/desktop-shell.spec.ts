@@ -1,5 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { jest } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -40,6 +42,7 @@ class FakeShellPort implements ShellPort {
 
 const shellBackups = () => ({
   backUpAfterNewRecoveryKey: jest.fn(() => Promise.resolve()),
+  useSecondFolder: jest.fn<(folder: string) => void>(),
 });
 
 const unusedLocalAccess: LocalAccess = {
@@ -117,6 +120,16 @@ describe("connectToShell", () => {
     shell.send({ type: "new-recovery-key" });
 
     expect(backups.backUpAfterNewRecoveryKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("should back up into the second folder the learner chose in the shell", () => {
+    const chosenCloudFolder = join(tmpdir(), "OneDrive", "Cauce backups");
+    const backups = shellBackups();
+    connectToShell(app, shell, unusedLocalAccess, backups);
+
+    shell.send({ type: "second-backup-folder", folder: chosenCloudFolder });
+
+    expect(backups.useSecondFolder).toHaveBeenCalledWith(chosenCloudFolder);
   });
 
   it("should do nothing when the API runs without a shell", () => {
