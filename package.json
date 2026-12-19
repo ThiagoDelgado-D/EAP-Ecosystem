@@ -53,6 +53,8 @@
     "minimatch@npm:^10.2.2": "^11.0.8",
     "minimatch@npm:^10.2.4": "^11.0.8",
     "minimatch@npm:^10.2.5": "^11.0.8",
+    "css-what@npm:^6.1.0": "^8.1.0",
+    "css-what@npm:^7.0.0": "^8.1.0",
     "better-sqlite3-multiple-ciphers@npm:^13.0.3": "patch:better-sqlite3-multiple-ciphers@npm%3A13.0.3#~/.yarn/patches/better-sqlite3-multiple-ciphers-npm-13.0.3-0cc69d2380.patch"
   },
   "devDependencies": {
