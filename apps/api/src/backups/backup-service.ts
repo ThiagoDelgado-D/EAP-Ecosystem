@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
+import type { BackupPlaces } from "desktop-channel";
 import {
   appliedSchemaMigration,
   backupContentsOf,
@@ -14,14 +15,6 @@ import {
 } from "./backup-folder.js";
 import { BackupQueue } from "./backup-queue.js";
 import { BackupFolderMissingError, writeBackup } from "./backup-writer.js";
-
-export interface BackupPlaces {
-  localFolder: string;
-  secondFolder: string | null;
-  wrappedKeyFile: string;
-  appVersion: string;
-  computerName: string | null;
-}
 
 export interface BackupSource {
   database: EncryptedSqlite.Database;

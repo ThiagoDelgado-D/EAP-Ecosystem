@@ -1,6 +1,12 @@
-import type { INestApplication } from "@nestjs/common";
+import { Logger, type INestApplication } from "@nestjs/common";
 import type { AddressInfo } from "node:net";
-import type { ApiMessage, ShellMessage, ShellSecrets } from "desktop-channel";
+import type {
+  ApiMessage,
+  BackupPlaces,
+  ShellMessage,
+  ShellSecrets,
+} from "desktop-channel";
+import { BackupService } from "./backups/backup-service.js";
 import {
   answerLocalAccess,
   isLocalAccessRequest,
@@ -17,18 +23,67 @@ export const SECRETS_TIMEOUT_MS = 10_000;
 
 export class SecretsTimeoutError extends Error {
   constructor(timeoutMs: number) {
-    super(`The desktop shell didn't hand over its secrets within ${timeoutMs / 1000} seconds`);
+    super(
+      `The desktop shell didn't hand over its secrets within ${timeoutMs / 1000} seconds`,
+    );
     this.name = "SecretsTimeoutError";
+  }
+}
+
+export const BACKUP_PLACES_TIMEOUT_MS = 10_000;
+
+export class BackupPlacesTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(
+      `The desktop shell didn't say where backups go within ${timeoutMs / 1000} seconds`,
+    );
+    this.name = "BackupPlacesTimeoutError";
   }
 }
 
 const parentPort = (): ShellPort | undefined =>
   (process as NodeJS.Process & { parentPort?: ShellPort }).parentPort;
 
+type ShellAnswer<Type extends ShellMessage["type"]> = Extract<
+  ShellMessage,
+  { type: Type }
+>;
+
+interface ShellRequest<Answer extends ShellMessage["type"]> {
+  ask: ApiMessage;
+  answer: Answer;
+  timeoutMs: number;
+  onTimeout: () => Error;
+}
+
+const requestFromShell = <Answer extends ShellMessage["type"]>(
+  shell: ShellPort,
+  { ask, answer, timeoutMs, onTimeout }: ShellRequest<Answer>,
+): Promise<ShellAnswer<Answer>> =>
+  new Promise((resolve, reject) => {
+    const giveUp = setTimeout(() => reject(onTimeout()), timeoutMs);
+    shell.on("message", ({ data }) => {
+      if (data.type !== answer) return;
+      clearTimeout(giveUp);
+      resolve(data as ShellAnswer<Answer>);
+    });
+    shell.postMessage(ask);
+  });
+
+export type BackUpAfterNewRecoveryKey = () => Promise<unknown>;
+
+const logger = new Logger("DesktopShell");
+
+const backUpAfterNewRecoveryKeyIn =
+  (app: INestApplication): BackUpAfterNewRecoveryKey =>
+  () =>
+    app.get(BackupService).backUp({ type: "new-recovery-key" });
+
 export const connectToShell = (
   app: INestApplication,
   shell: ShellPort | undefined = parentPort(),
   localAccess?: LocalAccess,
+  backUpAfterNewRecoveryKey: BackUpAfterNewRecoveryKey = backUpAfterNewRecoveryKeyIn(app),
 ): void => {
   if (!shell) return;
   const access = localAccess ?? localAccessFrom(app);
@@ -36,6 +91,12 @@ export const connectToShell = (
   shell.on("message", ({ data }) => {
     if (data.type === "shutdown") {
       void app.close().then(() => process.exit(0));
+      return;
+    }
+    if (data.type === "new-recovery-key") {
+      backUpAfterNewRecoveryKey().catch((error: unknown) =>
+        logger.error("The backup after a new recovery key failed", error),
+      );
       return;
     }
     if (isLocalAccessRequest(data)) {
@@ -49,21 +110,34 @@ export const connectToShell = (
   shell.postMessage({ type: "listening", port });
 };
 
-export const requestSecrets = (
+export const requestSecrets = async (
   shell: ShellPort | undefined = parentPort(),
   timeoutMs = SECRETS_TIMEOUT_MS,
 ): Promise<ShellSecrets | undefined> => {
-  if (!shell) return Promise.resolve(undefined);
+  if (!shell) return undefined;
 
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new SecretsTimeoutError(timeoutMs)), timeoutMs);
-    shell.on("message", ({ data }) => {
-      if (data.type !== "secrets") return;
-      clearTimeout(timeout);
-      resolve(data.secrets);
-    });
-    shell.postMessage({ type: "secrets-request" });
+  const { secrets } = await requestFromShell(shell, {
+    ask: { type: "secrets-request" },
+    answer: "secrets",
+    timeoutMs,
+    onTimeout: () => new SecretsTimeoutError(timeoutMs),
   });
+  return secrets;
+};
+
+export const requestBackupPlaces = async (
+  shell: ShellPort | undefined = parentPort(),
+  timeoutMs = BACKUP_PLACES_TIMEOUT_MS,
+): Promise<BackupPlaces | undefined> => {
+  if (!shell) return undefined;
+
+  const { places } = await requestFromShell(shell, {
+    ask: { type: "backup-places-request" },
+    answer: "backup-places",
+    timeoutMs,
+    onTimeout: () => new BackupPlacesTimeoutError(timeoutMs),
+  });
+  return places;
 };
 
 export const reportStartupFailure = (

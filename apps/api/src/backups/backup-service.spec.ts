@@ -8,20 +8,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { faker } from "@faker-js/faker";
+import type { BackupPlaces } from "desktop-channel";
+import { connectionOf } from "../database/sqlite-connection.js";
 import { createDbMock } from "../database/testing/create-db-mock.js";
 import { openBackupDetails } from "./backup-details.js";
 import { listBackups } from "./backup-folder.js";
-import {
-  BackupService,
-  type BackupPlaces,
-  type BackupRun,
-} from "./backup-service.js";
+import { BackupService, type BackupRun } from "./backup-service.js";
 import { backupName, IN_PROGRESS_SUFFIX } from "./backup-writer.js";
 import {
   aDatabaseKey,
   backupTakenOn,
   dailyBackupsBetween,
+  generateBackupPlaces,
   LATE_EVENING,
   MORNING,
   onDay,
@@ -29,7 +27,6 @@ import {
   placeWrappedKeyFile,
 } from "./testing/backup-fixtures.js";
 import {
-  connectionOf,
   openLearnerDatabase,
   type LearnerDatabase,
 } from "./testing/learner-database.js";
@@ -60,13 +57,10 @@ describe("BackupService", () => {
     cloudFolder = mkdtempSync(join(tmpdir(), "cauce-cloud-backups-"));
     databaseKey = aDatabaseKey();
     learner = await openLearnerDatabase(dataFolder, databaseKey);
-    places = {
+    places = generateBackupPlaces({
       localFolder,
-      secondFolder: null,
       wrappedKeyFile: placeWrappedKeyFile(dataFolder).path,
-      appVersion: faker.system.semver(),
-      computerName: `${faker.person.firstName()}'s laptop`,
-    };
+    });
   });
 
   afterEach(async () => {

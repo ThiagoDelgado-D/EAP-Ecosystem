@@ -13,6 +13,7 @@ import { signInModules } from "./user/sign-in.module.js";
 import { AppConfigModule } from "./config/app-config.module.js";
 import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 import { isDesktopDeployment } from "./shell-secrets.js";
+import { backupModules } from "./backups/backups.module.js";
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { isDesktopDeployment } from "./shell-secrets.js";
     RecommendationModule,
     UserModule,
     ...signInModules(isDesktopDeployment()),
+    ...backupModules(isDesktopDeployment()),
   ],
   controllers: [],
   providers: [

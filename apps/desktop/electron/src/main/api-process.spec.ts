@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiMessage, ShellMessage } from "desktop-channel";
+import type { ApiMessage, BackupPlaces, ShellMessage } from "desktop-channel";
 import type { ApiLaunch } from "./api-process.js";
 import { deriveShellSecrets } from "./secrets.js";
 
@@ -43,6 +43,14 @@ const launch: ApiLaunch = {
 
 const databaseKey = randomBytes(32).toString("hex");
 const secrets = deriveShellSecrets(databaseKey);
+
+const backupPlaces: BackupPlaces = {
+  localFolder: "/home/learner/.config/Cauce/backups",
+  secondFolder: null,
+  wrappedKeyFile: "/home/learner/.config/Cauce/wrapped-database-key.json",
+  appVersion: "1.0.0",
+  computerName: null,
+};
 
 const assignedPort = 49_152 + Math.floor(Math.random() * 16_000);
 
@@ -111,7 +119,7 @@ describe("startApi", () => {
   };
 
   it("should start the API from its entry in its working directory", () => {
-    void startApi(launch, secrets);
+    void startApi(launch, secrets, backupPlaces);
 
     expect(electron.fork).toHaveBeenCalledWith(
       launch.entry,
@@ -121,7 +129,7 @@ describe("startApi", () => {
   });
 
   it("should resolve with the origin of the port the API reports", async () => {
-    const starting = startApi(launch, secrets);
+    const starting = startApi(launch, secrets, backupPlaces);
 
     reportListening();
 
@@ -131,7 +139,7 @@ describe("startApi", () => {
   });
 
   it("should keep waiting for the port when another message arrives first", async () => {
-    const starting = startApi(launch, secrets);
+    const starting = startApi(launch, secrets, backupPlaces);
     const unrelatedAnswer: ApiMessage = { type: "no-profile" };
 
     api.emit("message", unrelatedAnswer);
@@ -143,7 +151,7 @@ describe("startApi", () => {
   });
 
   it("should hand its secrets over the channel when the API asks for them", () => {
-    void startApi(launch, secrets);
+    void startApi(launch, secrets, backupPlaces);
 
     const request: ApiMessage = { type: "secrets-request" };
     api.emit("message", request);
@@ -151,8 +159,17 @@ describe("startApi", () => {
     expect(api.received).toEqual([{ type: "secrets", secrets }]);
   });
 
+  it("should tell the API where backups go when it asks", () => {
+    void startApi(launch, secrets, backupPlaces);
+
+    const request: ApiMessage = { type: "backup-places-request" };
+    api.emit("message", request);
+
+    expect(api.received).toEqual([{ type: "backup-places", places: backupPlaces }]);
+  });
+
   it("should reject when the API exits before it listens", async () => {
-    const starting = startApi(launch, secrets);
+    const starting = startApi(launch, secrets, backupPlaces);
 
     api.emit("exit", 1);
 
@@ -160,7 +177,7 @@ describe("startApi", () => {
   });
 
   it("should reject with the reason the API gives when it can't start, and stop it", async () => {
-    const starting = startApi(launch, secrets);
+    const starting = startApi(launch, secrets, backupPlaces);
 
     const failure: ApiMessage = { type: "startup-failed", reason: "a migration failed" };
     api.emit("message", failure);
@@ -170,7 +187,7 @@ describe("startApi", () => {
   });
 
   it("should stop waiting for an API that doesn't start in time", async () => {
-    const starting = startApi(launch, secrets);
+    const starting = startApi(launch, secrets, backupPlaces);
     const rejection = expect(starting).rejects.toBeInstanceOf(ApiStartTimeoutError);
 
     vi.advanceTimersByTime(API_START_TIMEOUT_MS);
@@ -180,7 +197,7 @@ describe("startApi", () => {
   });
 
   it("should leave a started API running once the wait is over", async () => {
-    const starting = startApi(launch, secrets);
+    const starting = startApi(launch, secrets, backupPlaces);
     reportListening();
     await starting;
 

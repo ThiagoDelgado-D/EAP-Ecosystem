@@ -9,7 +9,7 @@ export const RETENTION = { daily: 7, weekly: 4, monthly: 3 };
 
 type PeriodOf = (takenAt: Date) => string;
 
-const dayOf: PeriodOf = (takenAt) =>
+export const dayOf: PeriodOf = (takenAt) =>
   `${takenAt.getFullYear()}-${takenAt.getMonth()}-${takenAt.getDate()}`;
 
 const daysSinceMonday = (weekday: number): number => (weekday + 6) % 7;

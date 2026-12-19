@@ -5,12 +5,15 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import type { ApiMessage, ShellMessage } from "desktop-channel";
 import {
+  BackupPlacesTimeoutError,
   connectToShell,
   reportStartupFailure,
+  requestBackupPlaces,
   requestSecrets,
   SecretsTimeoutError,
   type ShellPort,
 } from "./desktop-shell.js";
+import { generateBackupPlaces } from "./backups/testing/backup-fixtures.js";
 import type { LocalAccess } from "./local-access.js";
 
 class FakeShellPort implements ShellPort {
@@ -103,6 +106,15 @@ describe("connectToShell", () => {
     });
   });
 
+  it("should back up when the shell says a new recovery key was written", () => {
+    const backUpAfterNewRecoveryKey = jest.fn(() => Promise.resolve());
+    connectToShell(app, shell, unusedLocalAccess, backUpAfterNewRecoveryKey);
+
+    shell.send({ type: "new-recovery-key" });
+
+    expect(backUpAfterNewRecoveryKey).toHaveBeenCalledTimes(1);
+  });
+
   it("should do nothing when the API runs without a shell", () => {
     expect(() => connectToShell(app, undefined)).not.toThrow();
   });
@@ -135,6 +147,32 @@ describe("requestSecrets", () => {
     await expect(requestSecrets(silentShell, shortWaitMs)).rejects.toBeInstanceOf(
       SecretsTimeoutError,
     );
+  });
+});
+
+describe("requestBackupPlaces", () => {
+  it("should ask the shell where backups go and resolve with the places it hands over", async () => {
+    const shell = new FakeShellPort();
+    const placesOfThisComputer = generateBackupPlaces();
+
+    const requesting = requestBackupPlaces(shell);
+    shell.send({ type: "backup-places", places: placesOfThisComputer });
+
+    expect(shell.received).toEqual([{ type: "backup-places-request" }]);
+    await expect(requesting).resolves.toEqual(placesOfThisComputer);
+  });
+
+  it("should resolve without places when the API runs without a shell", async () => {
+    await expect(requestBackupPlaces(undefined)).resolves.toBeUndefined();
+  });
+
+  it("should give up when the shell doesn't say where backups go in time", async () => {
+    const silentShell = new FakeShellPort();
+    const shortWaitMs = 5;
+
+    await expect(
+      requestBackupPlaces(silentShell, shortWaitMs),
+    ).rejects.toBeInstanceOf(BackupPlacesTimeoutError);
   });
 });
 

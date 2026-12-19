@@ -273,7 +273,7 @@ describe("databaseOptions", () => {
   });
 
   describe("migrations", () => {
-    test("should run every pending migration when the API opens the database", async () => {
+    test("should leave pending migrations for the API to run once it has backed up", async () => {
       const testingModule = await Test.createTestingModule({
         imports: [TypeOrmModule.forRoot(databaseOptions(sqliteConfig(databaseKey)))],
       }).compile();
@@ -281,8 +281,7 @@ describe("databaseOptions", () => {
       await app.init();
       const dataSource = app.get(DataSource);
 
-      await expect(dataSource.showMigrations()).resolves.toBe(false);
-      expect(dataSource.migrations.length).toBeGreaterThan(0);
+      await expect(dataSource.showMigrations()).resolves.toBe(true);
 
       await app.close();
     });

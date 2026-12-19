@@ -3,7 +3,12 @@ import { AppModule } from "./app.module.js";
 import { configureRequestHandling } from "./app-setup.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { serveWebClient } from "./web-client.js";
-import { connectToShell, reportStartupFailure, requestSecrets } from "./desktop-shell.js";
+import {
+  connectToShell,
+  reportStartupFailure,
+  requestBackupPlaces,
+  requestSecrets,
+} from "./desktop-shell.js";
 import {
   DESKTOP_DEPLOYMENT,
   isDesktopDeployment,
@@ -13,10 +18,12 @@ import {
 import { rejectForeignHost } from "./desktop-host.js";
 import { sendApiResponsesUncached } from "./no-store.js";
 import { sendContentSecurityPolicy } from "./content-security-policy.js";
+import { useBackupPlaces } from "./backups/backup-places.js";
 
 async function bootstrap() {
   const isDesktop = isDesktopDeployment();
   useShellSecrets(await requestSecrets());
+  useBackupPlaces(await requestBackupPlaces());
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
     bodyParser: !isDesktop,
