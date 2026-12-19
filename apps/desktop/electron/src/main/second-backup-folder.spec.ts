@@ -6,7 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import {
   afterEach,
   beforeEach,
@@ -103,6 +103,29 @@ describe("second backup folder", () => {
       );
       expect(readSecondBackupFolder(settingsFile)).toBe(newFolder);
     });
+
+    it.each([
+      ["as it was saved", (folder: string) => folder],
+      ["with a trailing separator", (folder: string) => `${folder}${sep}`],
+    ])(
+      "keeps backing up without asking when the learner picks the folder it backs up to now, %s",
+      async (_spelling, pickedAgain) => {
+        const currentFolder = join(dataFolder, "Nextcloud", "Cauce");
+        host.pickFolder.mockResolvedValue(currentFolder);
+        host.confirmFolder.mockResolvedValue(true);
+        await chooseWith();
+        host.confirmFolder.mockClear();
+        host.handToApi.mockClear();
+        host.pickFolder.mockResolvedValue(pickedAgain(currentFolder));
+
+        const choice = await chooseWith();
+
+        expect(choice).toEqual({ chosen: true });
+        expect(host.confirmFolder).not.toHaveBeenCalled();
+        expect(host.handToApi).not.toHaveBeenCalled();
+        expect(readSecondBackupFolder(settingsFile)).toBe(currentFolder);
+      },
+    );
 
     it("changes nothing when the learner closes the folder dialog", async () => {
       host.pickFolder.mockResolvedValue(undefined);

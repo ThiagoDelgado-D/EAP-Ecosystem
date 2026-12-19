@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { SecondBackupFolderChoice } from "desktop-channel";
 import { writePrivateFile } from "./private-file.js";
 
@@ -26,6 +26,9 @@ const keepSecondBackupFolder = (
   secondFolder: string,
 ): void => writePrivateFile(settingsFile, JSON.stringify({ secondFolder }));
 
+const isSameFolder = (folder: string, current: string | null): boolean =>
+  current !== null && resolve(folder) === resolve(current);
+
 export const suggestedCloudFolder = (
   environment: NodeJS.ProcessEnv,
   homeFolder: string,
@@ -48,6 +51,7 @@ export const secondBackupFolderChooser =
       const current = readSecondBackupFolder(settingsFile);
       const folder = await host.pickFolder(current ?? suggested());
       if (!folder) return { chosen: false, reason: "cancelled" };
+      if (isSameFolder(folder, current)) return { chosen: true };
       if (!(await host.confirmFolder(folder, current))) {
         return { chosen: false, reason: "cancelled" };
       }
