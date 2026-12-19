@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiMessage, BackupPlaces, ShellMessage } from "desktop-channel";
 import type { ApiLaunch } from "./api-process.js";
@@ -28,6 +30,7 @@ const {
   announceNewRecoveryKey,
   API_START_TIMEOUT_MS,
   apiEnvironment,
+  handSecondBackupFolder,
   ApiExitedError,
   ApiStartTimeoutError,
   ApiStartupFailedError,
@@ -227,5 +230,18 @@ describe("announceNewRecoveryKey", () => {
     announceNewRecoveryKey(api as never);
 
     expect(api.received).toEqual([{ type: "new-recovery-key" }]);
+  });
+});
+
+describe("handSecondBackupFolder", () => {
+  it("should hand the API the second folder the learner chose", () => {
+    const api = new FakeApiProcess();
+    const chosenDriveFolder = join(tmpdir(), "Google Drive", "Cauce");
+
+    handSecondBackupFolder(api as never, chosenDriveFolder);
+
+    expect(api.received).toEqual([
+      { type: "second-backup-folder", folder: chosenDriveFolder },
+    ]);
   });
 });

@@ -114,6 +114,14 @@ export const startApi = (
     });
   });
 
+export const handSecondBackupFolder = (
+  api: Pick<UtilityProcess, "postMessage">,
+  folder: string,
+): void => {
+  const handover: ShellMessage = { type: "second-backup-folder", folder };
+  api.postMessage(handover);
+};
+
 export const stopApi = (api: UtilityProcess): Promise<void> =>
   new Promise((resolve) => {
     api.once("exit", () => resolve());
