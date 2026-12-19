@@ -27,6 +27,7 @@ export interface RecoveryKeyHostDependencies {
   confirm(): void;
   opens(recoveryKey: RecoveryKey, profileId: string): boolean;
   replace(recoveryKey: RecoveryKey, profileId: string): void;
+  announceNewRecoveryKey(): void;
   openWindow(): RecoveryKeyWindow;
 }
 
@@ -152,6 +153,7 @@ export const recoveryKeyHost = (
         onConfirmed: () => {
           dependencies.confirm();
           markConfirmed();
+          dependencies.announceNewRecoveryKey();
         },
       });
     },
@@ -185,6 +187,7 @@ export const recoveryKeyHost = (
         onConfirmed: () => {
           dependencies.replace(newRecoveryKey, replacedProfileId);
           markConfirmed();
+          dependencies.announceNewRecoveryKey();
         },
       });
     },

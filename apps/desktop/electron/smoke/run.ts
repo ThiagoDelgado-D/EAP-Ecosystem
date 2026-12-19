@@ -414,6 +414,42 @@ const collectFailures = () => {
 
 let confirmedRecoveryKeyWords: string[] = [];
 
+const backupsAfterNewRecoveryKey = (userData: string): string[] => {
+  const backupFolder = join(userData, "backups");
+  if (!existsSync(backupFolder)) return [];
+  return readdirSync(backupFolder, { withFileTypes: true })
+    .filter(
+      (entry) => entry.isDirectory() && entry.name.startsWith("cauce-backup-"),
+    )
+    .map((entry) => join(backupFolder, entry.name))
+    .filter(
+      (backup) =>
+        (
+          JSON.parse(readFileSync(join(backup, "envelope.json"), "utf8")) as {
+            reason: { type: string };
+          }
+        ).reason.type === "new-recovery-key",
+    )
+    .sort();
+};
+
+const newBackupAfterNewRecoveryKey = async (
+  userData: string,
+  earlier: string[],
+): Promise<string | undefined> => {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const backup = backupsAfterNewRecoveryKey(userData).find(
+      (candidate) => !earlier.includes(candidate),
+    );
+    if (backup) return backup;
+    await sleep(250);
+  }
+  return undefined;
+};
+
+const wrappedKeyIn = (folder: string): string =>
+  readFileSync(join(folder, "wrapped-database-key.json"), "utf8");
+
 const TEST_FIELDS =
   "new Promise((resolve) => { const started = Date.now(); const poll = () => { const count = document.querySelectorAll('#fields input').length; if (count === 12 && !document.getElementById('check-step').hidden) resolve(count); else if (Date.now() - started > 10000) resolve(count); else setTimeout(poll, 100); }; poll(); })";
 
@@ -474,6 +510,7 @@ const replaceTheRecoveryKey = async (
   const { failures, check } = collectFailures();
   const wrappedKeyFile = join(userData, "wrapped-database-key.json");
   const wrappedBefore = readFileSync(wrappedKeyFile, "utf8");
+  const backupsBefore = backupsAfterNewRecoveryKey(userData);
 
   await evaluateApp(
     "window.smokeOutcome = window.cauceHost.replaceRecoveryKey(), true",
@@ -488,6 +525,11 @@ const replaceTheRecoveryKey = async (
     "the key after a cancelled replacement",
     readFileSync(wrappedKeyFile, "utf8"),
     wrappedBefore,
+  );
+  check(
+    "backups after a cancelled replacement",
+    backupsAfterNewRecoveryKey(userData).join(),
+    backupsBefore.join(),
   );
 
   await evaluateApp(
@@ -523,6 +565,16 @@ const replaceTheRecoveryKey = async (
     "the key after a confirmed replacement",
     readFileSync(wrappedKeyFile, "utf8") === wrappedBefore,
     false,
+  );
+  const replacementBackup = await newBackupAfterNewRecoveryKey(
+    userData,
+    backupsBefore,
+  );
+  check(
+    "the new recovery key in a backup once the replacement is confirmed",
+    replacementBackup &&
+      wrappedKeyIn(replacementBackup) === wrappedKeyIn(userData),
+    true,
   );
 
   const oldWords = await testRecoveryKeyInItsWindow(
@@ -617,6 +669,11 @@ const confirmRecoveryKeyInItsWindow = async (
     filesMention(userData, words.slice(0, 3).join(" ")),
     false,
   );
+  check(
+    "backups after a new recovery key, before confirming it",
+    backupsAfterNewRecoveryKey(userData).length,
+    0,
+  );
 
   const positions = JSON.parse(
     String(await evaluate(RECOVERY_KEY_POSITIONS)),
@@ -650,6 +707,12 @@ const confirmRecoveryKeyInItsWindow = async (
     "pending recovery key after confirming",
     existsSync(join(userData, "pending-recovery-key.json")),
     false,
+  );
+  const firstBackup = await newBackupAfterNewRecoveryKey(userData, []);
+  check(
+    "the first recovery key in a backup once confirmed",
+    firstBackup && wrappedKeyIn(firstBackup) === wrappedKeyIn(userData),
+    true,
   );
   return failures;
 };

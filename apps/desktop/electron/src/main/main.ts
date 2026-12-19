@@ -1,6 +1,11 @@
 import { join } from "node:path";
 import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
-import { startApi, stopApi, type RunningApi } from "./api-process.js";
+import {
+  announceNewRecoveryKey,
+  startApi,
+  stopApi,
+  type RunningApi,
+} from "./api-process.js";
 import { prepareBackupPlaces } from "./backup-places.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
@@ -116,6 +121,7 @@ app
           profileId,
           recoveryKey,
         ),
+      announceNewRecoveryKey: () => announceNewRecoveryKey(runningApi.process),
       openWindow: () =>
         openRecoveryKeyWindow(appWindow, recoveryKeyPreload, screens),
     });
