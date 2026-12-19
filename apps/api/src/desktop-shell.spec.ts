@@ -38,6 +38,10 @@ class FakeShellPort implements ShellPort {
   }
 }
 
+const shellBackups = () => ({
+  backUpAfterNewRecoveryKey: jest.fn(() => Promise.resolve()),
+});
+
 const unusedLocalAccess: LocalAccess = {
   openSession: () => Promise.reject(new Error("not expected in this test")),
   createProfile: () => Promise.reject(new Error("not expected in this test")),
@@ -107,12 +111,12 @@ describe("connectToShell", () => {
   });
 
   it("should back up when the shell says a new recovery key was written", () => {
-    const backUpAfterNewRecoveryKey = jest.fn(() => Promise.resolve());
-    connectToShell(app, shell, unusedLocalAccess, backUpAfterNewRecoveryKey);
+    const backups = shellBackups();
+    connectToShell(app, shell, unusedLocalAccess, backups);
 
     shell.send({ type: "new-recovery-key" });
 
-    expect(backUpAfterNewRecoveryKey).toHaveBeenCalledTimes(1);
+    expect(backups.backUpAfterNewRecoveryKey).toHaveBeenCalledTimes(1);
   });
 
   it("should do nothing when the API runs without a shell", () => {

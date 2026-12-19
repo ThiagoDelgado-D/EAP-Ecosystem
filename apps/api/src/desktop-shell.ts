@@ -70,20 +70,22 @@ const requestFromShell = <Answer extends ShellMessage["type"]>(
     shell.postMessage(ask);
   });
 
-export type BackUpAfterNewRecoveryKey = () => Promise<unknown>;
+export interface ShellBackups {
+  backUpAfterNewRecoveryKey(): Promise<unknown>;
+}
 
 const logger = new Logger("DesktopShell");
 
-const backUpAfterNewRecoveryKeyIn =
-  (app: INestApplication): BackUpAfterNewRecoveryKey =>
-  () =>
-    app.get(BackupService).backUp({ type: "new-recovery-key" });
+const shellBackupsIn = (app: INestApplication): ShellBackups => ({
+  backUpAfterNewRecoveryKey: () =>
+    app.get(BackupService).backUp({ type: "new-recovery-key" }),
+});
 
 export const connectToShell = (
   app: INestApplication,
   shell: ShellPort | undefined = parentPort(),
   localAccess?: LocalAccess,
-  backUpAfterNewRecoveryKey: BackUpAfterNewRecoveryKey = backUpAfterNewRecoveryKeyIn(app),
+  backups: ShellBackups = shellBackupsIn(app),
 ): void => {
   if (!shell) return;
   const access = localAccess ?? localAccessFrom(app);
@@ -94,7 +96,7 @@ export const connectToShell = (
       return;
     }
     if (data.type === "new-recovery-key") {
-      backUpAfterNewRecoveryKey().catch((error: unknown) =>
+      backups.backUpAfterNewRecoveryKey().catch((error: unknown) =>
         logger.error("The backup after a new recovery key failed", error),
       );
       return;
