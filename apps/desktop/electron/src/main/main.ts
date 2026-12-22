@@ -33,6 +33,7 @@ import {
   secondBackupFolderChooser,
   suggestedCloudFolder,
 } from "./second-backup-folder.js";
+import { appFiles } from "./app-files.js";
 import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
@@ -48,7 +49,14 @@ if (passwordStore) {
 }
 registerShellScreenScheme();
 
-const repositoryRoot = join(import.meta.dirname, "..", "..", "..", "..", "..");
+const files = appFiles(
+  app.isPackaged
+    ? { packaged: true, resourcesPath: process.resourcesPath }
+    : {
+        packaged: false,
+        repositoryRoot: join(import.meta.dirname, "..", "..", "..", "..", ".."),
+      },
+);
 const bridgePreload = join(import.meta.dirname, "..", "preload", "preload.cjs");
 const recoveryKeyPreload = join(
   import.meta.dirname,
@@ -57,7 +65,6 @@ const recoveryKeyPreload = join(
   "recovery-key-preload.cjs",
 );
 const screensFolder = join(import.meta.dirname, "..", "screens");
-const apiFolder = join(repositoryRoot, "apps", "api");
 const dataFolder = app.getPath("userData");
 
 const databaseKeyLocation = {
@@ -73,9 +80,9 @@ const recoveryKeyFiles = {
 const backupSettingsFile = join(dataFolder, "backup-settings.json");
 
 const launch = {
-  entry: join(apiFolder, "dist", "apps", "api", "src", "main.js"),
-  workingDirectory: apiFolder,
-  webDist: join(repositoryRoot, "apps", "web", "dist", "web", "browser"),
+  entry: files.apiEntry,
+  workingDirectory: files.apiWorkingDirectory,
+  webDist: files.webDist,
   databasePath: databaseKeyLocation.databasePath,
 };
 
@@ -90,7 +97,10 @@ const showStartupError = (error: unknown): void => {
 app
   .whenReady()
   .then(async () => {
-    const databaseKey = await loadDatabaseKey(electronKeystore, databaseKeyLocation);
+    const databaseKey = await loadDatabaseKey(
+      electronKeystore,
+      databaseKeyLocation,
+    );
     const backupPlaces = prepareBackupPlaces({
       dataFolder,
       wrappedKeyFile: recoveryKeyFiles.wrappedKeyFile,
@@ -151,7 +161,8 @@ app
       backupSettingsFile,
       {
         ...secondBackupFolderDialogs(() => appWindow),
-        handToApi: (folder) => handSecondBackupFolder(runningApi.process, folder),
+        handToApi: (folder) =>
+          handSecondBackupFolder(runningApi.process, folder),
       },
       () => suggestedCloudFolder(process.env, homedir()),
     );
