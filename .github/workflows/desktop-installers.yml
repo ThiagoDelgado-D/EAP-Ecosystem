@@ -1,0 +1,77 @@
+name: Desktop installers
+
+on:
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/src/**"
+      - "apps/web/src/**"
+      - "shared/desktop-channel/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".github/workflows/desktop-installers.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/src/**"
+      - "apps/web/src/**"
+      - "shared/desktop-channel/**"
+      - "package.json"
+      - "yarn.lock"
+      - ".github/workflows/desktop-installers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: ${{ matrix.installer }} installer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            installer: Windows
+            target: --win nsis
+            file: "*.exe"
+          - os: ubuntu-latest
+            installer: Linux
+            target: --linux AppImage
+            file: "*.AppImage"
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: corepack yarn install --immutable
+        env:
+          YARN_ENABLE_SCRIPTS: "false"
+
+      - name: Build
+        run: corepack yarn build
+
+      - name: Prepare the app resources
+        run: corepack yarn workspace desktop resources
+
+      - name: Package the installer
+        run: corepack yarn workspace desktop exec electron-builder ${{ matrix.target }} --publish never
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cauce-${{ matrix.installer }}
+          path: apps/desktop/electron/release/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 14
