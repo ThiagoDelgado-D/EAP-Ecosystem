@@ -11,12 +11,47 @@
     "test": "vitest --run",
     "start": "install-electron && yarn build && electron .",
     "smoke": "node smoke/run.ts",
-    "resources": "node scripts/prepare-resources.ts"
+    "resources": "node scripts/prepare-resources.ts",
+    "package": "yarn build && yarn resources && electron-builder --publish never"
+  },
+  "build": {
+    "appId": "study.cauce.desktop",
+    "productName": "Cauce",
+    "directories": {
+      "app": "app",
+      "output": "release"
+    },
+    "extraResources": [
+      {
+        "from": "resources/api",
+        "to": "api"
+      },
+      {
+        "from": "resources/web",
+        "to": "web"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
   },
   "devDependencies": {
     "@scure/bip39": "2.4.0",
     "desktop-channel": "workspace:^",
     "electron": "45.6.2",
+    "electron-builder": "26.18.0",
     "esbuild": "^0.28.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
