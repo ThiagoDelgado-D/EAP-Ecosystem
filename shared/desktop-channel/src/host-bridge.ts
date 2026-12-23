@@ -19,6 +19,21 @@ export type SecondBackupFolderChoice =
   | { chosen: true }
   | { chosen: false; reason: "cancelled" | "unavailable" | "not-saved" };
 
+export type UpdateStatus =
+  | { state: "unsupported" }
+  | { state: "off" }
+  | { state: "idle" }
+  | { state: "checking" }
+  | { state: "up-to-date" }
+  | { state: "downloading"; version: string }
+  | { state: "ready"; version: string }
+  | { state: "failed" };
+
+export type RestartToUpdateOutcome =
+  | "restarting"
+  | "later"
+  | "nothing-to-install";
+
 export interface HostBridge {
   getHostFacts(): Promise<HostFacts>;
   getLaunchState(): Promise<LaunchState>;
