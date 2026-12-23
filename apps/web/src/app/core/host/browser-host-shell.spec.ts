@@ -9,6 +9,14 @@ describe('BrowserHostShell', () => {
     await expect(host.getHostFacts()).resolves.toEqual(NOTHING_SUPPORTED);
   });
 
+  test('should know no installed version of the app', async () => {
+    const host: HostShell = new BrowserHostShell();
+
+    const facts = await host.getHostFacts();
+
+    expect(facts.appVersion).toBeNull();
+  });
+
   test('should have nothing to do before the app starts', async () => {
     const host = new BrowserHostShell();
 
