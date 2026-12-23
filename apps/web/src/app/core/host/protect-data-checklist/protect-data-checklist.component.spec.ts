@@ -59,6 +59,8 @@ describe('ProtectDataChecklistComponent', () => {
     const fixture = await renderWith('pending', onlyOnThisComputer);
 
     expect(textOf(fixture)).toContain('1 / 3');
+    const progress = (fixture.nativeElement as HTMLElement).querySelector('progress');
+    expect([progress?.value, progress?.max]).toEqual([1, 3]);
     expect(textOf(fixture)).toContain('Encrypted on this computer');
     expect(textOf(fixture)).toContain('Save your recovery key');
     expect(textOf(fixture)).toContain('Add a second backup folder');
