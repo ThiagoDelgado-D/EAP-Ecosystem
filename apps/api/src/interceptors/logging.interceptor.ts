@@ -46,25 +46,8 @@ export class LoggingInterceptor implements NestInterceptor {
   }
 
   private logRequest(req: Request, handlerName: string): void {
-    const { method, url, body, query } = req;
-
-    const hasBody =
-      ["POST", "PATCH", "PUT"].includes(method) &&
-      body &&
-      Object.keys(body).length > 0;
-
-    const hasQuery = query && Object.keys(query).length > 0;
-
-    const header = `→ ${method.padEnd(6)} [${handlerName}]`.padEnd(32) + ` ${url}`;
+    const header = `→ ${req.method.padEnd(6)} [${handlerName}]`.padEnd(32) + ` ${req.url}`;
     this.logger.log(header);
-
-    if (hasQuery) {
-      this.logger.debug(`  query: ${this.serialize(query)}`);
-    }
-
-    if (hasBody) {
-      this.logger.log(`  body:  ${this.serialize(body)}`);
-    }
   }
 
   private logResponse(
@@ -85,10 +68,5 @@ export class LoggingInterceptor implements NestInterceptor {
     } else {
       this.logger.log(msg);
     }
-  }
-
-  private serialize(obj: unknown): string {
-    const str = JSON.stringify(obj);
-    return str.length > 300 ? str.slice(0, 300) + "…" : str;
   }
 }
