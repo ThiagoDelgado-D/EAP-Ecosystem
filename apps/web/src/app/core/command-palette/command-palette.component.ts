@@ -18,6 +18,7 @@ import { LearningResourceRepository } from '@features/learning-resource/domain/l
 import { LearningPathRepository } from '@features/learning-path/domain/learning-path.repository';
 import { CaptureSheetService } from '@core/capture/capture-sheet.service';
 import { ThemeService } from '@core/theme/theme.service';
+import { WhatsNewStore } from '@core/whats-new/whats-new.store';
 import { CommandPaletteService } from './command-palette.service';
 import {
   buildSearchItems,
@@ -42,6 +43,7 @@ export class CommandPaletteComponent {
   private readonly pathRepository = inject(LearningPathRepository);
   private readonly capture = inject(CaptureSheetService);
   private readonly themeService = inject(ThemeService);
+  private readonly whatsNew = inject(WhatsNewStore);
   private readonly injector = inject(Injector);
 
   private readonly paletteDialog = viewChild<ElementRef<HTMLDialogElement>>('paletteDialog');
@@ -186,6 +188,7 @@ export class CommandPaletteComponent {
       { injector: this.injector },
     );
     void this.loadIndex();
+    void this.whatsNew.load();
   }
 
   private async loadIndex(): Promise<void> {
