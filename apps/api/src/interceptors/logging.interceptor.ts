@@ -26,7 +26,7 @@ export class LoggingInterceptor implements NestInterceptor {
           const res = ctx.getResponse<Response>();
           this.logResponse(
             req.method,
-            req.url,
+            req.path,
             handlerName,
             res.statusCode,
             Date.now() - start,
@@ -35,7 +35,7 @@ export class LoggingInterceptor implements NestInterceptor {
         error: (err: { status?: number }) => {
           this.logResponse(
             req.method,
-            req.url,
+            req.path,
             handlerName,
             err.status ?? 500,
             Date.now() - start,
@@ -46,20 +46,20 @@ export class LoggingInterceptor implements NestInterceptor {
   }
 
   private logRequest(req: Request, handlerName: string): void {
-    const header = `→ ${req.method.padEnd(6)} [${handlerName}]`.padEnd(32) + ` ${req.url}`;
+    const header = `→ ${req.method.padEnd(6)} [${handlerName}]`.padEnd(32) + ` ${req.path}`;
     this.logger.log(header);
   }
 
   private logResponse(
     method: string,
-    url: string,
+    path: string,
     handlerName: string,
     statusCode: number,
     duration: number,
   ): void {
     const icon = statusCode >= 500 ? "✕" : statusCode >= 400 ? "!" : "←";
     const label = `${icon} ${statusCode}`;
-    const msg = `${label.padEnd(8)} [${handlerName}]`.padEnd(32) + ` ${url}  +${duration}ms`;
+    const msg = `${label.padEnd(8)} [${handlerName}]`.padEnd(32) + ` ${path}  +${duration}ms`;
 
     if (statusCode >= 500) {
       this.logger.error(msg);

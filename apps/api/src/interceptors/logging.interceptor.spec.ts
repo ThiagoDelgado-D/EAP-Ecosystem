@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Logger,
   Post,
@@ -14,12 +15,19 @@ import { LoggingInterceptor } from "./logging.interceptor.js";
 
 const SIGN_IN_CODE = "482913";
 const LEARNER_EMAIL = "ana.muñoz@example.com";
+const GOOGLE_AUTHORIZATION_CODE = "4/0AeanS0b-callback-grant";
+const GOOGLE_STATE = "c2lnbi1pbi1zdGF0ZQ";
 
 @Controller("auth")
 class SignInController {
   @Post("verify-sign-in")
   @HttpCode(200)
   verify(@Body() _body: { email: string; code: string }) {
+    return { signedIn: true };
+  }
+
+  @Get("google/callback")
+  googleCallback() {
     return { signedIn: true };
   }
 }
@@ -72,5 +80,16 @@ describe("LoggingInterceptor", () => {
       expect.stringMatching(/POST.*\/auth\/verify-sign-in/),
       expect.stringMatching(/200.*\/auth\/verify-sign-in.*\+\d+ms/),
     ]);
+  });
+
+  test("should keep a query string out of the log", async () => {
+    await request(app.getHttpServer())
+      .get("/auth/google/callback")
+      .query({ code: GOOGLE_AUTHORIZATION_CODE, state: GOOGLE_STATE });
+
+    const log = loggedLines.join("\n");
+    expect(log).toContain("/auth/google/callback");
+    expect(log).not.toContain(GOOGLE_AUTHORIZATION_CODE);
+    expect(log).not.toContain(GOOGLE_STATE);
   });
 });
