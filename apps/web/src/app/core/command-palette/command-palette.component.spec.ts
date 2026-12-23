@@ -10,6 +10,7 @@ import { mockLearningPathRepository } from '@features/learning-path/application/
 import { CaptureSheetService } from '@core/capture/capture-sheet.service';
 import { ThemeService } from '@core/theme/theme.service';
 import type { ReleaseNotes } from '@core/whats-new/whats-new';
+import { INSTALLED_RELEASE } from '@core/whats-new/whats-new.fixtures';
 import { WhatsNewStore } from '@core/whats-new/whats-new.store';
 import { CommandPaletteComponent } from './command-palette.component';
 import { CommandPaletteService } from './command-palette.service';
@@ -187,5 +188,30 @@ describe('CommandPaletteComponent', () => {
     await openWithLoadedIndex();
 
     expect(whatsNew.load).toHaveBeenCalledOnce();
+  });
+
+  test("should open what's new for the installed version on the desktop", async () => {
+    whatsNew.installedVersion.set(INSTALLED_RELEASE.version);
+    whatsNew.installedNotes.set([INSTALLED_RELEASE]);
+    await openWithLoadedIndex();
+    typeQuery("what's new");
+
+    pressInInput('Enter');
+
+    expect(whatsNew.showInstalled).toHaveBeenCalledOnce();
+    expect(palette.isOpen()).toBe(false);
+  });
+
+  test("should leave what's new out where there is no installed version", async () => {
+    await openWithLoadedIndex();
+
+    expect(component.items().map((item) => item.id)).not.toContain('whats-new');
+  });
+
+  test("should leave what's new out for a version without notes", async () => {
+    whatsNew.installedVersion.set(INSTALLED_RELEASE.version);
+    await openWithLoadedIndex();
+
+    expect(component.items().map((item) => item.id)).not.toContain('whats-new');
   });
 });

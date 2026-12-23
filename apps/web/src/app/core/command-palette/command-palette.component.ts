@@ -93,6 +93,7 @@ export class CommandPaletteComponent {
       ...(this.pomodoroEnabled()
         ? [{ id: 'start-focus', label: 'Start a focus session', group: 'Actions', icon: 'timer', run: () => this.go('/pomodoro') } satisfies CommandItem]
         : []),
+      ...this.whatsNewItems(),
       {
         id: 'toggle-theme',
         label: paperTheme ? 'Switch to ink theme' : 'Switch to paper theme',
@@ -174,6 +175,21 @@ export class CommandPaletteComponent {
     this.palette.close();
     this.focusBeforeOpen?.focus();
     this.focusBeforeOpen = null;
+  }
+
+  private whatsNewItems(): CommandItem[] {
+    const installed = this.whatsNew.installedVersion();
+    if (!installed || this.whatsNew.installedNotes().length === 0) return [];
+    return [
+      {
+        id: 'whats-new',
+        label: "What's new",
+        detail: `In Cauce ${installed}`,
+        group: 'Actions',
+        icon: 'sparkles',
+        run: () => void this.whatsNew.showInstalled(),
+      },
+    ];
   }
 
   private onOpened(): void {
