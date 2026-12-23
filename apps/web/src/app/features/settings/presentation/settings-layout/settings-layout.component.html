@@ -115,6 +115,17 @@
         <div class="mt-4"><app-notifications /></div>
       </section>
 
+      @if (showUpdates()) {
+        <section id="updates" class="card scroll-mt-24 p-6">
+          <p class="eyebrow mb-1">Updates</p>
+          <h2 class="display text-[1.25rem] font-semibold">Keeping Cauce up to date</h2>
+          <p class="mt-1 text-[0.84rem] text-ink-dim">
+            The version on this computer and what changed in it.
+          </p>
+          <div class="mt-4"><app-updates-card /></div>
+        </section>
+      }
+
       <section id="data" class="card scroll-mt-24 p-6">
         <p class="eyebrow mb-1">Data</p>
         <h2 class="display text-[1.25rem] font-semibold">Import &amp; export</h2>

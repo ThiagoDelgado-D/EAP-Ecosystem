@@ -18,6 +18,7 @@ import { LearningResourceRepository } from '@features/learning-resource/domain/l
 import { LearningPathRepository } from '@features/learning-path/domain/learning-path.repository';
 import { CaptureSheetService } from '@core/capture/capture-sheet.service';
 import { ThemeService } from '@core/theme/theme.service';
+import { WhatsNewStore } from '@core/whats-new/whats-new.store';
 import { CommandPaletteService } from './command-palette.service';
 import {
   buildSearchItems,
@@ -42,6 +43,7 @@ export class CommandPaletteComponent {
   private readonly pathRepository = inject(LearningPathRepository);
   private readonly capture = inject(CaptureSheetService);
   private readonly themeService = inject(ThemeService);
+  private readonly whatsNew = inject(WhatsNewStore);
   private readonly injector = inject(Injector);
 
   private readonly paletteDialog = viewChild<ElementRef<HTMLDialogElement>>('paletteDialog');
@@ -91,6 +93,7 @@ export class CommandPaletteComponent {
       ...(this.pomodoroEnabled()
         ? [{ id: 'start-focus', label: 'Start a focus session', group: 'Actions', icon: 'timer', run: () => this.go('/pomodoro') } satisfies CommandItem]
         : []),
+      ...this.whatsNewItems(),
       {
         id: 'toggle-theme',
         label: paperTheme ? 'Switch to ink theme' : 'Switch to paper theme',
@@ -174,6 +177,21 @@ export class CommandPaletteComponent {
     this.focusBeforeOpen = null;
   }
 
+  private whatsNewItems(): CommandItem[] {
+    const installed = this.whatsNew.installedVersion();
+    if (!installed || this.whatsNew.installedNotes().length === 0) return [];
+    return [
+      {
+        id: 'whats-new',
+        label: "What's new",
+        detail: `In Cauce ${installed}`,
+        group: 'Actions',
+        icon: 'sparkles',
+        run: () => void this.whatsNew.showInstalled(),
+      },
+    ];
+  }
+
   private onOpened(): void {
     this.focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.query.set('');
@@ -186,6 +204,7 @@ export class CommandPaletteComponent {
       { injector: this.injector },
     );
     void this.loadIndex();
+    void this.whatsNew.load();
   }
 
   private async loadIndex(): Promise<void> {

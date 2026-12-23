@@ -10,4 +10,6 @@ export abstract class PreferencesRepository {
   abstract updateAppearance(appearance: Partial<UserAppearance>): Promise<UserAppearance>;
   abstract resetPreferences(): Promise<ModulePreferences>;
   abstract getAccountStats(): Promise<AccountStats>;
+  abstract getLastSeenVersion(): Promise<string | null>;
+  abstract updateLastSeenVersion(lastSeenVersion: string): Promise<void>;
 }

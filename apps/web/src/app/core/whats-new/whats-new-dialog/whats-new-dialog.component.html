@@ -1,0 +1,55 @@
+<section class="w-full p-6" aria-labelledby="whats-new-title">
+  <header class="flex items-start justify-between gap-3">
+    <div>
+      <p class="font-mono text-[0.72rem] text-accent-ink">{{ eyebrow() }}</p>
+      <h2 id="whats-new-title" class="display mt-1 text-[1.25rem] font-semibold">
+        What's new in Cauce
+      </h2>
+    </div>
+    <button
+      type="button"
+      (click)="close()"
+      class="-m-1 rounded-lg p-2 text-ink-dim transition-colors hover:bg-surface-overlay hover:text-ink-strong"
+      aria-label="Close what's new"
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="mt-5 flex flex-col divide-y divide-line-soft">
+    @for (release of data.notes; track release.version) {
+      <article class="py-4 first:pt-0 last:pb-0">
+        <h3 class="flex items-baseline gap-2">
+          <span class="text-[0.95rem] font-semibold text-ink-strong">{{ release.title }}</span>
+          <span class="font-mono text-[0.72rem] text-ink-dim">{{ release.version }}</span>
+        </h3>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-body">
+          @for (point of release.points; track point) {
+            <li>{{ point }}</li>
+          }
+        </ul>
+      </article>
+    }
+  </div>
+
+  <footer
+    class="mt-6 flex items-center gap-3"
+    [class.justify-between]="data.afterUpdate"
+    [class.justify-end]="!data.afterUpdate"
+  >
+    @if (data.afterUpdate) {
+      <p class="text-xs text-ink-dim">You can read this again in Settings.</p>
+    }
+    <button type="button" class="btn btn-primary" cdkFocusInitial (click)="close()">Got it</button>
+  </footer>
+</section>

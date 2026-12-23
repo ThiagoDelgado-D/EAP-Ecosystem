@@ -9,6 +9,9 @@ import { LearningPathRepository } from '@features/learning-path/domain/learning-
 import { mockLearningPathRepository } from '@features/learning-path/application/mocks/mock-learning-path.repository';
 import { CaptureSheetService } from '@core/capture/capture-sheet.service';
 import { ThemeService } from '@core/theme/theme.service';
+import type { ReleaseNotes } from '@core/whats-new/whats-new';
+import { INSTALLED_RELEASE } from '@core/whats-new/whats-new.fixtures';
+import { WhatsNewStore } from '@core/whats-new/whats-new.store';
 import { CommandPaletteComponent } from './command-palette.component';
 import { CommandPaletteService } from './command-palette.service';
 import { commandPaletteFixtures } from './command-palette.fixtures';
@@ -19,6 +22,12 @@ describe('CommandPaletteComponent', () => {
   let palette: CommandPaletteService;
   let fixture: ComponentFixture<CommandPaletteComponent>;
   let component: CommandPaletteComponent;
+  let whatsNew: {
+    installedVersion: ReturnType<typeof signal<string | null>>;
+    installedNotes: ReturnType<typeof signal<readonly ReleaseNotes[]>>;
+    load: ReturnType<typeof vi.fn>;
+    showInstalled: ReturnType<typeof vi.fn>;
+  };
 
   function press(key: string, init: KeyboardEventInit = {}): void {
     window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
@@ -41,6 +50,12 @@ describe('CommandPaletteComponent', () => {
   beforeEach(() => {
     fixtures = commandPaletteFixtures();
     router = { navigate: vi.fn().mockResolvedValue(true) };
+    whatsNew = {
+      installedVersion: signal<string | null>(null),
+      installedNotes: signal<readonly ReleaseNotes[]>([]),
+      load: vi.fn().mockResolvedValue(undefined),
+      showInstalled: vi.fn().mockResolvedValue(undefined),
+    };
     const learningResourceRepository = mockLearningResourceRepository({
       resources: [fixtures.rustBookResource, fixtures.kubernetesTalkResource],
     });
@@ -55,6 +70,7 @@ describe('CommandPaletteComponent', () => {
         { provide: LearningResourceRepository, useValue: learningResourceRepository },
         { provide: LearningPathRepository, useValue: learningPathRepository },
         { provide: ThemeService, useValue: { theme: signal('ink'), toggle: vi.fn() } },
+        { provide: WhatsNewStore, useValue: whatsNew },
       ],
     });
     signInLearnerWith([
@@ -166,5 +182,36 @@ describe('CommandPaletteComponent', () => {
 
     expect(commandIds).toContain('go-pomodoro');
     expect(commandIds).not.toContain('go-summary');
+  });
+
+  test('should ask for the installed version when it opens', async () => {
+    await openWithLoadedIndex();
+
+    expect(whatsNew.load).toHaveBeenCalledOnce();
+  });
+
+  test("should open what's new for the installed version on the desktop", async () => {
+    whatsNew.installedVersion.set(INSTALLED_RELEASE.version);
+    whatsNew.installedNotes.set([INSTALLED_RELEASE]);
+    await openWithLoadedIndex();
+    typeQuery("what's new");
+
+    pressInInput('Enter');
+
+    expect(whatsNew.showInstalled).toHaveBeenCalledOnce();
+    expect(palette.isOpen()).toBe(false);
+  });
+
+  test("should leave what's new out where there is no installed version", async () => {
+    await openWithLoadedIndex();
+
+    expect(component.items().map((item) => item.id)).not.toContain('whats-new');
+  });
+
+  test("should leave what's new out for a version without notes", async () => {
+    whatsNew.installedVersion.set(INSTALLED_RELEASE.version);
+    await openWithLoadedIndex();
+
+    expect(component.items().map((item) => item.id)).not.toContain('whats-new');
   });
 });

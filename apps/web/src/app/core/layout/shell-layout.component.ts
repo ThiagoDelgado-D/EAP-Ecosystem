@@ -20,6 +20,7 @@ import {
 import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 import { RecoveryKeyReminderComponent } from '@core/host/recovery-key-reminder/recovery-key-reminder.component';
 import { BackupReminderComponent } from '@core/host/backup-reminder/backup-reminder.component';
+import { WhatsNewPromptComponent } from '@core/whats-new/whats-new-prompt/whats-new-prompt.component';
 
 const MENTAL_STATE_TONES: Record<MentalStateType, string> = {
   deep_focus: 'deep-focus',
@@ -40,6 +41,7 @@ const MENTAL_STATE_TONES: Record<MentalStateType, string> = {
     BrandMarkComponent,
     RecoveryKeyReminderComponent,
     BackupReminderComponent,
+    WhatsNewPromptComponent,
   ],
   templateUrl: './shell-layout.component.html',
 })

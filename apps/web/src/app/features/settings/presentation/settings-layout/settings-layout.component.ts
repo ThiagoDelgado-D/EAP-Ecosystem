@@ -9,6 +9,8 @@ import { SecurityComponent } from '@features/settings/presentation/security/secu
 import { NotificationsComponent } from '@features/settings/presentation/notifications/notifications.component';
 import { ImportExportComponent } from '@features/settings/presentation/import-export/import-export.component';
 import { DangerZoneComponent } from '@features/settings/presentation/danger-zone/danger-zone.component';
+import { UpdatesCardComponent } from '@features/settings/presentation/updates/updates-card/updates-card.component';
+import { WhatsNewStore } from '@core/whats-new/whats-new.store';
 import { RevealDirective } from '@shared/components/reveal/reveal.directive';
 import { AuthStore } from '@features/auth/application/auth.store';
 import { CAPABILITY_KEY } from '@features/auth/domain/auth.model';
@@ -37,6 +39,7 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
   ['sessions', 'Sessions', 'Active sessions', 'Devices with a live token. Revoke any without closing this one.'],
   ['security', 'Security', 'Login & security', 'Manage sign-in methods and security settings.'],
   ['notifications', 'Notifications', 'Notifications', 'Control what you get notified about.'],
+  ['updates', 'Updates', 'Updates', 'The version on this computer and what changed in it.'],
   ['data', 'Data', 'Import & export', 'Back up your data or migrate from another tool.'],
   ['danger', 'Danger zone', 'Danger zone', 'Irreversible actions for your account.'],
 ];
@@ -55,6 +58,7 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
     NotificationsComponent,
     ImportExportComponent,
     DangerZoneComponent,
+    UpdatesCardComponent,
     RevealDirective,
   ],
   providers: [
@@ -68,15 +72,17 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
 export class SettingsLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly authStore = inject(AuthStore);
   private readonly preferencesService = inject(PreferencesService);
+  private readonly whatsNew = inject(WhatsNewStore);
 
   readonly displayName = this.authStore.displayName;
   readonly accountEmail = () => this.authStore.currentUser()?.email ?? null;
   readonly accountStats = this.preferencesService.accountStats;
   readonly showPomodoro = computed(() => this.authStore.isEnabled(CAPABILITY_KEY.POMODORO));
+  readonly showUpdates = computed(() => this.whatsNew.installedVersion() !== null);
   readonly sections = computed<SettingsSection[]>(() =>
-    SETTINGS_SECTIONS_DATA.filter(([id]) => id !== 'pomodoro' || this.showPomodoro()).map(
-      ([id, label, title, detail]) => ({ id, label, title, detail }),
-    ),
+    SETTINGS_SECTIONS_DATA.filter(([id]) => id !== 'pomodoro' || this.showPomodoro())
+      .filter(([id]) => id !== 'updates' || this.showUpdates())
+      .map(([id, label, title, detail]) => ({ id, label, title, detail })),
   );
 
   readonly activeSection = signal('account');
@@ -87,6 +93,7 @@ export class SettingsLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 
   ngOnInit(): void {
     void this.preferencesService.loadAccountStats();
+    void this.whatsNew.load();
   }
 
   ngAfterViewInit(): void {

@@ -21,6 +21,10 @@ export interface AppearanceDto {
   };
 }
 
+export interface LastSeenVersionDto {
+  lastSeenVersion: string | null;
+}
+
 export interface AccountStatsDto {
   resources: number;
   paths: number;
