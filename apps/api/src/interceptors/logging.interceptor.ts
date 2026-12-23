@@ -26,7 +26,7 @@ export class LoggingInterceptor implements NestInterceptor {
           const res = ctx.getResponse<Response>();
           this.logResponse(
             req.method,
-            req.url,
+            req.path,
             handlerName,
             res.statusCode,
             Date.now() - start,
@@ -35,7 +35,7 @@ export class LoggingInterceptor implements NestInterceptor {
         error: (err: { status?: number }) => {
           this.logResponse(
             req.method,
-            req.url,
+            req.path,
             handlerName,
             err.status ?? 500,
             Date.now() - start,
@@ -46,37 +46,20 @@ export class LoggingInterceptor implements NestInterceptor {
   }
 
   private logRequest(req: Request, handlerName: string): void {
-    const { method, url, body, query } = req;
-
-    const hasBody =
-      ["POST", "PATCH", "PUT"].includes(method) &&
-      body &&
-      Object.keys(body).length > 0;
-
-    const hasQuery = query && Object.keys(query).length > 0;
-
-    const header = `→ ${method.padEnd(6)} [${handlerName}]`.padEnd(32) + ` ${url}`;
+    const header = `→ ${req.method.padEnd(6)} [${handlerName}]`.padEnd(32) + ` ${req.path}`;
     this.logger.log(header);
-
-    if (hasQuery) {
-      this.logger.debug(`  query: ${this.serialize(query)}`);
-    }
-
-    if (hasBody) {
-      this.logger.log(`  body:  ${this.serialize(body)}`);
-    }
   }
 
   private logResponse(
     method: string,
-    url: string,
+    path: string,
     handlerName: string,
     statusCode: number,
     duration: number,
   ): void {
     const icon = statusCode >= 500 ? "✕" : statusCode >= 400 ? "!" : "←";
     const label = `${icon} ${statusCode}`;
-    const msg = `${label.padEnd(8)} [${handlerName}]`.padEnd(32) + ` ${url}  +${duration}ms`;
+    const msg = `${label.padEnd(8)} [${handlerName}]`.padEnd(32) + ` ${path}  +${duration}ms`;
 
     if (statusCode >= 500) {
       this.logger.error(msg);
@@ -85,10 +68,5 @@ export class LoggingInterceptor implements NestInterceptor {
     } else {
       this.logger.log(msg);
     }
-  }
-
-  private serialize(obj: unknown): string {
-    const str = JSON.stringify(obj);
-    return str.length > 300 ? str.slice(0, 300) + "…" : str;
   }
 }

@@ -26,7 +26,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       response.status(exception.getStatus()).json(toErrorBody(new UnexpectedError()));
       return;
     }
-    console.error("Unexpected error:", exception);
+    console.error("Unexpected error:", describeWithoutItsData(exception));
     response.status(500).json(toErrorBody(new UnexpectedError()));
   }
+}
+
+function describeWithoutItsData(exception: unknown): string {
+  if (exception instanceof Error) return exception.stack ?? exception.name;
+  return typeof exception;
 }

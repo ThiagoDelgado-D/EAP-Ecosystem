@@ -7,12 +7,20 @@ import {
   UnauthorizedException,
   type INestApplication,
 } from "@nestjs/common";
+import { format } from "node:util";
+import { faker } from "@faker-js/faker";
+import { jest } from "@jest/globals";
 import request from "supertest";
 import { TooManyRequestsError, UnauthorizedError, UnexpectedError } from "domain-lib";
 import { GlobalExceptionFilter } from "./http-exception-filter.js";
 import { ApiErrorException } from "../errors/api-error-exception.js";
 
 const RETRY_AFTER_SECONDS = 42;
+const REFRESH_TOKEN = faker.string.alphanumeric(48);
+const SIGN_IN_CODE = faker.string.numeric({
+  length: 6,
+  allowLeadingZeros: false,
+});
 
 @Controller("test")
 class TestController {
@@ -37,6 +45,21 @@ class TestController {
   @Get("unknown-error")
   throwUnknown() {
     throw new Error("unexpected");
+  }
+
+  @Get("failed-query")
+  throwFailedQuery() {
+    throw Object.assign(new Error("the session update failed"), {
+      parameters: [REFRESH_TOKEN],
+    });
+  }
+
+  @Get("thrown-value")
+  throwValue() {
+    throw {
+      email: faker.internet.email({ firstName: "Lucía" }),
+      code: SIGN_IN_CODE,
+    };
   }
 }
 
@@ -84,5 +107,31 @@ describe("GlobalExceptionFilter", () => {
       .get("/test/unknown-error")
       .expect(HttpStatus.INTERNAL_SERVER_ERROR)
       .expect({ error: new UnexpectedError().name });
+  });
+
+  describe("when it logs an unknown error", () => {
+    let loggedText: string;
+
+    beforeEach(() => {
+      loggedText = "";
+      jest.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+        loggedText += format(...args);
+      });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it("should keep the data attached to the error out of the log", async () => {
+      await request(app.getHttpServer()).get("/test/failed-query");
+
+      expect(loggedText).toContain("the session update failed");
+      expect(loggedText).not.toContain(REFRESH_TOKEN);
+    });
+
+    it("should keep a thrown value that is not an Error out of the log", async () => {
+      await request(app.getHttpServer()).get("/test/thrown-value");
+
+      expect(loggedText).not.toContain(SIGN_IN_CODE);
+    });
   });
 });
