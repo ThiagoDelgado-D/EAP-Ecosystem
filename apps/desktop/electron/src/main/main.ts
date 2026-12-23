@@ -196,7 +196,7 @@ app
         recoveryKey,
         chooseSecondBackupFolder,
         appUpdates,
-        { inPlaceUpdates, backups: true },
+        { inPlaceUpdates, backups: true, appVersion: app.getVersion() },
       ),
       () => runningApi.origin,
     );

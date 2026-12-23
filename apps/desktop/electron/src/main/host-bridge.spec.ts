@@ -71,7 +71,11 @@ describe("hostBridgeHandlers", () => {
     restart: Mock<() => Promise<RestartToUpdateOutcome>>;
   };
   let handlers: BridgeHandlers;
-  const packagedOnWindows: HostFacts = { inPlaceUpdates: true, backups: true };
+  const packagedOnWindows: HostFacts = {
+    inPlaceUpdates: true,
+    backups: true,
+    appVersion: "1.0.4",
+  };
 
   beforeEach(() => {
     localAccess = { requestSession: vi.fn(), createProfile: vi.fn() };
