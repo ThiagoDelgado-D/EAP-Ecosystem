@@ -47,7 +47,7 @@ sequenceDiagram
    framework's 401 becomes `UNAUTHORIZED_ERROR`. Any other HTTP exception,
    such as an unknown route or a body too large, and any unexpected
    exception become `UNEXPECTED_ERROR`, the latter with a 500 and a log
-   line. DTO validation goes through `toValidationException`, which answers
+   line holding only its stack. DTO validation goes through `toValidationException`, which answers
    `VALIDATION_ERROR` with the message of each invalid field. The per-IP
    rate limiter answers `TOO_MANY_REQUESTS_ERROR`.
 5. **The web client shares the types.** `core/errors/app-domain-error.ts`
@@ -134,6 +134,10 @@ The web client's test doubles began rejecting with the API's own errors
 instead of generic ones, in Pomodoro ([#343]) and in the library and
 Learning Paths ([#345]).
 
+### 2026-12-23 — Unexpected errors log only their stack
+
+An unexpected error was logged as the whole object, with whatever data was attached to it, such as the parameters of a failed query. It is now logged by its stack, and a thrown value that isn't an `Error` by its type ([#568]).
+
 ## Known limits and deferred
 
 - **Names are unique by convention.** Nothing checks across modules that two
@@ -168,3 +172,4 @@ Learning Paths ([#345]).
 [#336]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/336
 [#343]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/343
 [#345]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/345
+[#568]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/568
