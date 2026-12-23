@@ -43,6 +43,12 @@ interface Outcome {
 
 const shellFolder = join(dirname(fileURLToPath(import.meta.url)), "..");
 const smokeFolder = join(shellFolder, "smoke");
+const shellVersion = (): string =>
+  (
+    JSON.parse(readFileSync(join(shellFolder, "package.json"), "utf8")) as {
+      version: string;
+    }
+  ).version;
 const electronBinary = electronPath as unknown as string;
 const isLinux = process.platform === "linux";
 const everywhere: NodeJS.Platform[] = ["linux", "win32"];
@@ -799,6 +805,13 @@ const probeWindow = async (
     "backups supported by the host",
     await evaluate("window.cauceHost.getHostFacts().then((facts) => facts.backups)"),
     true,
+  );
+  check(
+    "installed version told to the page",
+    await evaluate(
+      "window.cauceHost.getHostFacts().then((facts) => facts.appVersion)",
+    ),
+    shellVersion(),
   );
   check(
     "no updates in place outside an installed app",
