@@ -104,6 +104,7 @@ export const verifySignIn = async (
       widgetConfig: [],
       appearance: { ...DEFAULT_APPEARANCE },
       intake: null,
+      lastSeenVersion: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

@@ -59,6 +59,7 @@ export class TypeOrmUserRepository implements IUserRepository {
         weeklyGoalMinutes: entity.weeklyGoalMinutes ?? DEFAULT_APPEARANCE.weeklyGoalMinutes,
       },
       intake: this.toIntake(entity.intake),
+      lastSeenVersion: entity.lastSeenVersion ?? null,
       bio: entity.bio ?? undefined,
       avatar: (entity.avatar as UUID) ?? undefined,
       createdAt: entity.createdAt,
@@ -93,6 +94,7 @@ export class TypeOrmUserRepository implements IUserRepository {
     entity.compactMode = user.appearance.compactMode;
     entity.weeklyGoalMinutes = user.appearance.weeklyGoalMinutes;
     entity.intake = user.intake;
+    entity.lastSeenVersion = user.lastSeenVersion;
     entity.bio = user.bio ?? null;
     entity.avatar = user.avatar ?? null;
     return entity;

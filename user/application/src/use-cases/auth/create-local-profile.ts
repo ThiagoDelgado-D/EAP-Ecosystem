@@ -57,6 +57,7 @@ export const createLocalProfile = async (
     widgetConfig: [],
     appearance: { ...DEFAULT_APPEARANCE },
     intake: null,
+    lastSeenVersion: null,
     createdAt: now,
     updatedAt: now,
   };

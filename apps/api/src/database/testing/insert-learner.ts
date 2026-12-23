@@ -7,7 +7,7 @@ export const insertLearner = async (db: DataSource): Promise<UUID> => {
   await db
     .createQueryBuilder()
     .insert()
-    .into("users")
+    .into("users", ["id", "email", "firstName", "lastName"])
     .values({
       id: learnerId,
       email: `${learnerId}@example.test`,

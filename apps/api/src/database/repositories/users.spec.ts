@@ -107,6 +107,18 @@ describe(`learner preferences on ${testDatabaseEngine}`, () => {
     expect(newLearner?.enabledModules).toEqual([...DEFAULT_ENABLED_MODULES]);
     expect(newLearner?.widgetConfig).toEqual([]);
     expect(newLearner?.intake).toBeNull();
+    expect(newLearner?.lastSeenVersion).toBeNull();
+  });
+
+  test("should remember the last app version the learner saw", async () => {
+    const learner = generateUser();
+    await users.save(learner);
+    const seenVersion = faker.system.semver();
+
+    await users.update({ ...learner, lastSeenVersion: seenVersion });
+
+    const savedLearner = await users.findById(learner.id);
+    expect(savedLearner?.lastSeenVersion).toBe(seenVersion);
   });
 });
 

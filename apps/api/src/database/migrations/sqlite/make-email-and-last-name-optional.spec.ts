@@ -6,7 +6,10 @@ import type { DataSource } from "typeorm";
 import { createDbMock, sqliteMigrationsThrough } from "../../testing/create-db-mock.js";
 import { insertLearner } from "../../testing/insert-learner.js";
 import { AddResourceTypeCatalog1780500000000 } from "./1780500000000-add-resource-type-catalog.js";
-import { ForeignKeysEnabledError } from "./1780700000000-make-email-and-last-name-optional.js";
+import {
+  ForeignKeysEnabledError,
+  MakeEmailAndLastNameOptional1780700000000,
+} from "./1780700000000-make-email-and-last-name-optional.js";
 
 describe("Optional email and last name migration on SQLite", () => {
   let directory: string;
@@ -27,6 +30,12 @@ describe("Optional email and last name migration on SQLite", () => {
     createDbMock(databasePath, sqliteMigrationsThrough(AddResourceTypeCatalog1780500000000));
 
   const openCurrentVersion = () => createDbMock(databasePath);
+
+  const openThisVersion = () =>
+    createDbMock(
+      databasePath,
+      sqliteMigrationsThrough(MakeEmailAndLastNameOptional1780700000000),
+    );
 
   const signInLearner = async (learnerId: string) => {
     await db.query(
@@ -79,7 +88,7 @@ describe("Optional email and last name migration on SQLite", () => {
   });
 
   test("should refuse to revert with foreign keys on instead of deleting the learners' data", async () => {
-    db = await openCurrentVersion();
+    db = await openThisVersion();
     const signedInLearnerId = await insertLearner(db);
     await signInLearner(signedInLearnerId);
 
@@ -91,7 +100,7 @@ describe("Optional email and last name migration on SQLite", () => {
   });
 
   test("should give a profile without a last name an empty one when reverted", async () => {
-    db = await openCurrentVersion();
+    db = await openThisVersion();
     const profileId = randomUUID();
     await db.query(
       `INSERT INTO users (id, email, "firstName") VALUES (?, ?, 'Grace')`,
@@ -107,7 +116,7 @@ describe("Optional email and last name migration on SQLite", () => {
   });
 
   test("should refuse to revert while a profile has no email", async () => {
-    db = await openCurrentVersion();
+    db = await openThisVersion();
     const localProfileId = randomUUID();
     await db.query(`INSERT INTO users (id, "firstName") VALUES (?, 'Ada')`, [localProfileId]);
 

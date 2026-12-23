@@ -63,6 +63,7 @@ export const generateUser = (opts?: Partial<User>): User => ({
   widgetConfig: [],
   appearance: { ...DEFAULT_APPEARANCE },
   intake: null,
+  lastSeenVersion: null,
   createdAt: faker.date.recent(),
   updatedAt: faker.date.recent(),
   ...opts,

@@ -19,9 +19,11 @@ import {
   getAccountStats,
   getEnabledModules,
   getWidgetConfig,
+  getLastSeenVersion,
   getUserAppearance,
   updateEnabledModules,
   updateWidgetConfig,
+  updateLastSeenVersion,
   updateUserAppearance,
   resetPreferences,
   previewIntakeSetup,
@@ -31,6 +33,7 @@ import {
 import { BaseError, type UUID } from "domain-lib";
 import { UpdateEnabledModulesDto } from "./dto/request/update-enabled-modules.dto.js";
 import { UpdateWidgetConfigDto } from "./dto/request/update-widget-config.dto.js";
+import { UpdateLastSeenVersionDto } from "./dto/request/update-last-seen-version.dto.js";
 import { UpdateUserAppearanceDto } from "./dto/request/update-user-appearance.dto.js";
 import { IntakeAnswersDto } from "./dto/request/intake-answers.dto.js";
 import { ApplyIntakeDto } from "./dto/request/apply-intake.dto.js";
@@ -102,6 +105,30 @@ export class PreferencesController {
     const result = await updateWidgetConfig(
       { userRepository: this.userRepository },
       { userId, widgetConfig: dto.widgetConfig },
+    );
+    if (result instanceof BaseError) throw toHttpException(result);
+    return result;
+  }
+
+  @Get("last-seen-version")
+  async getLastSeenVersion(@CurrentUserId() userId: UUID) {
+    const result = await getLastSeenVersion(
+      { userRepository: this.userRepository },
+      { userId },
+    );
+    if (result instanceof BaseError) throw toHttpException(result);
+    return result;
+  }
+
+  @Patch("last-seen-version")
+  @HttpCode(200)
+  async updateLastSeenVersion(
+    @Body() dto: UpdateLastSeenVersionDto,
+    @CurrentUserId() userId: UUID,
+  ) {
+    const result = await updateLastSeenVersion(
+      { userRepository: this.userRepository },
+      { userId, lastSeenVersion: dto.lastSeenVersion },
     );
     if (result instanceof BaseError) throw toHttpException(result);
     return result;
