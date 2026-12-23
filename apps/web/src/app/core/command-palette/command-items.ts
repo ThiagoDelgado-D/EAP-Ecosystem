@@ -16,6 +16,7 @@ export type CommandIcon =
   | 'file'
   | 'sun'
   | 'moon'
+  | 'sparkles'
   | 'search';
 
 export interface CommandItem {
