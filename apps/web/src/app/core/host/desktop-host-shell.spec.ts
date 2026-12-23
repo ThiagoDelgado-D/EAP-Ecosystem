@@ -64,4 +64,15 @@ describe('DesktopHostShell', () => {
     });
     expect(bridge.chooseSecondBackupFolder).toHaveBeenCalledOnce();
   });
+
+  test('should pass update status, checks and the restart to the shell', async () => {
+    const bridge = shellBridge();
+    const host = new DesktopHostShell(bridge);
+
+    await expect(host.getUpdateStatus()).resolves.toEqual({ state: 'ready', version: '1.0.3' });
+    await expect(host.checkForUpdates()).resolves.toEqual({ state: 'up-to-date' });
+    await expect(host.setUpdateChecks(false)).resolves.toEqual({ state: 'off' });
+    await expect(host.restartToUpdate()).resolves.toBe('later');
+    expect(bridge.setUpdateChecks).toHaveBeenCalledWith(false);
+  });
 });

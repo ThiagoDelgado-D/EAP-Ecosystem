@@ -9,6 +9,7 @@ import type {
 } from "desktop-channel";
 import type { LocalAccessClient } from "./local-access.js";
 import type { RecoveryKeyHost } from "./recovery-key/recovery-key-host.js";
+import type { UpdatesHost } from "./updates/updates-host.js";
 
 export type BridgeHandlers = Record<
   HostOperation,
@@ -21,8 +22,6 @@ export class LocalAccessUnavailableError extends Error {
     this.name = "LocalAccessUnavailableError";
   }
 }
-
-const HOST_FACTS: HostFacts = { inPlaceUpdates: false, backups: true };
 
 const isOptionalString = (value: unknown): boolean =>
   value === undefined || value === null || typeof value === "string";
@@ -61,8 +60,10 @@ export const hostBridgeHandlers = (
     "prepare" | "status" | "show" | "test" | "replace"
   >,
   chooseSecondBackupFolder: () => Promise<SecondBackupFolderChoice>,
+  updates: Pick<UpdatesHost, "status" | "check" | "setChecks" | "restart">,
+  facts: HostFacts,
 ): BridgeHandlers => ({
-  getHostFacts: () => Promise.resolve(HOST_FACTS),
+  getHostFacts: () => Promise.resolve(facts),
   getLaunchState: () => Promise.resolve(state.launchState),
   createProfile: async (value) => {
     if (state.launchState.step === "ready") {
@@ -92,4 +93,11 @@ export const hostBridgeHandlers = (
   testRecoveryKey: () => recoveryKey.test(),
   replaceRecoveryKey: () => recoveryKey.replace(),
   chooseSecondBackupFolder: () => chooseSecondBackupFolder(),
+  getUpdateStatus: () => Promise.resolve(updates.status()),
+  checkForUpdates: () => updates.check(),
+  setUpdateChecks: (enabled) =>
+    typeof enabled === "boolean"
+      ? updates.setChecks(enabled)
+      : Promise.resolve(updates.status()),
+  restartToUpdate: () => updates.restart(),
 });

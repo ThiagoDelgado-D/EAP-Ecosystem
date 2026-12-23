@@ -6,7 +6,9 @@ import {
   type ProfileCreation,
   type RecoveryKeyOutcome,
   type RecoveryKeyStatus,
+  type RestartToUpdateOutcome,
   type SecondBackupFolderChoice,
+  type UpdateStatus,
 } from "desktop-channel";
 
 export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
@@ -22,9 +24,7 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
       lastName,
     }) as Promise<ProfileCreation>,
   getRecoveryKeyStatus: () =>
-    invoke(
-      HOST_OPERATIONS.getRecoveryKeyStatus,
-    ) as Promise<RecoveryKeyStatus>,
+    invoke(HOST_OPERATIONS.getRecoveryKeyStatus) as Promise<RecoveryKeyStatus>,
   showRecoveryKey: () =>
     invoke(HOST_OPERATIONS.showRecoveryKey) as Promise<RecoveryKeyOutcome>,
   testRecoveryKey: () =>
@@ -35,4 +35,15 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
     invoke(
       HOST_OPERATIONS.chooseSecondBackupFolder,
     ) as Promise<SecondBackupFolderChoice>,
+  getUpdateStatus: () =>
+    invoke(HOST_OPERATIONS.getUpdateStatus) as Promise<UpdateStatus>,
+  checkForUpdates: () =>
+    invoke(HOST_OPERATIONS.checkForUpdates) as Promise<UpdateStatus>,
+  setUpdateChecks: (enabled) =>
+    invoke(
+      HOST_OPERATIONS.setUpdateChecks,
+      enabled === true,
+    ) as Promise<UpdateStatus>,
+  restartToUpdate: () =>
+    invoke(HOST_OPERATIONS.restartToUpdate) as Promise<RestartToUpdateOutcome>,
 });
