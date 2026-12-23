@@ -1,0 +1,13 @@
+@if (installedVersion(); as version) {
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-soft bg-surface-overlay p-4"
+  >
+    <div class="min-w-0">
+      <p class="text-sm font-semibold text-ink-strong">Cauce {{ version }}</p>
+      <p class="mt-0.5 text-xs text-ink-dim">The version on this computer.</p>
+    </div>
+    @if (hasNotes()) {
+      <button type="button" class="btn btn-outline" (click)="showWhatsNew()">What's new</button>
+    }
+  </div>
+}

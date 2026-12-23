@@ -1,4 +1,4 @@
-import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { HostShell } from '@core/host/host-shell';
@@ -25,6 +25,10 @@ export class WhatsNewStore {
   private checking: Promise<void> | undefined;
 
   readonly installedVersion = signal<string | null>(null);
+  readonly installedNotes = computed(() => {
+    const installed = this.installedVersion();
+    return installed ? notesInRange(this.notes, { after: null, upTo: installed }) : [];
+  });
 
   load(): Promise<void> {
     this.loading ??= this.host
@@ -36,6 +40,16 @@ export class WhatsNewStore {
   showAfterUpdate(): Promise<void> {
     this.checking ??= this.checkOnce().catch(() => undefined);
     return this.checking;
+  }
+
+  showInstalled(): Promise<void> {
+    const installed = this.installedVersion();
+    if (!installed) return Promise.resolve();
+    return this.open({
+      installedVersion: installed,
+      notes: this.installedNotes(),
+      afterUpdate: false,
+    });
   }
 
   private async checkOnce(): Promise<void> {
@@ -58,7 +72,13 @@ export class WhatsNewStore {
   private async open(data: WhatsNewDialogData): Promise<void> {
     const dialogRef = this.dialog.open<WhatsNewDialogComponent, WhatsNewDialogData>(
       WhatsNewDialogComponent,
-      { data, panelClass: 'app-dialog', width: '440px', maxWidth: 'calc(100vw - 2rem)' },
+      {
+        data,
+        panelClass: 'app-dialog',
+        width: '440px',
+        maxWidth: 'calc(100vw - 2rem)',
+        maxHeight: 'calc(100vh - 2rem)',
+      },
     );
     await firstValueFrom(dialogRef.afterClosed());
   }

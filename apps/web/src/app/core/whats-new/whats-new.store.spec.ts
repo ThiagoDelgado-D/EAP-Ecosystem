@@ -141,6 +141,31 @@ describe('WhatsNewStore', () => {
     expect(dialog.open).toHaveBeenCalledOnce();
   });
 
+  test('opens every release up to the installed one when asked from Settings', async () => {
+    const store = setup(INSTALLED_RELEASE.version, installed(INSTALLED_RELEASE.version));
+    await store.load();
+
+    const showing = store.showInstalled();
+    closeDialog();
+    await showing;
+
+    expect(shownData()).toEqual({
+      installedVersion: INSTALLED_RELEASE.version,
+      notes: [INSTALLED_RELEASE, SKIPPED_RELEASE, FIRST_RELEASE],
+      afterUpdate: false,
+    });
+  });
+
+  test('has no notes to show in a browser', async () => {
+    const store = setup(null, NOTHING_SUPPORTED);
+    await store.load();
+
+    await store.showInstalled();
+
+    expect(store.installedNotes()).toEqual([]);
+    expect(dialog.open).not.toHaveBeenCalled();
+  });
+
   test('stays quiet when the last seen version cannot be read', async () => {
     const store = setup(FIRST_RELEASE.version, installed(INSTALLED_RELEASE.version));
     vi.spyOn(preferences, 'getLastSeenVersion').mockRejectedValue(new Error('offline'));
