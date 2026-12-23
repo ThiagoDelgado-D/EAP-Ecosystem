@@ -180,6 +180,52 @@ A folder left by an interrupted copy has no envelope, so nothing says which prof
 - **Treating the copy before migrating like any other:** the daily copy of the same day replaces it before a quiet problem shows.
 - **Resuming an interrupted copy:** the copy is written in one pass, and resuming would trust a file a stopped process left.
 
+## Revision 2026-12-23 — Where the reminder lives
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+The first version of the reminder (#544) shipped as a full-width banner above every screen, under the recovery key's own banner, each with a primary button. Checking it in the app (#552) showed that the two stack when both apply, that in the dark theme their buttons are the loudest thing on every screen, and that "there is no second folder yet" is a step still to take rather than a problem that needs attention right now.
+
+### What the original decision assumed
+
+That one reminder, shaped like the one for an unconfirmed recovery key, covers both a missing second folder and an old backup, without saying where it lives.
+
+### Why it changed
+
+- A missing second folder and an unconfirmed recovery key are steps a new profile hasn't taken yet. Shown on every screen until they are done, they compete with the learner's own work and train them to ignore the banner.
+- An old backup, or a second folder that is set but can't be reached, is different: something that was working stopped, and the learner should see it wherever they are.
+- Separating the two lets the steps show progress, so the learner sees how close they are to done rather than a list of warnings.
+
+### New decision
+
+#### A checklist for the steps
+
+The steps that protect the learner's data form a checklist, "Protect your data": encrypted on this computer, done from the start; the recovery key saved; a second backup folder added. Each step left has one line on why it matters and a link to do it. The checklist exists only where the host keeps a recovery key and backs up, and disappears once every step is done.
+
+It lives in a card on Home, among the other cards, and in the sidebar, above the account, as a small progress ring with the steps left that opens the same checklist from any screen. Neither has a way to dismiss it: the card takes space only on Home, and the ring is one line.
+
+#### A banner only for an active risk
+
+The banner at the top of the app stays only for a second folder that is set but can't be reached, or a last backup older than three days. It is one line with a link to fix the cause, and goes away once the cause is fixed. The recovery key no longer has a banner of its own.
+
+### Consequences of the revision
+
+#### Positive
+
+- Every screen but Home is free of reminders while nothing is wrong.
+- The banner keeps its weight: when it shows, something stopped working.
+
+#### Negative
+
+- A learner who never opens Home and never notices the ring may not add a second folder; the sidebar ring is the only place it shows outside Home.
+
+### Alternatives rejected in this revision
+
+- **Keeping one banner per reminder, with a way to dismiss it:** the steps still compete with the work on every screen, and a dismissed reminder for a missing second folder has nowhere to come back from.
+- **A dialog at launch listing the steps:** it interrupts the learner before they can do anything else, every launch until the steps are done.
+
 ## References
 
 - ADR-0017: Mobile client strategy — points to the offline sync decision that sharing a profile across computers belongs to
@@ -197,3 +243,7 @@ Revision 2026-12-18 — which copies retention keeps:
 
 - Restic, removing backup snapshots (restic.readthedocs.io) — keeps the newest snapshot of each of the most recent days, weeks and months that have one, by calendar boundaries
 - Duplicati, retention settings (docs.duplicati.com) — keeps one backup per interval within windows of time measured back from now
+
+Revision 2026-12-23 — where the reminder lives:
+
+- ADR-0020: Authentication architecture (revision 2026-12-17) — confirming the recovery key can wait, so its reminder is a step the checklist keeps rather than a blocking screen
