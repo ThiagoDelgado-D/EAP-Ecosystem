@@ -125,7 +125,7 @@ as an injected `CurrentUser`, never as a field of the request model
   name step then asks for a first name and an optional last name, creates
   the profile through the host port, and refreshes, which opens the session
   the shell just placed.
-- Once the profile exists, the onboarding asks the host port to show the recovery key and waits: the shell shows it in a window of its own, so the words never reach the web client. Confirmed or left for later, the onboarding goes on; a closed window leaves a screen that shows it again. While the key isn't confirmed, `RecoveryKeyReminderComponent` keeps a reminder at the top of the app.
+- Once the profile exists, the onboarding asks the host port to show the recovery key and waits: the shell shows it in a window of its own, so the words never reach the web client. Confirmed or left for later, the onboarding goes on; a closed window leaves a screen that shows it again. While the key isn't confirmed, saving it is a step of the "Protect your data" checklist, shown on Home and behind a progress ring in the sidebar (`ProtectDataChecklistComponent`, `ProtectDataRingComponent`).
 - On the desktop, Settings → Login & security holds the recovery key: a pending one can be shown again, a confirmed one tested or replaced. Testing asks for all 12 words in the shell's window and checks they open the database key; replacing shows new words and keeps the current key until three of them are typed back.
 - `tokenRefreshInterceptor` handles a 401: it retries with the current token
   if another refresh already renewed it, and otherwise refreshes and
@@ -261,9 +261,13 @@ The recovery key existed only as a module. Right after the profile is created, t
 
 Settings could only reach the recovery key through the first launch. Its Login & security section now shows the key's state on the desktop and offers to test it, by typing all 12 words in the shell's window, or to replace it. A replacement is generated in memory and written only once three of its words are typed back, so cancelling at any step keeps the current key working ([#519], [#520], [#521]).
 
+### 2026-12-23 — The recovery key's reminder becomes a checklist step
+
+The reminder for an unconfirmed key was a banner above every screen, stacked with the backups' one. Saving the key is now a step of the "Protect your data" checklist, with encrypting and adding a second backup folder, in a card on Home and behind a progress ring in the sidebar; the banner is gone (2026-12-23 revision of ADR-0035).
+
 ## Known limits and deferred
 
-- **The recovery key can stay unconfirmed.** A learner who leaves it for later uses the app with only a reminder; nothing forces the confirmation (ADR-0020, 2026-12-17 revision).
+- **The recovery key can stay unconfirmed.** A learner who leaves it for later uses the app with only a step left in the "Protect your data" checklist; nothing forces the confirmation (ADR-0020, 2026-12-17 revision).
 - **Reuse detection is deferred.** A rotated token presented after the grace
   window is rejected, but the learner's other sessions aren't revoked. It
   belongs to the post-MVP "Advanced Auth & Profile" item on the wiki's
