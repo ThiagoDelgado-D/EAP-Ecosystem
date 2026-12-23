@@ -160,6 +160,8 @@ Base URL: `http://localhost:3000/api/v1`
 | PATCH  | `/preferences/modules`                       | Update enabled modules                                                                                                 |
 | GET    | `/preferences/widgets`                       | Get widget configuration for current user                                                                              |
 | PATCH  | `/preferences/widgets`                       | Update widget configuration                                                                                            |
+| GET    | `/preferences/last-seen-version`             | Get the last app version whose notes the learner saw                                                                   |
+| PATCH  | `/preferences/last-seen-version`             | Remember the app version whose notes the learner saw                                                                   |
 | GET    | `/preferences/appearance`                    | Get appearance preferences, including the weekly focus goal                                                            |
 | PATCH  | `/preferences/appearance`                    | Update appearance preferences                                                                                          |
 | GET    | `/preferences/intake`                        | Get the learner's intake answers                                                                                       |
