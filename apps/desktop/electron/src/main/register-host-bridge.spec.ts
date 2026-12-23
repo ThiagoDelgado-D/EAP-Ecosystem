@@ -31,6 +31,10 @@ describe("registerHostBridge", () => {
       testRecoveryKey: vi.fn().mockResolvedValue("confirmed"),
       replaceRecoveryKey: vi.fn().mockResolvedValue("closed"),
       chooseSecondBackupFolder: vi.fn().mockResolvedValue({ chosen: true }),
+      getUpdateStatus: vi.fn().mockResolvedValue({ state: "idle" }),
+      checkForUpdates: vi.fn().mockResolvedValue({ state: "up-to-date" }),
+      setUpdateChecks: vi.fn().mockResolvedValue({ state: "off" }),
+      restartToUpdate: vi.fn().mockResolvedValue("later"),
     };
     currentOrigin = appOrigin;
     registerHostBridge(registry, handlers, () => currentOrigin);

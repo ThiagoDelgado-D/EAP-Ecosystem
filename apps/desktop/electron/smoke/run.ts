@@ -793,12 +793,17 @@ const probeWindow = async (
   check(
     "host bridge operations",
     await evaluate("Object.keys(window.cauceHost).sort().join()"),
-    "chooseSecondBackupFolder,createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,replaceRecoveryKey,showRecoveryKey,testRecoveryKey",
+    "checkForUpdates,chooseSecondBackupFolder,createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,getUpdateStatus,replaceRecoveryKey,restartToUpdate,setUpdateChecks,showRecoveryKey,testRecoveryKey",
   );
   check(
     "backups supported by the host",
     await evaluate("window.cauceHost.getHostFacts().then((facts) => facts.backups)"),
     true,
+  );
+  check(
+    "no updates in place outside an installed app",
+    await evaluate("window.cauceHost.getUpdateStatus().then((status) => status.state)"),
+    "unsupported",
   );
   check(
     "host bridge in an embedded frame",

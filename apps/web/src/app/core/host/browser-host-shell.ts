@@ -4,11 +4,15 @@ import type {
   ProfileCreation,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  UpdateStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
 
 const NOTHING_SUPPORTED: HostFacts = { inPlaceUpdates: false, backups: false };
+
+const NO_UPDATES_IN_PLACE: UpdateStatus = { state: 'unsupported' };
 
 export class BrowserHostShell extends HostShell {
   getHostFacts(): Promise<HostFacts> {
@@ -41,5 +45,21 @@ export class BrowserHostShell extends HostShell {
 
   chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice> {
     return Promise.resolve({ chosen: false, reason: 'unavailable' });
+  }
+
+  getUpdateStatus(): Promise<UpdateStatus> {
+    return Promise.resolve(NO_UPDATES_IN_PLACE);
+  }
+
+  checkForUpdates(): Promise<UpdateStatus> {
+    return Promise.resolve(NO_UPDATES_IN_PLACE);
+  }
+
+  setUpdateChecks(): Promise<UpdateStatus> {
+    return Promise.resolve(NO_UPDATES_IN_PLACE);
+  }
+
+  restartToUpdate(): Promise<RestartToUpdateOutcome> {
+    return Promise.resolve('nothing-to-install');
   }
 }

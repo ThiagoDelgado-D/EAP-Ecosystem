@@ -43,6 +43,10 @@ export interface HostBridge {
   testRecoveryKey(): Promise<RecoveryKeyOutcome>;
   replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
   chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
+  getUpdateStatus(): Promise<UpdateStatus>;
+  checkForUpdates(): Promise<UpdateStatus>;
+  setUpdateChecks(enabled: boolean): Promise<UpdateStatus>;
+  restartToUpdate(): Promise<RestartToUpdateOutcome>;
 }
 
 export type HostOperation = keyof HostBridge;
@@ -58,4 +62,8 @@ export const HOST_OPERATIONS = {
   testRecoveryKey: "host:test-recovery-key",
   replaceRecoveryKey: "host:replace-recovery-key",
   chooseSecondBackupFolder: "host:choose-second-backup-folder",
+  getUpdateStatus: "host:get-update-status",
+  checkForUpdates: "host:check-for-updates",
+  setUpdateChecks: "host:set-update-checks",
+  restartToUpdate: "host:restart-to-update",
 } as const satisfies Record<HostOperation, string>;

@@ -52,4 +52,13 @@ describe('BrowserHostShell', () => {
       reason: 'unavailable',
     });
   });
+
+  test('should answer that a browser has no updates in place', async () => {
+    const host: HostShell = new BrowserHostShell();
+
+    await expect(host.getUpdateStatus()).resolves.toEqual({ state: 'unsupported' });
+    await expect(host.checkForUpdates()).resolves.toEqual({ state: 'unsupported' });
+    await expect(host.setUpdateChecks(true)).resolves.toEqual({ state: 'unsupported' });
+    await expect(host.restartToUpdate()).resolves.toBe('nothing-to-install');
+  });
 });

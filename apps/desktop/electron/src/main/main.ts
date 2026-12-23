@@ -195,6 +195,8 @@ app
         placeSession,
         recoveryKey,
         chooseSecondBackupFolder,
+        appUpdates,
+        { inPlaceUpdates, backups: true },
       ),
       () => runningApi.origin,
     );

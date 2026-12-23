@@ -6,7 +6,9 @@ import type {
   ProfileCreation,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  UpdateStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
 
@@ -45,5 +47,21 @@ export class DesktopHostShell extends HostShell {
 
   chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice> {
     return this.bridge.chooseSecondBackupFolder();
+  }
+
+  getUpdateStatus(): Promise<UpdateStatus> {
+    return this.bridge.getUpdateStatus();
+  }
+
+  checkForUpdates(): Promise<UpdateStatus> {
+    return this.bridge.checkForUpdates();
+  }
+
+  setUpdateChecks(enabled: boolean): Promise<UpdateStatus> {
+    return this.bridge.setUpdateChecks(enabled);
+  }
+
+  restartToUpdate(): Promise<RestartToUpdateOutcome> {
+    return this.bridge.restartToUpdate();
   }
 }

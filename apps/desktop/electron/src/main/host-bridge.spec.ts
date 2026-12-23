@@ -1,10 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type {
+  HostFacts,
   LocalAccessAnswer,
   RecoveryKeyOutcome,
   RecoveryKeyStatus,
+  RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  UpdateStatus,
 } from "desktop-channel";
 import {
   hostBridgeHandlers,
@@ -61,7 +64,14 @@ describe("hostBridgeHandlers", () => {
     replace: Mock<() => Promise<RecoveryKeyOutcome>>;
   };
   let chooseSecondBackupFolder: Mock<() => Promise<SecondBackupFolderChoice>>;
+  let updates: {
+    status: Mock<() => UpdateStatus>;
+    check: Mock<() => Promise<UpdateStatus>>;
+    setChecks: Mock<(enabled: boolean) => Promise<UpdateStatus>>;
+    restart: Mock<() => Promise<RestartToUpdateOutcome>>;
+  };
   let handlers: BridgeHandlers;
+  const packagedOnWindows: HostFacts = { inPlaceUpdates: true, backups: true };
 
   beforeEach(() => {
     localAccess = { requestSession: vi.fn(), createProfile: vi.fn() };
@@ -77,19 +87,52 @@ describe("hostBridgeHandlers", () => {
     };
     recoveryKey.prepare.mockResolvedValue(undefined);
     chooseSecondBackupFolder = vi.fn<() => Promise<SecondBackupFolderChoice>>();
+    updates = {
+      status: vi.fn<() => UpdateStatus>(() => ({ state: "idle" })),
+      check: vi.fn<() => Promise<UpdateStatus>>(),
+      setChecks: vi.fn<(enabled: boolean) => Promise<UpdateStatus>>(),
+      restart: vi.fn<() => Promise<RestartToUpdateOutcome>>(),
+    };
     handlers = hostBridgeHandlers(
       localAccess as LocalAccessClient,
       state,
       placeSession,
       recoveryKey,
       chooseSecondBackupFolder,
+      updates,
+      packagedOnWindows,
     );
   });
 
-  it("should say the host supports backups but not updates in place yet", async () => {
+  it("should report what this host can do", async () => {
     const hostFacts = await handlers.getHostFacts();
 
-    expect(hostFacts).toEqual({ inPlaceUpdates: false, backups: true });
+    expect(hostFacts).toEqual(packagedOnWindows);
+  });
+
+  it("should check for updates and restart to install them through the shell", async () => {
+    updates.check.mockResolvedValue({ state: "downloading", version: "1.0.2" });
+    updates.restart.mockResolvedValue("restarting");
+
+    expect(await handlers.checkForUpdates()).toEqual({
+      state: "downloading",
+      version: "1.0.2",
+    });
+    expect(await handlers.restartToUpdate()).toBe("restarting");
+  });
+
+  it("should turn update checks off when the window asks with a yes or no", async () => {
+    updates.setChecks.mockResolvedValue({ state: "off" });
+
+    expect(await handlers.setUpdateChecks(false)).toEqual({ state: "off" });
+    expect(updates.setChecks).toHaveBeenCalledWith(false);
+  });
+
+  it("should ignore an update setting that isn't a yes or no", async () => {
+    const status = await handlers.setUpdateChecks("false");
+
+    expect(status).toEqual({ state: "idle" });
+    expect(updates.setChecks).not.toHaveBeenCalled();
   });
 
   it("should choose the second backup folder in the shell, ignoring any path the window sends", async () => {
