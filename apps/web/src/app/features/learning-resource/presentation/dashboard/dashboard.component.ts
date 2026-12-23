@@ -28,6 +28,8 @@ import { KpiRowComponent } from './components/kpi-row/kpi-row.component.js';
 import { RecentActivityComponent } from './components/recent-activity/recent-activity.component.js';
 import { TopicAttentionComponent } from './components/topic-attention/topic-attention.component.js';
 import { RevealDirective } from '@shared/components/reveal/reveal.directive';
+import { DataProtectionStore } from '@core/host/data-protection.store';
+import { ProtectDataChecklistComponent } from '@core/host/protect-data-checklist/protect-data-checklist.component';
 import { toneVar } from '@shared/utils/tone';
 
 const AVAILABLE_MINUTES_OPTIONS = [15, 25, 45, 60, 90] as const;
@@ -52,6 +54,7 @@ function greeting(date = new Date()): string {
     KpiRowComponent,
     RecentActivityComponent,
     TopicAttentionComponent,
+    ProtectDataChecklistComponent,
     RevealDirective,
   ],
   providers: [
@@ -78,6 +81,7 @@ export class DashboardComponent implements OnInit {
   private readonly calibration = inject(CalibrationService);
   private readonly topicService = inject(TopicService);
   private readonly weeklyGoal = inject(WeeklyGoalService);
+  private readonly dataProtection = inject(DataProtectionStore);
 
   readonly AVAILABLE_MINUTES_OPTIONS = AVAILABLE_MINUTES_OPTIONS;
   readonly displayName = this.authStore.displayName;
@@ -93,6 +97,7 @@ export class DashboardComponent implements OnInit {
   readonly hasLoaded = signal(false);
 
   readonly paths = this.pathService.paths;
+  readonly showDataProtection = computed(() => this.dataProtection.checklist() !== null);
   readonly showPaths = computed(() => this.authStore.isEnabled(CAPABILITY_KEY.LEARNING_PATHS));
   readonly showPomodoro = computed(() => this.authStore.isEnabled(CAPABILITY_KEY.POMODORO));
   readonly showRecommendations = computed(() => this.authStore.isEnabled(CAPABILITY_KEY.RECOMMENDATION));

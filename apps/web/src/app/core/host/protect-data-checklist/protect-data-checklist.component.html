@@ -1,0 +1,104 @@
+@if (checklist(); as checklist) {
+  <section class="card card-alt p-5 h-full" [attr.aria-labelledby]="titleId">
+    <div class="flex items-baseline justify-between">
+      <h2 [id]="titleId" class="eyebrow">Protect your data</h2>
+      <span class="tnum text-[0.74rem] text-ink-faint"
+        >{{ checklist.done }} / {{ checklist.total }}</span
+      >
+    </div>
+    <progress
+      class="mt-3 block h-1 w-full appearance-none overflow-hidden rounded-full bg-surface-overlay [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-surface-overlay [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent"
+      [attr.aria-labelledby]="titleId"
+      [value]="checklist.done"
+      [max]="checklist.total"
+    ></progress>
+
+    <ul class="mt-4 flex flex-col gap-3">
+      <ng-template #doneMark>
+        <span
+          class="mt-px grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-accent text-surface-raised"
+        >
+          <svg
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.5"
+            aria-hidden="true"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </span>
+      </ng-template>
+      <ng-template #pendingMark>
+        <span
+          class="mt-px h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] border-line-strong"
+        ></span>
+      </ng-template>
+
+      <li class="flex items-start gap-3">
+        <ng-container [ngTemplateOutlet]="doneMark" />
+        <p class="text-[0.86rem] text-ink-dim">
+          Encrypted on this computer<span class="sr-only">, done</span>
+        </p>
+      </li>
+
+      <li class="flex items-start gap-3">
+        <ng-container
+          [ngTemplateOutlet]="checklist.steps.recoveryKeySaved ? doneMark : pendingMark"
+        />
+        @if (checklist.steps.recoveryKeySaved) {
+          <p class="text-[0.86rem] text-ink-dim">
+            Recovery key saved<span class="sr-only">, done</span>
+          </p>
+        } @else {
+          <div class="min-w-0 flex-1">
+            <p class="text-[0.86rem] font-semibold text-ink-strong">Save your recovery key</p>
+            <p class="mt-0.5 text-[0.74rem] leading-relaxed text-ink-dim">
+              Without it, Cauce can't open your data if this computer's keychain is lost.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="showRecoveryKey()"
+            [disabled]="showingRecoveryKey()"
+            [attr.aria-busy]="showingRecoveryKey()"
+            aria-label="Show my recovery key"
+            class="link-underline shrink-0 text-[0.78rem] font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Show
+          </button>
+        }
+      </li>
+
+      <li class="flex items-start gap-3">
+        <ng-container
+          [ngTemplateOutlet]="checklist.steps.secondFolderAdded ? doneMark : pendingMark"
+        />
+        @if (checklist.steps.secondFolderAdded) {
+          <p class="text-[0.86rem] text-ink-dim">
+            Second backup folder added<span class="sr-only">, done</span>
+          </p>
+        } @else {
+          <div class="min-w-0 flex-1">
+            <p class="text-[0.86rem] font-semibold text-ink-strong">Add a second backup folder</p>
+            <p class="mt-0.5 text-[0.74rem] leading-relaxed text-ink-dim">
+              A folder synced to the cloud keeps your backups safe from a lost disk.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="chooseSecondFolder()"
+            [disabled]="choosingFolder()"
+            [attr.aria-busy]="choosingFolder()"
+            aria-label="Choose a second backup folder"
+            class="link-underline shrink-0 text-[0.78rem] font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Choose
+          </button>
+        }
+      </li>
+    </ul>
+  </section>
+}

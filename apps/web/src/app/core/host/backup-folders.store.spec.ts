@@ -68,12 +68,6 @@ describe('BackupFoldersStore', () => {
     expect(api.folders).not.toHaveBeenCalled();
   });
 
-  test('reminds the learner while there is no second folder', async () => {
-    await loadOnDesktop(onlyOnThisComputer);
-
-    expect(store.reminder()).toEqual({ reason: 'no-second-folder' });
-  });
-
   test('reads the folders again once the learner chooses a second one', async () => {
     await loadOnDesktop(onlyOnThisComputer);
     host.chooseSecondBackupFolder.mockResolvedValue({ chosen: true });

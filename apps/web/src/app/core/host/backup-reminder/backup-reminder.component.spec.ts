@@ -45,14 +45,13 @@ describe('BackupReminderComponent', () => {
     });
   });
 
-  test('asks for a second folder while backups only live on this computer', async () => {
+  test('leaves a missing second folder to the data protection checklist', async () => {
     const fixture = await renderWith({
       localFolder: backedUp(DATA_FOLDER, daysAgo(0)),
       secondFolder: null,
     });
 
-    expect(textOf(fixture)).toContain('Your backups only live on this computer');
-    expect(textOf(fixture)).toContain('Choose a folder');
+    expect(textOf(fixture)).toBe('');
   });
 
   test("says the second folder isn't there", async () => {
@@ -94,10 +93,10 @@ describe('BackupReminderComponent', () => {
     expect(textOf(fixture)).toBe('');
   });
 
-  test('goes away once the learner chooses a second folder', async () => {
+  test('goes away once the learner chooses another folder', async () => {
     const fixture = await renderWith({
       localFolder: backedUp(DATA_FOLDER, daysAgo(0)),
-      secondFolder: null,
+      secondFolder: missing(UNMOUNTED_DRIVE_FOLDER),
     });
     host.chooseSecondBackupFolder.mockResolvedValue({ chosen: true });
     api.folders.mockResolvedValue({
@@ -111,15 +110,12 @@ describe('BackupReminderComponent', () => {
     expect(textOf(fixture)).toBe('');
   });
 
-  test('goes away for now when the learner dismisses it', async () => {
+  test('stays until its cause is fixed, with nothing to dismiss it', async () => {
     const fixture = await renderWith({
-      localFolder: backedUp(DATA_FOLDER, daysAgo(0)),
-      secondFolder: null,
+      localFolder: backedUp(DATA_FOLDER, daysAgo(5)),
+      secondFolder: backedUp(CLOUD_FOLDER, daysAgo(5)),
     });
 
-    fixture.componentInstance.dismiss();
-    fixture.detectChanges();
-
-    expect(textOf(fixture)).toBe('');
+    expect(textOf(fixture)).not.toContain('Not now');
   });
 });

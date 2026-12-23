@@ -12,10 +12,10 @@ import {
 describe('backupReminderFor', () => {
   const now = new Date();
 
-  test('asks for a second folder while backups only live on this computer', () => {
+  test('leaves a missing second folder to the data protection checklist', () => {
     const folders = { localFolder: backedUp(DATA_FOLDER, daysAgo(0, now)), secondFolder: null };
 
-    expect(backupReminderFor(folders, now)).toEqual({ reason: 'no-second-folder' });
+    expect(backupReminderFor(folders, now)).toBeNull();
   });
 
   test('stays quiet with a recent backup in both folders', () => {

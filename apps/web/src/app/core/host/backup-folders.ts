@@ -8,9 +8,7 @@ export interface BackupFolders {
 }
 
 export type BackupReminder =
-  | { reason: 'second-folder-missing'; folder: string }
-  | { reason: 'stale'; lastBackupAt: string }
-  | { reason: 'no-second-folder' };
+  { reason: 'second-folder-missing'; folder: string } | { reason: 'stale'; lastBackupAt: string };
 
 export const STALE_AFTER_DAYS = 3;
 
@@ -29,7 +27,5 @@ export const backupReminderFor = (folders: BackupFolders, now: Date): BackupRemi
   }
   const configured = secondFolder ? [localFolder, secondFolder] : [localFolder];
   const lastBackupAt = staleBackupOf(configured, now);
-  if (lastBackupAt) return { reason: 'stale', lastBackupAt };
-  if (!secondFolder) return { reason: 'no-second-folder' };
-  return null;
+  return lastBackupAt ? { reason: 'stale', lastBackupAt } : null;
 };

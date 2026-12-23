@@ -302,6 +302,8 @@
           New Entry
         </button>
 
+        <app-protect-data-ring class="mt-3 block" />
+
         <a
           routerLink="/settings"
           class="flex items-center gap-2.5 mt-4 px-2 py-1 rounded-lg hover:bg-surface-overlay transition-colors"
@@ -502,6 +504,7 @@
           </svg>
           New Entry
         </button>
+        <app-protect-data-ring class="-mt-2 mb-3 block" />
         <a
           routerLink="/settings"
           (click)="closeMobileDrawer()"
@@ -533,7 +536,6 @@
 
     <!-- ─── Page content ─────────────────────────────────────────── -->
     <main class="flex-1 min-h-0 overflow-y-auto">
-      <app-recovery-key-reminder />
       <app-backup-reminder />
       <app-whats-new-prompt />
       <router-outlet />

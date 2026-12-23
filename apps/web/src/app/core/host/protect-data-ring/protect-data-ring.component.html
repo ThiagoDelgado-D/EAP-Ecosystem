@@ -1,0 +1,61 @@
+@if (checklist(); as checklist) {
+  <button
+    type="button"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    (click)="toggle()"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="dialog"
+    [class.bg-surface-overlay]="open()"
+    class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-overlay"
+  >
+    <svg width="22" height="22" viewBox="0 0 22 22" class="shrink-0 -rotate-90" aria-hidden="true">
+      <circle
+        cx="11"
+        cy="11"
+        [attr.r]="ringRadius"
+        fill="none"
+        stroke-width="3"
+        class="stroke-line-strong"
+      />
+      <circle
+        cx="11"
+        cy="11"
+        [attr.r]="ringRadius"
+        fill="none"
+        stroke-width="3"
+        stroke-linecap="round"
+        class="stroke-accent transition-[stroke-dashoffset] duration-700"
+        [attr.stroke-dasharray]="ringLength"
+        [attr.stroke-dashoffset]="ringOffset()"
+      />
+    </svg>
+    <span class="min-w-0">
+      <span class="block truncate text-[0.76rem] font-semibold leading-tight text-ink-strong">
+        Protect your data
+      </span>
+      <span class="block text-[0.68rem] text-ink-dim">{{ stepsLeftLabel() }}</span>
+    </span>
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayPositions]="positions"
+    [cdkConnectedOverlayViewportMargin]="12"
+    (overlayOutsideClick)="close()"
+    (overlayKeydown)="closeOnEscape($event)"
+    (detach)="close()"
+  >
+    <dialog
+      open
+      aria-label="Protect your data"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      class="static m-0 block w-80 max-w-[calc(100vw-24px)] rounded-[8px_22px_8px_22px] border-0 bg-transparent p-0 text-inherit shadow-[var(--shadow-lift)] outline-none"
+    >
+      <app-protect-data-checklist />
+    </dialog>
+  </ng-template>
+}

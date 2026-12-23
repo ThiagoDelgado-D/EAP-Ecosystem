@@ -96,8 +96,20 @@
     }
   </div>
 
-  <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+  <div
+    [class]="
+      showDataProtection()
+        ? 'grid gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)]'
+        : 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+    "
+  >
     <app-recent-activity appReveal [resources]="recentResources()" />
     <app-topic-attention appReveal [appRevealDelay]="80" [topics]="topicLoad()" />
+    <app-protect-data-checklist
+      appReveal
+      [appRevealDelay]="160"
+      [class.hidden]="!showDataProtection()"
+      class="lg:col-span-2 xl:col-span-1"
+    />
   </div>
 </div>
