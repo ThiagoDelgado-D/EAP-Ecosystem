@@ -19,6 +19,7 @@ import {
 } from '@features/learning-resource/domain/learning-resource.constants';
 import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 import { RecoveryKeyReminderComponent } from '@core/host/recovery-key-reminder/recovery-key-reminder.component';
+import { ProtectDataRingComponent } from '@core/host/protect-data-ring/protect-data-ring.component';
 import { BackupReminderComponent } from '@core/host/backup-reminder/backup-reminder.component';
 import { WhatsNewPromptComponent } from '@core/whats-new/whats-new-prompt/whats-new-prompt.component';
 
@@ -40,6 +41,7 @@ const MENTAL_STATE_TONES: Record<MentalStateType, string> = {
     CommandPaletteComponent,
     BrandMarkComponent,
     RecoveryKeyReminderComponent,
+    ProtectDataRingComponent,
     BackupReminderComponent,
     WhatsNewPromptComponent,
   ],
