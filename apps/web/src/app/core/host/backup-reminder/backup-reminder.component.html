@@ -21,15 +21,6 @@
               Cauce backs up every day it's open. Check your backup folders in Settings.
             </p>
           }
-          @case ('no-second-folder') {
-            <p class="text-[0.85rem] font-semibold text-ink-strong">
-              Your backups only live on this computer
-            </p>
-            <p class="text-xs text-ink-dim">
-              Add a second folder, ideally one synced to the cloud, so a lost disk doesn't take them
-              with it.
-            </p>
-          }
         }
       </div>
       <div class="flex flex-wrap gap-2">
@@ -50,9 +41,7 @@
             [attr.aria-busy]="choosing()"
             class="btn btn-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {{
-              reminder.reason === 'no-second-folder' ? 'Choose a folder' : 'Choose another folder'
-            }}
+            Choose another folder
           </button>
         }
       </div>
