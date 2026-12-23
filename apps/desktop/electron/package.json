@@ -58,6 +58,7 @@
     "desktop-channel": "workspace:^",
     "electron": "45.6.2",
     "electron-builder": "26.18.0",
+    "electron-updater": "6.8.12",
     "esbuild": "^0.28.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
