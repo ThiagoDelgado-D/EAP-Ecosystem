@@ -2,9 +2,17 @@ import type { HostBridge, HostFacts } from 'desktop-channel';
 import { vi } from 'vitest';
 import { DEPLOYMENT_DESCRIPTOR_NAME } from './deployment';
 
-export const NOTHING_SUPPORTED: HostFacts = { inPlaceUpdates: false, backups: false };
+export const NOTHING_SUPPORTED: HostFacts = {
+  inPlaceUpdates: false,
+  backups: false,
+  appVersion: null,
+};
 
-export const EVERYTHING_SUPPORTED: HostFacts = { inPlaceUpdates: true, backups: true };
+export const EVERYTHING_SUPPORTED: HostFacts = {
+  inPlaceUpdates: true,
+  backups: true,
+  appVersion: '1.0.2',
+};
 
 export function describeDeployment(deployment: string) {
   const descriptor = document.createElement('meta');

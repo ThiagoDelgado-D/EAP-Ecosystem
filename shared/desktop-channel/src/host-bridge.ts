@@ -3,6 +3,7 @@ import type { LocalProfileName, ProfileRefusal } from "./index.js";
 export interface HostFacts {
   inPlaceUpdates: boolean;
   backups: boolean;
+  appVersion: string | null;
 }
 
 export type LaunchState = { step: "profile-needed" } | { step: "ready" };

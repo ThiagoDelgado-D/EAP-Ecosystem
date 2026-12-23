@@ -21,9 +21,11 @@ describe("registerHostBridge", () => {
   beforeEach(() => {
     registry = new FakeBridgeRegistry();
     handlers = {
-      getHostFacts: vi
-        .fn()
-        .mockResolvedValue({ inPlaceUpdates: false, backups: false }),
+      getHostFacts: vi.fn().mockResolvedValue({
+        inPlaceUpdates: false,
+        backups: false,
+        appVersion: "1.2.0",
+      }),
       getLaunchState: vi.fn().mockResolvedValue({ step: "ready" }),
       createProfile: vi.fn().mockResolvedValue({ created: true }),
       getRecoveryKeyStatus: vi.fn().mockResolvedValue("pending"),
