@@ -34,6 +34,12 @@ import {
   suggestedCloudFolder,
 } from "./second-backup-folder.js";
 import { appFiles } from "./app-files.js";
+import { electronUpdateSource } from "./updates/electron-update-source.js";
+import { confirmRestartDialog } from "./updates/restart-dialog.js";
+import { fileMatchesSha512 } from "./updates/update-integrity.js";
+import { updateSettingsStore } from "./updates/update-settings-store.js";
+import { updatesInPlaceWork } from "./updates/update-support.js";
+import { updatesHost } from "./updates/updates-host.js";
 import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
 import { deriveShellSecrets } from "./secrets.js";
 import { openLockedDownWindow } from "./window.js";
@@ -78,6 +84,7 @@ const recoveryKeyFiles = {
 };
 
 const backupSettingsFile = join(dataFolder, "backup-settings.json");
+const updateSettingsFile = join(dataFolder, "update-settings.json");
 
 const launch = {
   entry: files.apiEntry,
@@ -166,6 +173,20 @@ app
       },
       () => suggestedCloudFolder(process.env, homedir()),
     );
+    const inPlaceUpdates = updatesInPlaceWork(
+      app.isPackaged,
+      process.platform,
+      process.env,
+    );
+    const appUpdates = updatesHost({
+      supported: inPlaceUpdates,
+      settings: updateSettingsStore(updateSettingsFile),
+      source: electronUpdateSource(),
+      confirmRestart: confirmRestartDialog(() => appWindow),
+      fileMatches: fileMatchesSha512,
+      every: (milliseconds, task) => setInterval(task, milliseconds).unref(),
+    });
+    app.on("before-quit", () => appUpdates.beforeQuit());
     registerHostBridge(
       ipcMain,
       hostBridgeHandlers(
@@ -183,6 +204,7 @@ app
       bridgePreload,
       windowSession,
     );
+    appUpdates.start();
   })
   .catch((error: unknown) => {
     showStartupError(error);
