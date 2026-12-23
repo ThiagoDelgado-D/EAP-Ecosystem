@@ -10,13 +10,17 @@ import {
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import { jest } from "@jest/globals";
+import { faker } from "@faker-js/faker";
 import request from "supertest";
 import { LoggingInterceptor } from "./logging.interceptor.js";
 
-const SIGN_IN_CODE = "482913";
+const SIGN_IN_CODE = faker.string.numeric({
+  length: 6,
+  allowLeadingZeros: false,
+});
 const LEARNER_EMAIL = "ana.muñoz@example.com";
-const GOOGLE_AUTHORIZATION_CODE = "4/0AeanS0b-callback-grant";
-const GOOGLE_STATE = "c2lnbi1pbi1zdGF0ZQ";
+const GOOGLE_AUTHORIZATION_CODE = faker.string.alphanumeric(40);
+const GOOGLE_STATE = faker.string.alphanumeric(24);
 
 @Controller("auth")
 class SignInController {
@@ -74,7 +78,10 @@ describe("LoggingInterceptor", () => {
   test("should log the method, route, status and timing of a request", async () => {
     await request(app.getHttpServer())
       .post("/auth/verify-sign-in")
-      .send({ email: "joão@example.com", code: "907153" });
+      .send({
+        email: faker.internet.email({ firstName: "João" }),
+        code: faker.string.numeric(6),
+      });
 
     expect(loggedLines).toEqual([
       expect.stringMatching(/POST.*\/auth\/verify-sign-in/),

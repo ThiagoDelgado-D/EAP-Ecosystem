@@ -8,6 +8,7 @@ import {
   type INestApplication,
 } from "@nestjs/common";
 import { format } from "node:util";
+import { faker } from "@faker-js/faker";
 import { jest } from "@jest/globals";
 import request from "supertest";
 import { TooManyRequestsError, UnauthorizedError, UnexpectedError } from "domain-lib";
@@ -15,8 +16,11 @@ import { GlobalExceptionFilter } from "./http-exception-filter.js";
 import { ApiErrorException } from "../errors/api-error-exception.js";
 
 const RETRY_AFTER_SECONDS = 42;
-const REFRESH_TOKEN = "rt_9f2c41d7e8b6a053";
-const SIGN_IN_CODE = "730462";
+const REFRESH_TOKEN = faker.string.alphanumeric(48);
+const SIGN_IN_CODE = faker.string.numeric({
+  length: 6,
+  allowLeadingZeros: false,
+});
 
 @Controller("test")
 class TestController {
@@ -52,7 +56,10 @@ class TestController {
 
   @Get("thrown-value")
   throwValue() {
-    throw { email: "lucía@example.com", code: SIGN_IN_CODE };
+    throw {
+      email: faker.internet.email({ firstName: "Lucía" }),
+      code: SIGN_IN_CODE,
+    };
   }
 }
 
