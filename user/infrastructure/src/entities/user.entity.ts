@@ -57,6 +57,9 @@ export class UserEntity {
   @Column({ type: columnTypes.structured, nullable: true })
   intake!: { goals: string[]; studyStyle: string } | null;
 
+  @Column({ type: "varchar", length: 50, nullable: true })
+  lastSeenVersion!: string | null;
+
   @Column({ type: "text", nullable: true })
   bio!: string | null;
 
