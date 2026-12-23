@@ -1,3 +1,4 @@
+import { faker } from "@faker-js/faker";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import {
@@ -169,6 +170,63 @@ describe("PreferencesController (integration)", () => {
         .put("/api/v1/preferences/intake")
         .set(authHeader())
         .send({ intake, enabledModules, weeklyGoalMinutes: WEEKLY_GOAL_MINUTES_RANGE.MAX + 1 })
+        .expect(400);
+    });
+  });
+
+  describe("GET /api/v1/preferences/last-seen-version", () => {
+    test("Should return no version for a learner who never saw one", async () => {
+      const response = await request(app.getHttpServer())
+        .get("/api/v1/preferences/last-seen-version")
+        .set(authHeader())
+        .expect(200);
+
+      expect(response.body).toEqual({ lastSeenVersion: null });
+    });
+  });
+
+  describe("PATCH /api/v1/preferences/last-seen-version", () => {
+    test("Should remember the version and return it", async () => {
+      const seenVersion = faker.system.semver();
+
+      const response = await request(app.getHttpServer())
+        .patch("/api/v1/preferences/last-seen-version")
+        .set(authHeader())
+        .send({ lastSeenVersion: seenVersion })
+        .expect(200);
+
+      expect(response.body).toEqual({ lastSeenVersion: seenVersion });
+      const stored = await userRepo.findById(learner.id);
+      expect(stored!.lastSeenVersion).toBe(seenVersion);
+    });
+
+    test("Should accept a pre-release version", async () => {
+      const candidateNumber = faker.number.int({ min: 1, max: 9 });
+      const releaseCandidate = `${faker.system.semver()}-rc.${candidateNumber}`;
+
+      await request(app.getHttpServer())
+        .patch("/api/v1/preferences/last-seen-version")
+        .set(authHeader())
+        .send({ lastSeenVersion: releaseCandidate })
+        .expect(200);
+    });
+
+    test("Should reject a value that isn't a version", async () => {
+      await request(app.getHttpServer())
+        .patch("/api/v1/preferences/last-seen-version")
+        .set(authHeader())
+        .send({ lastSeenVersion: faker.lorem.word() })
+        .expect(400);
+
+      const stored = await userRepo.findById(learner.id);
+      expect(stored!.lastSeenVersion).toBeNull();
+    });
+
+    test("Should reject a request without a version", async () => {
+      await request(app.getHttpServer())
+        .patch("/api/v1/preferences/last-seen-version")
+        .set(authHeader())
+        .send({})
         .expect(400);
     });
   });
