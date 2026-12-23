@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BackupFoldersStore } from '../backup-folders.store';
 
@@ -14,7 +14,6 @@ export class BackupReminderComponent implements OnInit {
 
   readonly reminder = this.backups.reminder;
   readonly choosing = this.backups.choosing;
-  readonly dismissed = signal(false);
 
   ngOnInit(): Promise<void> {
     return this.backups.load();
@@ -22,9 +21,5 @@ export class BackupReminderComponent implements OnInit {
 
   async choose(): Promise<void> {
     await this.backups.chooseSecondFolder();
-  }
-
-  dismiss(): void {
-    this.dismissed.set(true);
   }
 }

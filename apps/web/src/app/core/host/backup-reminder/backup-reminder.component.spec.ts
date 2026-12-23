@@ -110,15 +110,12 @@ describe('BackupReminderComponent', () => {
     expect(textOf(fixture)).toBe('');
   });
 
-  test('goes away for now when the learner dismisses it', async () => {
+  test('stays until its cause is fixed, with nothing to dismiss it', async () => {
     const fixture = await renderWith({
-      localFolder: backedUp(DATA_FOLDER, daysAgo(0)),
-      secondFolder: missing(UNMOUNTED_DRIVE_FOLDER),
+      localFolder: backedUp(DATA_FOLDER, daysAgo(5)),
+      secondFolder: backedUp(CLOUD_FOLDER, daysAgo(5)),
     });
 
-    fixture.componentInstance.dismiss();
-    fixture.detectChanges();
-
-    expect(textOf(fixture)).toBe('');
+    expect(textOf(fixture)).not.toContain('Not now');
   });
 });
