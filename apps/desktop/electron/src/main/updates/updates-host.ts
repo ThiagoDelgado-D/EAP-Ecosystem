@@ -22,6 +22,15 @@ export interface UpdatesHost {
   beforeQuit(): void;
 }
 
+const initialStatus = (
+  supported: boolean,
+  checksEnabled: boolean,
+): UpdateStatus => {
+  if (!supported) return { state: "unsupported" };
+  if (!checksEnabled) return { state: "off" };
+  return { state: "idle" };
+};
+
 export const updatesHost = (
   dependencies: UpdatesHostDependencies,
 ): UpdatesHost => {
@@ -29,11 +38,7 @@ export const updatesHost = (
   let checksEnabled = settings.checksEnabled();
   let downloaded: DownloadedUpdate | undefined;
   let askingToRestart: Promise<RestartToUpdateOutcome> | undefined;
-  let current: UpdateStatus = !supported
-    ? { state: "unsupported" }
-    : checksEnabled
-      ? { state: "idle" }
-      : { state: "off" };
+  let current = initialStatus(supported, checksEnabled);
 
   const active = (): boolean => supported && checksEnabled;
   const busy = (): boolean =>
