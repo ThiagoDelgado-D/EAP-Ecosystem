@@ -1,6 +1,15 @@
 import { cp } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 
+const commonJsGlobalsInsideEsm = [
+  'import { createRequire } from "node:module";',
+  'import { dirname as __bundleDirname } from "node:path";',
+  'import { fileURLToPath as __bundleFileUrlToPath } from "node:url";',
+  "const require = createRequire(import.meta.url);",
+  "const __filename = __bundleFileUrlToPath(import.meta.url);",
+  "const __dirname = __bundleDirname(__filename);",
+].join(" ");
+
 const shared: BuildOptions = {
   bundle: true,
   external: ["electron"],
@@ -24,6 +33,7 @@ await Promise.all([
     platform: "node",
     format: "esm",
     target: "node22",
+    banner: { js: commonJsGlobalsInsideEsm },
   }),
   build({
     ...shared,
