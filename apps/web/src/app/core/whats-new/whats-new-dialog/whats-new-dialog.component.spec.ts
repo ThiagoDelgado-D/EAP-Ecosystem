@@ -61,6 +61,12 @@ describe('WhatsNewDialogComponent', () => {
     expect(element.textContent).not.toContain('read this again');
   });
 
+  test('puts the initial focus on its button, so Enter closes it', () => {
+    const { element } = render(afterUpdate);
+
+    expect(buttonNamed(element, 'Got it').hasAttribute('cdkFocusInitial')).toBe(true);
+  });
+
   test('closes from its button and from the close icon', () => {
     const { element, dialogRef } = render(afterUpdate);
 
