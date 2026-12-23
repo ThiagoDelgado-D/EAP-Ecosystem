@@ -58,4 +58,5 @@ export interface User extends Entity, Person, TimestampedEntity {
   widgetConfig: WidgetKey[];
   appearance: UserAppearancePreferences;
   intake: IntakeAnswers | null;
+  lastSeenVersion: string | null;
 }
