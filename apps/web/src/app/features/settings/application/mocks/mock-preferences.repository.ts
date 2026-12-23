@@ -35,16 +35,22 @@ export interface MockedPreferencesRepository extends PreferencesRepository {
   accountStats: AccountStats;
   appearancePatches: Partial<UserAppearance>[];
   failNextUpdate: boolean;
+  lastSeenVersion: string | null;
 }
 
 export function mockPreferencesRepository(
-  initial: { appearance?: UserAppearance; accountStats?: AccountStats } = {},
+  initial: {
+    appearance?: UserAppearance;
+    accountStats?: AccountStats;
+    lastSeenVersion?: string | null;
+  } = {},
 ): MockedPreferencesRepository {
   return {
     appearance: initial.appearance ?? defaultAppearanceFixture(),
     accountStats: initial.accountStats ?? { resources: 0, paths: 0, sessions: 0 },
     appearancePatches: [],
     failNextUpdate: false,
+    lastSeenVersion: initial.lastSeenVersion ?? null,
 
     getEnabledModules(): Promise<ModulePreferences> {
       return Promise.resolve(modulePreferencesFor([]));
@@ -89,6 +95,15 @@ export function mockPreferencesRepository(
 
     getAccountStats(): Promise<AccountStats> {
       return Promise.resolve(this.accountStats);
+    },
+
+    getLastSeenVersion(): Promise<string | null> {
+      return Promise.resolve(this.lastSeenVersion);
+    },
+
+    updateLastSeenVersion(lastSeenVersion: string): Promise<void> {
+      this.lastSeenVersion = lastSeenVersion;
+      return Promise.resolve();
     },
   };
 }
