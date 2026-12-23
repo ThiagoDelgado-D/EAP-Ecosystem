@@ -48,15 +48,14 @@
     (overlayKeydown)="closeOnEscape($event)"
     (detach)="close()"
   >
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-label="Protect your data"
       cdkTrapFocus
       [cdkTrapFocusAutoCapture]="true"
-      tabindex="-1"
-      class="block w-80 max-w-[calc(100vw-24px)] rounded-[8px_22px_8px_22px] shadow-[var(--shadow-lift)] outline-none"
+      class="static m-0 block w-80 max-w-[calc(100vw-24px)] rounded-[8px_22px_8px_22px] border-0 bg-transparent p-0 text-inherit shadow-[var(--shadow-lift)] outline-none"
     >
       <app-protect-data-checklist />
-    </div>
+    </dialog>
   </ng-template>
 }

@@ -96,6 +96,9 @@ describe('ProtectDataRingComponent', () => {
 
     expect(ringOf(fixture)?.getAttribute('aria-expanded')).toBe('true');
     expect(overlayText()).toContain('Save your recovery key');
+    expect(
+      TestBed.inject(OverlayContainer).getContainerElement().querySelector('dialog[open]'),
+    ).not.toBeNull();
 
     fixture.componentInstance.closeOnEscape(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
