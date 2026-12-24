@@ -1,4 +1,4 @@
-import { BaseError, InvalidDataError, mockCurrentUser } from "domain-lib";
+import { BaseError, InvalidDataError, mockCurrentUser, type UUID } from "domain-lib";
 import { beforeEach, describe, expect, test } from "vitest";
 import {
   createSessionLifecycleFixture,
@@ -11,6 +11,7 @@ import { SessionForbiddenError } from "../../errors/session-forbidden.js";
 import { SessionNotCompletedError } from "../../errors/session-not-completed.js";
 import { SegmentsAlreadyAttributedError } from "../../errors/segments-already-attributed.js";
 import { AmbiguousPathTargetError } from "../../errors/ambiguous-path-target.js";
+import { SegmentTargetForbiddenError } from "../../errors/segment-target-forbidden.js";
 
 describe("attributeSession", () => {
   let fixture: SessionLifecycleFixture;
@@ -153,4 +154,25 @@ describe("attributeSession", () => {
     );
     expect(segments[0]!.targetKind).toBe(SegmentTargetKind.FREE);
   });
+
+  const unreachableResources: [string, () => UUID][] = [
+    ["belongs to another learner", () => fixture.foreignResourceId],
+    ["does not exist", () => fixture.missingResourceId],
+  ];
+
+  test.each(unreachableResources)(
+    "Should return SegmentTargetForbiddenError and leave the segments loose when the resource %s",
+    async (_scenario, unreachableResourceId) => {
+      const session = await completeFreeSession();
+
+      const result = await attributeSession(deps(), {
+        sessionId: session.id,
+        target: { kind: SegmentTargetKind.RESOURCE, resourceId: unreachableResourceId() },
+      });
+
+      expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+      const segments = await fixture.sessionRepository.findSegmentsBySessionId(session.id);
+      expect(segments.every((segment) => segment.targetKind === SegmentTargetKind.FREE)).toBe(true);
+    },
+  );
 });
