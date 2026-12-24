@@ -32,12 +32,24 @@ const pinnedLookup =
 const mediaTypeOf = (contentTypeHeader: string | undefined): string =>
   (contentTypeHeader ?? "").split(";")[0]!.trim().toLowerCase();
 
-const readBody = (
+const readCapped = (
   response: IncomingMessage,
+  maxBodyBytes: number,
   onBody: (body: Buffer) => void,
 ): void => {
   const chunks: Buffer[] = [];
-  response.on("data", (chunk: Buffer) => chunks.push(chunk));
+  let received = 0;
+  response.on("data", (chunk: Buffer) => {
+    const room = maxBodyBytes - received;
+    if (chunk.length < room) {
+      chunks.push(chunk);
+      received += chunk.length;
+      return;
+    }
+    chunks.push(chunk.subarray(0, room));
+    response.destroy();
+    onBody(Buffer.concat(chunks));
+  });
   response.on("end", () => onBody(Buffer.concat(chunks)));
 };
 
@@ -84,7 +96,7 @@ export const pinnedRequest = (
           return;
         }
         response.on("error", failed);
-        readBody(response, (body) =>
+        readCapped(response, limits.maxBodyBytes, (body) =>
           settle({
             kind: "page",
             page: { url: target.href, contentType, body: body.toString("utf8") },

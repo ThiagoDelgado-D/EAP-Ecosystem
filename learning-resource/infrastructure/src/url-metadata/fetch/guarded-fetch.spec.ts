@@ -21,6 +21,7 @@ import {
 
 const HTML_LIMITS: UrlFetchLimits = {
   acceptedContentTypes: ["text/html"],
+  maxBodyBytes: faker.number.int({ min: 512, max: 2048 }),
   maxRedirects: faker.number.int({ min: 1, max: 3 }),
 };
 
@@ -270,6 +271,23 @@ describe("guardedFetch", () => {
   });
 
   describe("response limits", () => {
+    test("stops reading a body at the size cap", async () => {
+      server = await startTestPageServer((_request, response) => {
+        response.writeHead(200, { "Content-Type": "text/html" });
+        response.end("a".repeat(HTML_LIMITS.maxBodyBytes * 4));
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      if (result instanceof UrlFetchRefusedError) throw result;
+      expect(Buffer.byteLength(result.body)).toBe(HTML_LIMITS.maxBodyBytes);
+    });
+
     test.each(["application/octet-stream", "image/png", "application/pdf"])(
       "refuses a %s body",
       async (contentType) => {
