@@ -20,6 +20,7 @@ import {
 } from "../../mocks/test-page-server.js";
 
 const HTML_LIMITS: UrlFetchLimits = {
+  acceptedContentTypes: ["text/html"],
   maxRedirects: faker.number.int({ min: 1, max: 3 }),
 };
 
@@ -269,6 +270,41 @@ describe("guardedFetch", () => {
   });
 
   describe("response limits", () => {
+    test.each(["application/octet-stream", "image/png", "application/pdf"])(
+      "refuses a %s body",
+      async (contentType) => {
+        server = await startTestPageServer((_request, response) => {
+          response.writeHead(200, { "Content-Type": contentType });
+          response.end(faker.string.alphanumeric(64));
+        });
+        const { network } = networkReaching(server);
+
+        const result = await guardedFetch(
+          `http://${faker.internet.domainName()}:${server.port}/`,
+          HTML_LIMITS,
+          network,
+        );
+
+        expectRefusal(result, UrlFetchRefusalReason.UNSUPPORTED_CONTENT_TYPE);
+      },
+    );
+
+    test("refuses a body without a content type", async () => {
+      server = await startTestPageServer((_request, response) => {
+        response.writeHead(200);
+        response.end(faker.string.alphanumeric(64));
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.UNSUPPORTED_CONTENT_TYPE);
+    });
+
     test("refuses an error status", async () => {
       server = await startTestPageServer((_request, response) => {
         response.writeHead(faker.helpers.arrayElement([404, 410, 500, 503]), {

@@ -5,7 +5,11 @@ import {
   UrlFetchRefusalReason,
   UrlFetchRefusedError,
 } from "../errors/index.js";
-import type { FetchedPage, ResolvedAddress } from "../types/index.js";
+import type {
+  FetchedPage,
+  ResolvedAddress,
+  UrlFetchLimits,
+} from "../types/index.js";
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const USER_AGENT = "Cauce/1.0 (link preview)";
@@ -25,6 +29,9 @@ const pinnedLookup =
     callback(null, first!.address, first!.family);
   };
 
+const mediaTypeOf = (contentTypeHeader: string | undefined): string =>
+  (contentTypeHeader ?? "").split(";")[0]!.trim().toLowerCase();
+
 const readBody = (
   response: IncomingMessage,
   onBody: (body: Buffer) => void,
@@ -37,6 +44,7 @@ const readBody = (
 export const pinnedRequest = (
   target: URL,
   addresses: ResolvedAddress[],
+  limits: UrlFetchLimits,
 ): Promise<PinnedResponse | UrlFetchRefusedError> =>
   new Promise((settle) => {
     const failed = () =>
@@ -50,6 +58,7 @@ export const pinnedRequest = (
         lookup: pinnedLookup(addresses),
         headers: {
           "User-Agent": USER_AGENT,
+          Accept: limits.acceptedContentTypes.join(", "),
           "Accept-Encoding": "identity",
         },
       },
@@ -66,11 +75,19 @@ export const pinnedRequest = (
           settle(new UrlFetchRefusedError(UrlFetchRefusalReason.UNEXPECTED_STATUS));
           return;
         }
+        const contentType = mediaTypeOf(response.headers["content-type"]);
+        if (!limits.acceptedContentTypes.includes(contentType)) {
+          response.destroy();
+          settle(
+            new UrlFetchRefusedError(UrlFetchRefusalReason.UNSUPPORTED_CONTENT_TYPE),
+          );
+          return;
+        }
         response.on("error", failed);
         readBody(response, (body) =>
           settle({
             kind: "page",
-            page: { url: target.href, body: body.toString("utf8") },
+            page: { url: target.href, contentType, body: body.toString("utf8") },
           }),
         );
       },

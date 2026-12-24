@@ -22,7 +22,7 @@ export const guardedFetch = async (
     if (target instanceof UrlFetchRefusedError) return target;
     const addresses = await resolveCheckedAddresses(target, network);
     if (addresses instanceof UrlFetchRefusedError) return addresses;
-    const response = await pinnedRequest(target, addresses);
+    const response = await pinnedRequest(target, addresses, limits);
     if (response instanceof UrlFetchRefusedError) return response;
     if (response.kind === "page") return response.page;
     target = parseTarget(response.location, target);
