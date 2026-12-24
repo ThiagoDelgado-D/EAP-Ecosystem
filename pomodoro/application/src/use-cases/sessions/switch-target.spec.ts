@@ -20,12 +20,14 @@ describe("switchTarget", () => {
     sessionRepository: fixture.sessionRepository,
     cryptoService: fixture.cryptoService,
     learningPathMembershipPort: fixture.membershipPort,
+    learningResourceOwnershipPort: fixture.resourceOwnershipPort,
     currentUser: fixture.currentUser,
   });
 
   test("Should close the open segment and open a new one for the resolved target", async () => {
     const session = await fixture.startFreeSession();
     const reactDocsResourceId = await fixture.cryptoService.generateUUID();
+    fixture.resourceOwnershipPort.grantResourceOwnership(reactDocsResourceId, fixture.requestingUserId);
 
     const result = await switchTarget(deps(), {
       sessionId: session.id,
