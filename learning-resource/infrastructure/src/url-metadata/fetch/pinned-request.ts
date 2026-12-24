@@ -7,7 +7,12 @@ import {
 } from "../errors/index.js";
 import type { FetchedPage, ResolvedAddress } from "../types/index.js";
 
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const USER_AGENT = "Cauce/1.0 (link preview)";
+
+export type PinnedResponse =
+  | { kind: "redirect"; location: string }
+  | { kind: "page"; page: FetchedPage };
 
 const pinnedLookup =
   (addresses: ResolvedAddress[]): LookupFunction =>
@@ -32,7 +37,7 @@ const readBody = (
 export const pinnedRequest = (
   target: URL,
   addresses: ResolvedAddress[],
-): Promise<FetchedPage | UrlFetchRefusedError> =>
+): Promise<PinnedResponse | UrlFetchRefusedError> =>
   new Promise((settle) => {
     const failed = () =>
       settle(new UrlFetchRefusedError(UrlFetchRefusalReason.CONNECTION_FAILED));
@@ -50,6 +55,12 @@ export const pinnedRequest = (
       },
       (response) => {
         const status = response.statusCode ?? 0;
+        const location = response.headers.location;
+        if (REDIRECT_STATUSES.has(status) && location) {
+          response.destroy();
+          settle({ kind: "redirect", location });
+          return;
+        }
         if (status < 200 || status >= 300) {
           response.destroy();
           settle(new UrlFetchRefusedError(UrlFetchRefusalReason.UNEXPECTED_STATUS));
@@ -57,7 +68,10 @@ export const pinnedRequest = (
         }
         response.on("error", failed);
         readBody(response, (body) =>
-          settle({ url: target.href, body: body.toString("utf8") }),
+          settle({
+            kind: "page",
+            page: { url: target.href, body: body.toString("utf8") },
+          }),
         );
       },
     );

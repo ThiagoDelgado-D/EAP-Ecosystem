@@ -1,5 +1,12 @@
-import { UrlFetchRefusedError } from "../errors/index.js";
-import type { FetchedPage, UrlFetchNetwork } from "../types/index.js";
+import {
+  UrlFetchRefusalReason,
+  UrlFetchRefusedError,
+} from "../errors/index.js";
+import type {
+  FetchedPage,
+  UrlFetchLimits,
+  UrlFetchNetwork,
+} from "../types/index.js";
 import { parseTarget } from "./parse-target.js";
 import { pinnedRequest } from "./pinned-request.js";
 import { resolveCheckedAddresses } from "./resolve-checked-addresses.js";
@@ -7,11 +14,18 @@ import { SYSTEM_NETWORK } from "./system-network.js";
 
 export const guardedFetch = async (
   url: string,
+  limits: UrlFetchLimits,
   network: UrlFetchNetwork = SYSTEM_NETWORK,
 ): Promise<FetchedPage | UrlFetchRefusedError> => {
-  const target = parseTarget(url);
-  if (target instanceof UrlFetchRefusedError) return target;
-  const addresses = await resolveCheckedAddresses(target, network);
-  if (addresses instanceof UrlFetchRefusedError) return addresses;
-  return pinnedRequest(target, addresses);
+  let target = parseTarget(url);
+  for (let hop = 0; hop <= limits.maxRedirects; hop++) {
+    if (target instanceof UrlFetchRefusedError) return target;
+    const addresses = await resolveCheckedAddresses(target, network);
+    if (addresses instanceof UrlFetchRefusedError) return addresses;
+    const response = await pinnedRequest(target, addresses);
+    if (response instanceof UrlFetchRefusedError) return response;
+    if (response.kind === "page") return response.page;
+    target = parseTarget(response.location, target);
+  }
+  return new UrlFetchRefusedError(UrlFetchRefusalReason.TOO_MANY_REDIRECTS);
 };

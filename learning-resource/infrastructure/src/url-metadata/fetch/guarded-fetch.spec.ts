@@ -5,7 +5,7 @@ import {
   UrlFetchRefusalReason,
   UrlFetchRefusedError,
 } from "../errors/index.js";
-import type { UrlFetchNetwork } from "../types/index.js";
+import type { UrlFetchLimits, UrlFetchNetwork } from "../types/index.js";
 import { guardedFetch } from "./guarded-fetch.js";
 import { isBlockedAddress } from "./blocked-address.js";
 import {
@@ -18,6 +18,10 @@ import {
   startTestPageServer,
   type TestPageServer,
 } from "../../mocks/test-page-server.js";
+
+const HTML_LIMITS: UrlFetchLimits = {
+  maxRedirects: faker.number.int({ min: 1, max: 3 }),
+};
 
 const sendHtml = (response: ServerResponse, html: string) => {
   response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -57,6 +61,7 @@ describe("guardedFetch", () => {
 
         const result = await guardedFetch(
           `http://${host}/${faker.system.fileName()}`,
+          HTML_LIMITS,
           unreachableNetwork([]),
         );
 
@@ -69,6 +74,7 @@ describe("guardedFetch", () => {
       async (_family, generate) => {
         const result = await guardedFetch(
           `https://${faker.internet.domainName()}/`,
+          HTML_LIMITS,
           unreachableNetwork([generate()]),
         );
 
@@ -79,6 +85,7 @@ describe("guardedFetch", () => {
     test("refuses a hostname when any of its addresses is blocked", async () => {
       const result = await guardedFetch(
         `https://${faker.internet.domainName()}/`,
+        HTML_LIMITS,
         unreachableNetwork([generatePublicIPv4(), generatePrivateIPv4()]),
       );
 
@@ -93,6 +100,7 @@ describe("guardedFetch", () => {
 
       const result = await guardedFetch(
         `https://${faker.internet.domainName()}/`,
+        HTML_LIMITS,
         failingNetwork,
       );
 
@@ -107,6 +115,7 @@ describe("guardedFetch", () => {
     ])("refuses the %s scheme", async (_scheme, generateUrl) => {
       const result = await guardedFetch(
         generateUrl(),
+        HTML_LIMITS,
         unreachableNetwork([generatePublicIPv4()]),
       );
 
@@ -116,6 +125,7 @@ describe("guardedFetch", () => {
     test("refuses a string that is not a URL", async () => {
       const result = await guardedFetch(
         faker.lorem.words(3),
+        HTML_LIMITS,
         unreachableNetwork([generatePublicIPv4()]),
       );
 
@@ -134,6 +144,7 @@ describe("guardedFetch", () => {
 
       const result = await guardedFetch(
         `http://${previewedHost}:${server.port}/`,
+        HTML_LIMITS,
         network,
       );
 
@@ -155,10 +166,105 @@ describe("guardedFetch", () => {
 
       await guardedFetch(
         `http://${previewedHost}:${server.port}/`,
+        HTML_LIMITS,
         network,
       );
 
       expect(receivedHost).toBe(`${previewedHost}:${server.port}`);
+    });
+  });
+
+  describe("redirects", () => {
+    test("follows a redirect to an allowed page", async () => {
+      const finalPath = `/${faker.string.alphanumeric(8)}`;
+      const finalBody = faker.lorem.paragraph();
+      server = await startTestPageServer((request, response) => {
+        if (request.url === finalPath) return sendHtml(response, finalBody);
+        response.writeHead(302, { Location: finalPath });
+        response.end();
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      if (result instanceof UrlFetchRefusedError) throw result;
+      expect(result.body).toBe(finalBody);
+      expect(new URL(result.url).pathname).toBe(finalPath);
+    });
+
+    test("refuses a redirect to a blocked address", async () => {
+      server = await startTestPageServer((_request, response) => {
+        response.writeHead(301, { Location: `http://${generatePrivateIPv4()}/` });
+        response.end();
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.BLOCKED_ADDRESS);
+    });
+
+    test("refuses a redirect to a hostname that resolves to a blocked address", async () => {
+      const internalHost = faker.internet.domainName();
+      server = await startTestPageServer((_request, response) => {
+        response.writeHead(307, { Location: `https://${internalHost}/` });
+        response.end();
+      });
+      const { network, resolveHost } = networkReaching(server, {
+        [internalHost]: generatePrivateIPv4(),
+      });
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.BLOCKED_ADDRESS);
+      expect(resolveHost).toHaveBeenLastCalledWith(internalHost);
+    });
+
+    test("refuses a redirect to an unsupported scheme", async () => {
+      server = await startTestPageServer((_request, response) => {
+        response.writeHead(302, { Location: `file:///${faker.system.filePath()}` });
+        response.end();
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.UNSUPPORTED_SCHEME);
+    });
+
+    test("stops after the redirect cap", async () => {
+      let requestsServed = 0;
+      server = await startTestPageServer((_request, response) => {
+        requestsServed++;
+        response.writeHead(302, { Location: `/${faker.string.alphanumeric(8)}` });
+        response.end();
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.TOO_MANY_REDIRECTS);
+      expect(requestsServed).toBe(HTML_LIMITS.maxRedirects + 1);
     });
   });
 
@@ -174,6 +280,7 @@ describe("guardedFetch", () => {
 
       const result = await guardedFetch(
         `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
         network,
       );
 
