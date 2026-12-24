@@ -3,12 +3,7 @@ import type {
   IUrlMetadataService,
   UrlMetadata,
 } from "@learning-resource/application";
-
-const OEMBED_PROVIDERS: Record<string, string> = {
-  "youtube.com": "https://www.youtube.com/oembed",
-  "youtu.be": "https://www.youtube.com/oembed",
-  "vimeo.com": "https://vimeo.com/api/oembed.json",
-};
+import { oembedEndpointFor, oembedMetadataFrom } from "./parsing/index.js";
 
 const FETCH_TIMEOUT_MS = 5000;
 
@@ -42,35 +37,15 @@ export class UrlMetadataService implements IUrlMetadataService {
 
   private async tryOEmbed(url: string): Promise<UrlMetadata | null> {
     if (this.isPrivateUrl(url)) return null;
+    const endpoint = oembedEndpointFor(url);
+    if (!endpoint) return null;
     try {
-      const hostname = new URL(url).hostname.replace("www.", "");
-      const endpoint = OEMBED_PROVIDERS[hostname];
-      if (!endpoint) return null;
-
-      const oembedUrl = `${endpoint}?url=${encodeURIComponent(url)}&format=json`;
-      const response = await fetch(oembedUrl, {
+      const response = await fetch(endpoint, {
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
       if (!response.ok) return null;
 
-      const data = (await response.json()) as Record<string, unknown>;
-
-      return {
-        title: typeof data["title"] === "string" ? data["title"] : undefined,
-        imageUrl:
-          typeof data["thumbnail_url"] === "string"
-            ? data["thumbnail_url"]
-            : undefined,
-        author:
-          typeof data["author_name"] === "string"
-            ? data["author_name"]
-            : undefined,
-        siteName:
-          typeof data["provider_name"] === "string"
-            ? data["provider_name"]
-            : undefined,
-        resourceTypeCode: data["type"] === "video" ? "video" : "article",
-      };
+      return oembedMetadataFrom(await response.text());
     } catch {
       return null;
     }
