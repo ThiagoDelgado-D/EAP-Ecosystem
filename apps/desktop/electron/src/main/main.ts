@@ -14,6 +14,7 @@ import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { electronKeystore } from "./keystore.js";
 import { localAccessClient } from "./local-access.js";
 import { preferredPasswordStore } from "./password-store.js";
+import { prepareOwnerOnlyDatabase } from "./database/owner-only-database.js";
 import { recoveryKeyHost } from "./recovery-key/recovery-key-host.js";
 import {
   confirmRecoveryKey,
@@ -109,6 +110,7 @@ app
       electronKeystore,
       databaseKeyLocation,
     );
+    prepareOwnerOnlyDatabase(databaseKeyLocation.databasePath);
     const backupPlaces = prepareBackupPlaces({
       dataFolder,
       wrappedKeyFile: recoveryKeyFiles.wrappedKeyFile,
