@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preferredPasswordStore } from "./password-store.js";
+import { preferredPasswordStore } from "./password-store-preference.js";
 
 const launchedPlainly = ["/opt/Cauce/cauce"];
 
