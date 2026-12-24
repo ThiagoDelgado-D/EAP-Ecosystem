@@ -195,7 +195,7 @@ the same rule `closeSession` applies to focus time ([#444]).
 
 ### 2026-12-24 — The resource behind a target
 
-A target that named a resource was resolved by its id alone: the node of a path was checked against the learner, but the resource was not, on its own or carried by a node. `resolveSegmentTarget` now asks a new port, `LearningResourceOwnershipPort`, whether the learner owns that resource, for starting a session, switching, attaching the open segment and attributing a session.
+A target that named a resource was resolved by its id alone: the node of a path was checked against the learner, but the resource was not, on its own or carried by a node. `resolveSegmentTarget` now asks a new port, `LearningResourceOwnershipPort`, whether the learner owns that resource, for starting a session, switching, attaching the open segment and attributing a session ([#579]).
 
 ## Known limits and deferred
 
@@ -249,3 +249,4 @@ A target that named a resource was resolved by its id alone: the node of a path 
 [#342]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/342
 [#432]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/432
 [#444]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/444
+[#579]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/579
