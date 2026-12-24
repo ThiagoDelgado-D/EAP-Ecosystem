@@ -1,6 +1,7 @@
 import { BaseError, mockCryptoService, mockCurrentUser, type CurrentUser, type UUID } from "domain-lib";
 import { SegmentTargetKind, type LearningPathMembership, type Session } from "@pomodoro/domain";
 import { mockLearningPathMembershipPort } from "./mock-learning-path-membership-port.js";
+import { mockLearningResourceOwnershipPort } from "./mock-learning-resource-ownership-port.js";
 import { mockSessionRepository } from "./mock-session-repository.js";
 import { startSession } from "../use-cases/sessions/start-session.js";
 
@@ -8,6 +9,7 @@ export interface SessionLifecycleFixture {
   cryptoService: ReturnType<typeof mockCryptoService>;
   sessionRepository: ReturnType<typeof mockSessionRepository>;
   membershipPort: ReturnType<typeof mockLearningPathMembershipPort>;
+  resourceOwnershipPort: ReturnType<typeof mockLearningResourceOwnershipPort>;
   currentUser: CurrentUser;
   requestingUserId: UUID;
   cleanArchitectureResourceId: UUID;
@@ -37,9 +39,18 @@ export async function createSessionLifecycleFixture(): Promise<SessionLifecycleF
     [cleanArchitectureResourceId]: pathsSharingCleanArchitecture,
   });
 
+  const resourceOwnershipPort = mockLearningResourceOwnershipPort();
+  resourceOwnershipPort.grantResourceOwnership(cleanArchitectureResourceId, requestingUserId);
+
   const startFreeSession = async (): Promise<Session> => {
     const session = await startSession(
-      { sessionRepository, cryptoService, learningPathMembershipPort: membershipPort, currentUser },
+      {
+        sessionRepository,
+        cryptoService,
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       { plannedMin: 25, target: { kind: SegmentTargetKind.FREE } },
     );
     if (session instanceof BaseError) throw session;
@@ -50,6 +61,7 @@ export async function createSessionLifecycleFixture(): Promise<SessionLifecycleF
     cryptoService,
     sessionRepository,
     membershipPort,
+    resourceOwnershipPort,
     currentUser,
     requestingUserId,
     cleanArchitectureResourceId,

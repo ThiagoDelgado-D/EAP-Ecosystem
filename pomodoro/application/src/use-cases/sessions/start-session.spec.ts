@@ -6,6 +6,7 @@ import {
 import { beforeEach, describe, expect, test } from "vitest";
 import {
   mockLearningPathMembershipPort,
+  mockLearningResourceOwnershipPort,
   mockSessionRepository,
 } from "../../mocks/index.js";
 import { startSession } from "./start-session.js";
@@ -16,6 +17,7 @@ describe("startSession", () => {
   let cryptoService: ReturnType<typeof mockCryptoService>;
   let sessionRepository: ReturnType<typeof mockSessionRepository>;
   let membershipPort: ReturnType<typeof mockLearningPathMembershipPort>;
+  let resourceOwnershipPort: ReturnType<typeof mockLearningResourceOwnershipPort>;
   let currentUser: CurrentUser;
   let multiPathResourceId: UUID;
 
@@ -37,6 +39,8 @@ describe("startSession", () => {
         nodeId: await cryptoService.generateUUID(),
       },
     ];
+    resourceOwnershipPort = mockLearningResourceOwnershipPort();
+    resourceOwnershipPort.grantResourceOwnership(multiPathResourceId, currentUser.id);
     membershipPort = mockLearningPathMembershipPort({
       [multiPathResourceId]: candidates,
     });
@@ -46,6 +50,7 @@ describe("startSession", () => {
     sessionRepository,
     cryptoService,
     learningPathMembershipPort: membershipPort,
+    learningResourceOwnershipPort: resourceOwnershipPort,
     currentUser,
   });
 
