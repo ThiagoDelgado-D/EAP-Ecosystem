@@ -144,6 +144,41 @@ Each mechanism moves in its own pull request, starting with those that depend on
 - **The database key's format in a package shared with the API**, so one rule decides on both sides of the channel which case it accepts.
 - **The screen contract in the channel package**, removing the one outside import `common/` allows.
 
+## Revision 2026-12-24 — Cryptography reaches pure code through a port
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Moving the first mechanism (#585) added the check that compiles `common/` folders with only the language's own library and none of Node's types. Tried there, an import of `node:crypto` doesn't compile: the types of Node's modules ship in the same package as Node's globals, so a `common/` folder that can see one can see the other. The same holds for `node:path`.
+
+### What the original decision assumed
+
+That `common/` could import `node:crypto`'s deterministic functions and `node:path` while compiling without Node's globals, so a timer or the process's environment would fail there and key derivation would not.
+
+### Why it changed
+
+Both can't hold at once. Keeping Node's types in `common/` would leave timers, the process's environment and buffers to review alone, which is the part of the rule the build was meant to keep. Writing declarations for only the functions `common/` uses would bring Node's types back by hand, and they would drift from Node's.
+
+### New decision
+
+- `common/` imports no `node:` module. Hashing, key derivation, encryption and random bytes reach it through ports it declares, and adapters implement them with Node's crypto. The database key and the recovery key each declare the operations they need.
+- Composing file paths needs `node:path`, so modules that only build paths, such as where the installed app finds the API, live in `adapters/`.
+- The imports `common/` may use are its own mechanism's `common/`, another mechanism's `common/` through its door, the channel package, the recovery key's word list and the recovery key screen's contract.
+- Reading the clock and making random numbers through the language's own `Date` and `Math.random` compile in `common/`, so that part of the rule is kept by review.
+
+### Consequences of the revision
+
+- The check against Node's globals in `common/` has no exceptions.
+- The flows of the database key and the recovery key are tested with fakes of their crypto ports, and the real derivation and encryption are tested once, in their adapters.
+- The database key and the recovery key each get one more port and adapter.
+- A module that only builds paths can't be pure, even though nothing it does reaches outside.
+
+### Alternatives rejected in this revision
+
+- **`common/` compiled with Node's types:** `node:crypto` would compile, and so would every global the rule forbids.
+- **Hand-written declarations for the crypto functions `common/` uses:** a second copy of Node's types to keep in step, for a handful of functions a port wraps just as well.
+
 ## References
 
 - [ADR-0002: Layered Architecture per Bounded Context](0002-layered-architecture-per-bounded-context.md)
