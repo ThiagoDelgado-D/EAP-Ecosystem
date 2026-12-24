@@ -2,6 +2,7 @@ import type { CurrentUser, UUID } from "domain-lib";
 import {
   SegmentTargetKind,
   type LearningPathMembershipPort,
+  type LearningResourceOwnershipPort,
   type Segment,
 } from "@pomodoro/domain";
 import { AmbiguousPathTargetError } from "../../errors/ambiguous-path-target.js";
@@ -48,17 +49,32 @@ export function segmentToResolvedTarget(segment: Segment): ResolvedSegmentTarget
 
 export interface ResolveSegmentTargetDependencies {
   learningPathMembershipPort: LearningPathMembershipPort;
+  learningResourceOwnershipPort: LearningResourceOwnershipPort;
   currentUser: CurrentUser;
 }
 
 export const resolveSegmentTarget = async (
-  { learningPathMembershipPort, currentUser }: ResolveSegmentTargetDependencies,
+  {
+    learningPathMembershipPort,
+    learningResourceOwnershipPort,
+    currentUser,
+  }: ResolveSegmentTargetDependencies,
   input: SegmentTargetInput,
 ): Promise<
   ResolvedSegmentTarget | AmbiguousPathTargetError | SegmentTargetForbiddenError
 > => {
   if (input.kind === SegmentTargetKind.FREE) {
     return { targetKind: SegmentTargetKind.FREE };
+  }
+
+  if (input.resourceId) {
+    const ownsResource = await learningResourceOwnershipPort.verifyResourceOwnership(
+      input.resourceId,
+      currentUser.id,
+    );
+    if (!ownsResource) {
+      return new SegmentTargetForbiddenError();
+    }
   }
 
   if (input.kind === SegmentTargetKind.NODE) {

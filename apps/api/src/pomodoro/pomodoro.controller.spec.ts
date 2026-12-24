@@ -2,6 +2,7 @@ import {
   mockBreakRepository,
   mockCandidateNodesPort,
   mockLearningPathMembershipPort,
+  mockLearningResourceOwnershipPort,
   mockNotificationPort,
   mockSessionRepository,
   mockSessionTargetSourcesPort,
@@ -48,6 +49,7 @@ describe("PomodoroController (integration)", () => {
   let sessionRepository: ReturnType<typeof mockSessionRepository>;
   let breakRepository: ReturnType<typeof mockBreakRepository>;
   let membershipPort: ReturnType<typeof mockLearningPathMembershipPort>;
+  let resourceOwnershipPort: ReturnType<typeof mockLearningResourceOwnershipPort>;
   let notificationPort: ReturnType<typeof mockNotificationPort>;
   let candidateNodesPort: ReturnType<typeof mockCandidateNodesPort>;
   let sessionTargetSourcesPort: ReturnType<typeof mockSessionTargetSourcesPort>;
@@ -67,6 +69,7 @@ describe("PomodoroController (integration)", () => {
     sessionRepository = mockSessionRepository();
     breakRepository = mockBreakRepository();
     membershipPort = mockLearningPathMembershipPort();
+    resourceOwnershipPort = mockLearningResourceOwnershipPort();
     notificationPort = mockNotificationPort();
     candidateNodesPort = mockCandidateNodesPort();
     sessionTargetSourcesPort = mockSessionTargetSourcesPort();
@@ -97,6 +100,8 @@ describe("PomodoroController (integration)", () => {
       .useValue(breakRepository)
       .overrideProvider("ILearningPathMembershipPort")
       .useValue(membershipPort)
+      .overrideProvider("ILearningResourceOwnershipPort")
+      .useValue(resourceOwnershipPort)
       .overrideProvider("INotificationPort")
       .useValue(notificationPort)
       .overrideProvider("ICandidateNodesPort")
@@ -123,6 +128,7 @@ describe("PomodoroController (integration)", () => {
     sessionRepository.reset();
     breakRepository.reset();
     membershipPort.reset();
+    resourceOwnershipPort.reset();
     notificationPort.reset();
     candidateNodesPort.reset();
     sessionTargetSourcesPort.reset();
@@ -167,6 +173,7 @@ describe("PomodoroController (integration)", () => {
       backdateSession(sessionId, MIN_SESSION_DURATION_SEC + 60);
 
       const resourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(resourceId, ownerId);
       const switchResponse = await request(app.getHttpServer())
         .patch(`/api/v1/pomodoro/sessions/${sessionId}/target`)
         .set(authHeader())
@@ -196,6 +203,7 @@ describe("PomodoroController (integration)", () => {
 
     test("resolves a resource target to its owning node when exactly one path membership exists", async () => {
       const resourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(resourceId, ownerId);
       const pathId = await cryptoService.generateUUID();
       const nodeId = await cryptoService.generateUUID();
       membershipPort.memberships[resourceId] = [
@@ -223,6 +231,7 @@ describe("PomodoroController (integration)", () => {
       const pathId = await cryptoService.generateUUID();
       const nodeId = await cryptoService.generateUUID();
       const resourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(resourceId, ownerId);
       membershipPort.grantNodeOwnership(pathId, nodeId, ownerId);
 
       const startResponse = await request(app.getHttpServer())
@@ -290,6 +299,7 @@ describe("PomodoroController (integration)", () => {
 
     test("keeps a resource target as-is when it belongs to no path", async () => {
       const resourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(resourceId, ownerId);
 
       const startResponse = await request(app.getHttpServer())
         .post("/api/v1/pomodoro/sessions")
@@ -309,6 +319,7 @@ describe("PomodoroController (integration)", () => {
 
     test("chains three targets in one session before ending it", async () => {
       const resourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(resourceId, ownerId);
       const pathId = await cryptoService.generateUUID();
       const nodeId = await cryptoService.generateUUID();
       membershipPort.grantNodeOwnership(pathId, nodeId, ownerId);
@@ -950,6 +961,7 @@ describe("PomodoroController (integration)", () => {
 
     test("Should return 409 when a resource target has more than one path membership", async () => {
       const resourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(resourceId, ownerId);
       membershipPort.memberships[resourceId] = [
         {
           pathId: await cryptoService.generateUUID(),

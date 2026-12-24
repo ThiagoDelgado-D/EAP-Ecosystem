@@ -3,6 +3,7 @@ import { SegmentTargetKind, DomainNotificationType } from "@pomodoro/domain";
 import { beforeEach, describe, expect, test } from "vitest";
 import {
   mockLearningPathMembershipPort,
+  mockLearningResourceOwnershipPort,
   mockNotificationPort,
   mockSessionRepository,
 } from "../../mocks/index.js";
@@ -17,6 +18,7 @@ describe("endSession", () => {
   let cryptoService: ReturnType<typeof mockCryptoService>;
   let sessionRepository: ReturnType<typeof mockSessionRepository>;
   let membershipPort: ReturnType<typeof mockLearningPathMembershipPort>;
+  let resourceOwnershipPort: ReturnType<typeof mockLearningResourceOwnershipPort>;
   let notificationPort: ReturnType<typeof mockNotificationPort>;
   let currentUser: CurrentUser;
 
@@ -24,6 +26,7 @@ describe("endSession", () => {
     cryptoService = mockCryptoService();
     sessionRepository = mockSessionRepository();
     membershipPort = mockLearningPathMembershipPort();
+    resourceOwnershipPort = mockLearningResourceOwnershipPort();
     notificationPort = mockNotificationPort();
     currentUser = await mockCurrentUser(cryptoService);
   });
@@ -36,6 +39,7 @@ describe("endSession", () => {
         sessionRepository,
         cryptoService,
         learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
         currentUser,
       },
       {

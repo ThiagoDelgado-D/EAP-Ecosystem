@@ -10,6 +10,7 @@ import {
 import type {
   ISessionRepository,
   LearningPathMembershipPort,
+  LearningResourceOwnershipPort,
   Session,
 } from "@pomodoro/domain";
 import { SessionAlreadyActiveError } from "../../errors/session-already-active.js";
@@ -24,6 +25,7 @@ export interface StartSessionDependencies {
   sessionRepository: ISessionRepository;
   cryptoService: CryptoService;
   learningPathMembershipPort: LearningPathMembershipPort;
+  learningResourceOwnershipPort: LearningResourceOwnershipPort;
   currentUser: CurrentUser;
 }
 
@@ -45,6 +47,7 @@ export const startSession = async (
     sessionRepository,
     cryptoService,
     learningPathMembershipPort,
+    learningResourceOwnershipPort,
     currentUser,
   }: StartSessionDependencies,
   request: StartSessionRequestModel,
@@ -69,7 +72,7 @@ export const startSession = async (
   }
 
   const resolvedTarget = await resolveSegmentTarget(
-    { learningPathMembershipPort, currentUser },
+    { learningPathMembershipPort, learningResourceOwnershipPort, currentUser },
     request.target,
   );
   if (
