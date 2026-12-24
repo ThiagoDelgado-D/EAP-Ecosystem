@@ -17,16 +17,20 @@ import {
   NodeProgress,
   StubScope,
   type ILearningPathRepository,
+  type ILearningResourceRepository,
   type LearningPathNode,
 } from "@learning-resource/domain";
 import {
   LearningPathForbiddenError,
   LearningPathNotFoundError,
 } from "../../errors/learning-path-errors.js";
+import type { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
+import { findUnavailableLearningResource } from "../learning-resource/find-unavailable-learning-resource.js";
 import { verifyLearningPathOwnership } from "./verify-learning-path-ownership.js";
 
 export interface AddLearningPathNodeDependencies {
   learningPathRepository: ILearningPathRepository;
+  learningResourceRepository: ILearningResourceRepository;
   cryptoService: CryptoService;
   currentUser: CurrentUser;
 }
@@ -54,10 +58,19 @@ const addLearningPathNodeSchema = createValidationSchema<AddLearningPathNodeRequ
 });
 
 export const addLearningPathNode = async (
-  { learningPathRepository, cryptoService, currentUser }: AddLearningPathNodeDependencies,
+  {
+    learningPathRepository,
+    learningResourceRepository,
+    cryptoService,
+    currentUser,
+  }: AddLearningPathNodeDependencies,
   request: AddLearningPathNodeRequest,
 ): Promise<
-  LearningPathNode | LearningPathNotFoundError | LearningPathForbiddenError | InvalidDataError
+  | LearningPathNode
+  | LearningPathNotFoundError
+  | LearningPathForbiddenError
+  | LearningResourceNotFoundError
+  | InvalidDataError
 > => {
   const validationResult = await addLearningPathNodeSchema(request);
   if (validationResult instanceof ValidationError) {
@@ -68,6 +81,15 @@ export const addLearningPathNode = async (
 
   const path = await verifyLearningPathOwnership(learningPathRepository, pathId, currentUser);
   if (isErrorResult(path)) return path;
+
+  if (learningResourceId) {
+    const unavailableResource = await findUnavailableLearningResource(
+      learningResourceRepository,
+      learningResourceId,
+      currentUser,
+    );
+    if (unavailableResource) return unavailableResource;
+  }
 
   const id = await cryptoService.generateUUID();
   const now = new Date();

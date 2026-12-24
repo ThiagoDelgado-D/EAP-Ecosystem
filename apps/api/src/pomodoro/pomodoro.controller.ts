@@ -17,6 +17,7 @@ import type {
   IBreakRepository,
   ISessionRepository,
   LearningPathMembershipPort,
+  LearningResourceOwnershipPort,
   NotificationPort,
   SessionTargetSourcesPort,
 } from "@pomodoro/domain";
@@ -61,6 +62,8 @@ export class PomodoroController {
     private readonly cryptoService: CryptoService,
     @Inject("ILearningPathMembershipPort")
     private readonly learningPathMembershipPort: LearningPathMembershipPort,
+    @Inject("ILearningResourceOwnershipPort")
+    private readonly learningResourceOwnershipPort: LearningResourceOwnershipPort,
     @Inject("INotificationPort")
     private readonly notificationPort: NotificationPort,
     @Inject("ICandidateNodesPort")
@@ -90,6 +93,7 @@ export class PomodoroController {
         sessionRepository: this.sessionRepository,
         cryptoService: this.cryptoService,
         learningPathMembershipPort: this.learningPathMembershipPort,
+        learningResourceOwnershipPort: this.learningResourceOwnershipPort,
         currentUser,
       },
       {
@@ -113,6 +117,7 @@ export class PomodoroController {
         sessionRepository: this.sessionRepository,
         cryptoService: this.cryptoService,
         learningPathMembershipPort: this.learningPathMembershipPort,
+        learningResourceOwnershipPort: this.learningResourceOwnershipPort,
         currentUser,
       },
       { sessionId: id, target: dto.target as SegmentTargetInput },
@@ -131,6 +136,7 @@ export class PomodoroController {
       {
         sessionRepository: this.sessionRepository,
         learningPathMembershipPort: this.learningPathMembershipPort,
+        learningResourceOwnershipPort: this.learningResourceOwnershipPort,
         currentUser,
       },
       { sessionId: id, target: dto.target as SegmentTargetInput },
@@ -149,6 +155,7 @@ export class PomodoroController {
       {
         sessionRepository: this.sessionRepository,
         learningPathMembershipPort: this.learningPathMembershipPort,
+        learningResourceOwnershipPort: this.learningResourceOwnershipPort,
         currentUser,
       },
       { sessionId: id, target: dto.target as SegmentTargetInput },

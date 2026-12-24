@@ -18,6 +18,7 @@ import { TypeOrmUserRepository, UserEntity } from "@user/infrastructure";
 import { CapabilityKey, type EntitlementsProvider } from "@user/domain";
 import { CryptoServiceImpl, JwtServiceImpl } from "infrastructure-lib";
 import { TypeOrmLearningPathMembershipAdapter } from "./typeorm-learning-path-membership-adapter.js";
+import { TypeOrmLearningResourceOwnershipAdapter } from "./typeorm-learning-resource-ownership-adapter.js";
 import { TypeOrmCandidateNodesAdapter } from "./typeorm-candidate-nodes-adapter.js";
 import { LoggerNotificationService } from "./logger-notification-service.js";
 import { EnvironmentService } from "../config/environment.service.js";
@@ -58,6 +59,11 @@ import { PathStepsCapabilityAdapter } from "../entitlements/path-steps-capabilit
       provide: "ILearningPathMembershipPort",
       useFactory: (nodeRepo) => new TypeOrmLearningPathMembershipAdapter(nodeRepo),
       inject: [getRepositoryToken(LearningPathNodeEntity)],
+    },
+    {
+      provide: "ILearningResourceOwnershipPort",
+      useFactory: (resourceRepo) => new TypeOrmLearningResourceOwnershipAdapter(resourceRepo),
+      inject: [getRepositoryToken(LearningResourceEntity)],
     },
     {
       provide: "ICandidateNodesPort",

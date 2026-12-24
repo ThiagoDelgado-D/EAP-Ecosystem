@@ -1,4 +1,4 @@
-import { BaseError, InvalidDataError, mockCurrentUser } from "domain-lib";
+import { BaseError, InvalidDataError, mockCurrentUser, type UUID } from "domain-lib";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createSessionLifecycleFixture, type SessionLifecycleFixture } from "../../mocks/index.js";
 import { SegmentTargetKind } from "@pomodoro/domain";
@@ -8,6 +8,7 @@ import { SessionForbiddenError } from "../../errors/session-forbidden.js";
 import { SessionNotActiveError } from "../../errors/session-not-active.js";
 import { NoOpenSegmentError } from "../../errors/no-open-segment.js";
 import { AmbiguousPathTargetError } from "../../errors/ambiguous-path-target.js";
+import { SegmentTargetForbiddenError } from "../../errors/segment-target-forbidden.js";
 
 describe("attachOpenSegment", () => {
   let fixture: SessionLifecycleFixture;
@@ -19,12 +20,14 @@ describe("attachOpenSegment", () => {
   const deps = () => ({
     sessionRepository: fixture.sessionRepository,
     learningPathMembershipPort: fixture.membershipPort,
+    learningResourceOwnershipPort: fixture.resourceOwnershipPort,
     currentUser: fixture.currentUser,
   });
 
   test("Should retarget the open segment in place, without closing or opening a new one", async () => {
     const session = await fixture.startFreeSession();
     const reactDocsResourceId = await fixture.cryptoService.generateUUID();
+    fixture.resourceOwnershipPort.grantResourceOwnership(reactDocsResourceId, fixture.requestingUserId);
     const openSegmentBefore = await fixture.sessionRepository.findOpenSegmentBySessionId(session.id);
 
     const result = await attachOpenSegment(deps(), {
@@ -114,4 +117,25 @@ describe("attachOpenSegment", () => {
     const segments = fixture.sessionRepository.segments.filter((s) => s.sessionId === session.id);
     expect(segments[0]!.targetKind).toBe(SegmentTargetKind.FREE);
   });
+
+  const unreachableResources: [string, () => UUID][] = [
+    ["belongs to another learner", () => fixture.foreignResourceId],
+    ["does not exist", () => fixture.missingResourceId],
+  ];
+
+  test.each(unreachableResources)(
+    "Should return SegmentTargetForbiddenError and leave the open segment loose when the resource %s",
+    async (_scenario, unreachableResourceId) => {
+      const session = await fixture.startFreeSession();
+
+      const result = await attachOpenSegment(deps(), {
+        sessionId: session.id,
+        target: { kind: SegmentTargetKind.RESOURCE, resourceId: unreachableResourceId() },
+      });
+
+      expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+      const openSegment = await fixture.sessionRepository.findOpenSegmentBySessionId(session.id);
+      expect(openSegment!.targetKind).toBe(SegmentTargetKind.FREE);
+    },
+  );
 });

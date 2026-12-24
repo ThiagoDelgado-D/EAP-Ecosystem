@@ -84,7 +84,15 @@
 
 - The web client loads its whole stylesheet through a plain link instead of inlining the critical CSS, whose inline `onload` handler the desktop window's content security policy blocks, leaving the desktop app without its styles
 
+- Starting a focus session, switching or attaching its target and attributing it afterwards accept a resource only when it is one of the learner's own, whether it is named on its own or through a path step
+
 - Link previews only read public web pages: the API resolves the link's host itself and connects only to the addresses it checked, follows at most three redirects and checks each one the same way, reads only HTML pages and oEmbed answers, stops at 1 MiB and gives up after five seconds
+
+- A learning path step links only to one of the learner's own resources, both when it is added and when it is edited, and recommendations and focus suggestions read only the learner's own resources behind their path steps
+
+### Fixed
+
+- A profile without a last name shows only the first name in Settings, the sidebar and the dashboard greeting, instead of the first name followed by "null"
 
 - The recovery key buttons in Settings and onboarding that rendered as plain text now use the outline style, outline buttons show their hover on any surface, and every button reached by keyboard shows a focus ring
 

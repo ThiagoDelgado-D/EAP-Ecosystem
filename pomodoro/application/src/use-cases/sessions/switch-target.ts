@@ -2,6 +2,7 @@ import { BaseError, InvalidDataError, type CryptoService, type CurrentUser, type
 import type {
   ISessionRepository,
   LearningPathMembershipPort,
+  LearningResourceOwnershipPort,
   Segment,
 } from "@pomodoro/domain";
 import type { SessionNotFoundError } from "../../errors/session-not-found.js";
@@ -20,6 +21,7 @@ export interface SwitchTargetDependencies {
   sessionRepository: ISessionRepository;
   cryptoService: CryptoService;
   learningPathMembershipPort: LearningPathMembershipPort;
+  learningResourceOwnershipPort: LearningResourceOwnershipPort;
   currentUser: CurrentUser;
 }
 
@@ -38,6 +40,7 @@ export const switchTarget = async (
     sessionRepository,
     cryptoService,
     learningPathMembershipPort,
+    learningResourceOwnershipPort,
     currentUser,
   }: SwitchTargetDependencies,
   request: SwitchTargetRequestModel,
@@ -60,7 +63,7 @@ export const switchTarget = async (
   const { session, openSegment } = guard;
 
   const resolvedTarget = await resolveSegmentTarget(
-    { learningPathMembershipPort, currentUser },
+    { learningPathMembershipPort, learningResourceOwnershipPort, currentUser },
     request.target,
   );
 

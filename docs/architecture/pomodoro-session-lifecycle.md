@@ -79,6 +79,8 @@ Every use case receives the learner as `CurrentUser`.
 `SESSION_FORBIDDEN_ERROR` or `BREAK_FORBIDDEN_ERROR` for another learner's
 record, and a segment target must belong to the learner.
 
+`resolveSegmentTarget` checks both halves of a target. A path node goes through `LearningPathMembershipPort`, and a resource, on its own or carried by a node, goes through `LearningResourceOwnershipPort`. Either one that isn't the learner's, or doesn't exist, answers `SEGMENT_TARGET_FORBIDDEN_ERROR` before any segment is written.
+
 ### In the web client
 
 `PomodoroSessionStore`
@@ -191,6 +193,10 @@ again, and the server recorded that moment as its end, so the break counted
 the whole time away. `endBreak` now caps the end at the break's planned end,
 the same rule `closeSession` applies to focus time ([#444]).
 
+### 2026-12-24 — The resource behind a target
+
+A target that named a resource was resolved by its id alone: the node of a path was checked against the learner, but the resource was not, on its own or carried by a node. `resolveSegmentTarget` now asks a new port, `LearningResourceOwnershipPort`, whether the learner owns that resource, for starting a session, switching, attaching the open segment and attributing a session ([#579]).
+
 ## Known limits and deferred
 
 - **A session is auto-closed only when something reads it.** Until the web
@@ -243,3 +249,4 @@ the same rule `closeSession` applies to focus time ([#444]).
 [#342]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/342
 [#432]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/432
 [#444]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/444
+[#579]: https://github.com/ThiagoDelgado-D/EAP-Ecosystem/pull/579

@@ -2,6 +2,7 @@ import { BaseError, InvalidDataError, type CurrentUser, type UUID } from "domain
 import type {
   ISessionRepository,
   LearningPathMembershipPort,
+  LearningResourceOwnershipPort,
   Segment,
 } from "@pomodoro/domain";
 import type { SessionNotFoundError } from "../../errors/session-not-found.js";
@@ -19,6 +20,7 @@ import { validateAndRequireActiveSessionWithOpenSegment } from "./verify-session
 export interface AttachOpenSegmentDependencies {
   sessionRepository: ISessionRepository;
   learningPathMembershipPort: LearningPathMembershipPort;
+  learningResourceOwnershipPort: LearningResourceOwnershipPort;
   currentUser: CurrentUser;
 }
 
@@ -35,6 +37,7 @@ export const attachOpenSegment = async (
   {
     sessionRepository,
     learningPathMembershipPort,
+    learningResourceOwnershipPort,
     currentUser,
   }: AttachOpenSegmentDependencies,
   request: AttachOpenSegmentRequestModel,
@@ -57,7 +60,7 @@ export const attachOpenSegment = async (
   const { openSegment } = guard;
 
   const resolvedTarget = await resolveSegmentTarget(
-    { learningPathMembershipPort, currentUser },
+    { learningPathMembershipPort, learningResourceOwnershipPort, currentUser },
     request.target,
   );
   if (
