@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { databaseFiles } from "./database-files.js";
+import { databaseFiles } from "../common/database-files.js";
 import { prepareOwnerOnlyDatabase } from "./owner-only-database.js";
 
 const permissionsOf = (path: string): number => statSync(path).mode & 0o777;

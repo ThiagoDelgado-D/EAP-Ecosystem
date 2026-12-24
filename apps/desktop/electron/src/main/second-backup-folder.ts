@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { SecondBackupFolderChoice } from "desktop-channel";
-import { writePrivateFile } from "./private-file.js";
+import { writePrivateFile } from "./private-files/index.js";
 
 export interface SecondBackupFolderHost {
   pickFolder(suggested: string | undefined): Promise<string | undefined>;

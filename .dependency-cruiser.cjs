@@ -33,6 +33,49 @@ module.exports = {
       from: { pathNot: "^apps/desktop/electron/(src/main/|smoke/|src/preload/(preload|recovery-key-preload)\\.ts$)" },
       to: { path: "(^|/)node_modules/electron/" },
     },
+    {
+      name: "shell-common-code-stays-pure",
+      severity: "error",
+      comment:
+        "A mechanism's common/ folder holds code that does no I/O and reaches nothing outside: it imports no Node module, and crypto reaches it through a port (ADR-0036, 2026-12-24 revision).",
+      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+      to: { dependencyTypes: ["core"] },
+    },
+    {
+      name: "shell-common-code-imports-no-adapter",
+      severity: "error",
+      comment:
+        "A mechanism's common/ folder depends on ports, never on the adapters that implement them (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+      to: { path: "^apps/desktop/electron/src/main/[^/]+/adapters/" },
+    },
+    {
+      name: "shell-common-code-never-reaches-electron",
+      severity: "error",
+      comment:
+        "Nothing a mechanism's common/ folder imports, directly or through other modules, may load Electron (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+      to: { path: "(^|/)node_modules/electron/", reachable: true },
+    },
+    {
+      name: "shell-mechanisms-meet-at-their-doors",
+      severity: "error",
+      comment:
+        "A mechanism is used through its index.ts, and its fakes through its testing.ts; nothing outside it imports its common/ or adapters/ files (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/([^/]+)" },
+      to: {
+        path: "^apps/desktop/electron/src/main/[^/]+/(common|adapters)/",
+        pathNot: "^apps/desktop/electron/src/main/$1/",
+      },
+    },
+    {
+      name: "shell-fakes-only-in-specs",
+      severity: "error",
+      comment:
+        "A mechanism's testing.ts exports fakes for specs; the app never imports it (ADR-0036).",
+      from: { pathNot: "\\.spec\\.ts$" },
+      to: { path: "^apps/desktop/electron/src/main/[^/]+/testing\\.ts$" },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },

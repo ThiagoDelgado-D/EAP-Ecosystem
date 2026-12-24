@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { writePrivateFile } from "../private-file.js";
+import { writePrivateFile } from "../private-files/index.js";
 
 export interface UpdateSettings {
   checksEnabled(): boolean;
