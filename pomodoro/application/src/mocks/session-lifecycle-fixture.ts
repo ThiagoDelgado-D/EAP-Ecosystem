@@ -13,6 +13,8 @@ export interface SessionLifecycleFixture {
   currentUser: CurrentUser;
   requestingUserId: UUID;
   cleanArchitectureResourceId: UUID;
+  foreignResourceId: UUID;
+  missingResourceId: UUID;
   startFreeSession: () => Promise<Session>;
 }
 
@@ -41,6 +43,10 @@ export async function createSessionLifecycleFixture(): Promise<SessionLifecycleF
 
   const resourceOwnershipPort = mockLearningResourceOwnershipPort();
   resourceOwnershipPort.grantResourceOwnership(cleanArchitectureResourceId, requestingUserId);
+  const anotherLearnerId = await cryptoService.generateUUID();
+  const foreignResourceId = await cryptoService.generateUUID();
+  resourceOwnershipPort.grantResourceOwnership(foreignResourceId, anotherLearnerId);
+  const missingResourceId = await cryptoService.generateUUID();
 
   const startFreeSession = async (): Promise<Session> => {
     const session = await startSession(
@@ -65,6 +71,8 @@ export async function createSessionLifecycleFixture(): Promise<SessionLifecycleF
     currentUser,
     requestingUserId,
     cleanArchitectureResourceId,
+    foreignResourceId,
+    missingResourceId,
     startFreeSession,
   };
 }
