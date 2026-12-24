@@ -11,7 +11,7 @@ import {
 import { prepareBackupPlaces } from "./backup-places.js";
 import { loadDatabaseKey } from "./database-key.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
-import { electronKeystore } from "./keystore.js";
+import { electronKeystore } from "./keystore/index.js";
 import { localAccessClient } from "./local-access.js";
 import { preferredPasswordStore } from "./password-store.js";
 import { prepareOwnerOnlyDatabase } from "./private-files/index.js";

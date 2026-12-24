@@ -1,5 +1,5 @@
 import { safeStorage } from "electron";
-import type { Keystore } from "./keystore/index.js";
+import type { Keystore } from "../common/keystore.port.js";
 
 const KEYRING_CIPHERTEXT_PREFIX = [..."v11"].map((character) =>
   character.charCodeAt(0),
