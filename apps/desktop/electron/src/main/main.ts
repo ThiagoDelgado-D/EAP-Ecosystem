@@ -1,4 +1,4 @@
-import { homedir } from "node:os";
+import { arch, homedir, release } from "node:os";
 import { join } from "node:path";
 import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
 import {
@@ -28,6 +28,7 @@ import {
 } from "./recovery-key/recovery-key-window.js";
 import { registerHostBridge } from "./register-host-bridge.js";
 import { secondBackupFolderDialogs } from "./second-backup-folder-dialogs.js";
+import { describeSystem } from "./system-description.js";
 import {
   readSecondBackupFolder,
   secondBackupFolderChooser,
@@ -196,7 +197,16 @@ app
         recoveryKey,
         chooseSecondBackupFolder,
         appUpdates,
-        { inPlaceUpdates, backups: true, appVersion: app.getVersion() },
+        {
+          inPlaceUpdates,
+          backups: true,
+          appVersion: app.getVersion(),
+          system: describeSystem({
+            platform: process.platform,
+            release: release(),
+            arch: arch(),
+          }),
+        },
       ),
       () => runningApi.origin,
     );

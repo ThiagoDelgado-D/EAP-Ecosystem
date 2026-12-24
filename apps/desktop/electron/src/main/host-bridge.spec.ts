@@ -75,6 +75,7 @@ describe("hostBridgeHandlers", () => {
     inPlaceUpdates: true,
     backups: true,
     appVersion: "1.0.4",
+    system: "Windows 10.0.26100 (x64)",
   };
 
   beforeEach(() => {

@@ -10,7 +10,12 @@ import type {
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
 
-const NOTHING_SUPPORTED: HostFacts = { inPlaceUpdates: false, backups: false, appVersion: null };
+const NOTHING_SUPPORTED: HostFacts = {
+  inPlaceUpdates: false,
+  backups: false,
+  appVersion: null,
+  system: null,
+};
 
 const NO_UPDATES_IN_PLACE: UpdateStatus = { state: 'unsupported' };
 
