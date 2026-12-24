@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("electron", () => ({ safeStorage: {} }));
-
-const { isProtectedCiphertext } = await import("./electron-keystore.js");
+import { describe, expect, it } from "vitest";
+import { isProtectedCiphertext } from "./ciphertext-protection.js";
 
 const sealedBy = (prefix: string) => Buffer.concat([Buffer.from(prefix), Buffer.alloc(16)]);
 
