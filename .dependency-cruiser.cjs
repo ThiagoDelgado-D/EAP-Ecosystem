@@ -33,6 +33,33 @@ module.exports = {
       from: { pathNot: "^apps/desktop/electron/(src/main/|smoke/|src/preload/(preload|recovery-key-preload)\\.ts$)" },
       to: { path: "(^|/)node_modules/electron/" },
     },
+    {
+      name: "shell-common-code-stays-pure",
+      severity: "error",
+      comment:
+        "A mechanism's common/ folder holds code that does no I/O and reaches nothing outside: it imports no Node module other than deterministic crypto and path handling, and no adapter (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+      to: {
+        dependencyTypes: ["core"],
+        pathNot: "^(node:)?(crypto|path)$",
+      },
+    },
+    {
+      name: "shell-common-code-imports-no-adapter",
+      severity: "error",
+      comment:
+        "A mechanism's common/ folder depends on ports, never on the adapters that implement them (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+      to: { path: "^apps/desktop/electron/src/main/[^/]+/adapters/" },
+    },
+    {
+      name: "shell-common-code-never-reaches-electron",
+      severity: "error",
+      comment:
+        "Nothing a mechanism's common/ folder imports, directly or through other modules, may load Electron (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+      to: { path: "(^|/)node_modules/electron/", reachable: true },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },
