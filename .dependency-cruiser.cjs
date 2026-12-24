@@ -60,6 +60,25 @@ module.exports = {
       from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
       to: { path: "(^|/)node_modules/electron/", reachable: true },
     },
+    {
+      name: "shell-mechanisms-meet-at-their-doors",
+      severity: "error",
+      comment:
+        "A mechanism is used through its index.ts, and its fakes through its testing.ts; nothing outside it imports its common/ or adapters/ files (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/([^/]+)" },
+      to: {
+        path: "^apps/desktop/electron/src/main/[^/]+/(common|adapters)/",
+        pathNot: "^apps/desktop/electron/src/main/$1/",
+      },
+    },
+    {
+      name: "shell-fakes-only-in-specs",
+      severity: "error",
+      comment:
+        "A mechanism's testing.ts exports fakes for specs; the app never imports it (ADR-0036).",
+      from: { pathNot: "\\.spec\\.ts$" },
+      to: { path: "^apps/desktop/electron/src/main/[^/]+/testing\\.ts$" },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },
