@@ -1,11 +1,16 @@
 import { safeStorage } from "electron";
 import type { Keystore } from "./keystore/index.js";
 
-const KEYRING_CIPHERTEXT_PREFIX = "v11";
+const KEYRING_CIPHERTEXT_PREFIX = [..."v11"].map((character) =>
+  character.charCodeAt(0),
+);
 
-export const isProtectedCiphertext = (platform: NodeJS.Platform, encrypted: Buffer): boolean =>
+export const isProtectedCiphertext = (
+  platform: string,
+  encrypted: Uint8Array,
+): boolean =>
   platform !== "linux" ||
-  encrypted.subarray(0, KEYRING_CIPHERTEXT_PREFIX.length).toString() === KEYRING_CIPHERTEXT_PREFIX;
+  KEYRING_CIPHERTEXT_PREFIX.every((byte, index) => encrypted[index] === byte);
 
 export const electronKeystore: Keystore = {
   backend: () =>
@@ -18,5 +23,5 @@ export const electronKeystore: Keystore = {
     );
     return { secret: result, shouldReEncrypt };
   },
-  protects: (encrypted) => isProtectedCiphertext(process.platform, Buffer.from(encrypted)),
+  protects: (encrypted) => isProtectedCiphertext(process.platform, encrypted),
 };
