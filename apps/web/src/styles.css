@@ -571,7 +571,7 @@
 }
 
 .btn-outline:hover {
-  background: var(--color-surface-overlay);
+  background: color-mix(in oklab, var(--color-ink-strong) 5%, transparent);
 }
 
 .btn-ghost {
