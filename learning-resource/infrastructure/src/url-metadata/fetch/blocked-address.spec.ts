@@ -20,6 +20,10 @@ describe("isBlockedAddress", () => {
     expect(isBlockedAddress(generatePublicIPv6())).toBe(false);
   });
 
+  test("allows a public IPv4 address written as IPv4-mapped IPv6", () => {
+    expect(isBlockedAddress(`::ffff:${generatePublicIPv4()}`)).toBe(false);
+  });
+
   test("treats a hostname as blocked because it is not an address", () => {
     expect(isBlockedAddress(faker.internet.domainName())).toBe(true);
   });

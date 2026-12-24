@@ -31,6 +31,15 @@ export const generateUniqueLocalIPv6 = () =>
 
 export const generateLinkLocalIPv6 = () => `fe80::${hexGroup()}:${hexGroup()}`;
 
+export const generateDottedMappedLoopback = () =>
+  `::ffff:${generateLoopbackIPv4()}`;
+
+export const generateHexMappedPrivate = () => {
+  const high = (10 << 8) | octet();
+  const low = (octet() << 8) | octet();
+  return `::ffff:${high.toString(16)}:${low.toString(16)}`;
+};
+
 export const BLOCKED_ADDRESS_FAMILIES: ReadonlyArray<
   readonly [family: string, generate: () => string]
 > = [
@@ -44,4 +53,6 @@ export const BLOCKED_ADDRESS_FAMILIES: ReadonlyArray<
   ["IPv6 unspecified", () => "::"],
   ["IPv6 unique-local", generateUniqueLocalIPv6],
   ["IPv6 link-local", generateLinkLocalIPv6],
+  ["IPv4-mapped IPv6 loopback, dotted", generateDottedMappedLoopback],
+  ["IPv4-mapped IPv6 private, hex", generateHexMappedPrivate],
 ];
