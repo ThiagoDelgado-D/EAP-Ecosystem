@@ -136,6 +136,7 @@ export class PomodoroController {
       {
         sessionRepository: this.sessionRepository,
         learningPathMembershipPort: this.learningPathMembershipPort,
+        learningResourceOwnershipPort: this.learningResourceOwnershipPort,
         currentUser,
       },
       { sessionId: id, target: dto.target as SegmentTargetInput },

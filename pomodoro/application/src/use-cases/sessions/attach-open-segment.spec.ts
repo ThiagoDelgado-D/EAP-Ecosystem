@@ -19,12 +19,14 @@ describe("attachOpenSegment", () => {
   const deps = () => ({
     sessionRepository: fixture.sessionRepository,
     learningPathMembershipPort: fixture.membershipPort,
+    learningResourceOwnershipPort: fixture.resourceOwnershipPort,
     currentUser: fixture.currentUser,
   });
 
   test("Should retarget the open segment in place, without closing or opening a new one", async () => {
     const session = await fixture.startFreeSession();
     const reactDocsResourceId = await fixture.cryptoService.generateUUID();
+    fixture.resourceOwnershipPort.grantResourceOwnership(reactDocsResourceId, fixture.requestingUserId);
     const openSegmentBefore = await fixture.sessionRepository.findOpenSegmentBySessionId(session.id);
 
     const result = await attachOpenSegment(deps(), {
