@@ -94,6 +94,8 @@
 
 - A profile without a last name shows only the first name in Settings, the sidebar and the dashboard greeting, instead of the first name followed by "null"
 
+- The recovery key buttons in Settings and onboarding that rendered as plain text now use the outline style, outline buttons show their hover on any surface, and every button reached by keyboard shows a focus ring
+
 ## [0.11.0] - 2026-12-09
 
 ### Cauce, Capabilities + Desktop Groundwork
