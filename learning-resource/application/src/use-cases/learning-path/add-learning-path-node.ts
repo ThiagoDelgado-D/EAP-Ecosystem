@@ -17,6 +17,7 @@ import {
   NodeProgress,
   StubScope,
   type ILearningPathRepository,
+  type ILearningResourceRepository,
   type LearningPathNode,
 } from "@learning-resource/domain";
 import {
@@ -27,6 +28,7 @@ import { verifyLearningPathOwnership } from "./verify-learning-path-ownership.js
 
 export interface AddLearningPathNodeDependencies {
   learningPathRepository: ILearningPathRepository;
+  learningResourceRepository: ILearningResourceRepository;
   cryptoService: CryptoService;
   currentUser: CurrentUser;
 }
@@ -54,7 +56,12 @@ const addLearningPathNodeSchema = createValidationSchema<AddLearningPathNodeRequ
 });
 
 export const addLearningPathNode = async (
-  { learningPathRepository, cryptoService, currentUser }: AddLearningPathNodeDependencies,
+  {
+    learningPathRepository,
+    learningResourceRepository,
+    cryptoService,
+    currentUser,
+  }: AddLearningPathNodeDependencies,
   request: AddLearningPathNodeRequest,
 ): Promise<
   LearningPathNode | LearningPathNotFoundError | LearningPathForbiddenError | InvalidDataError

@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { InvalidDataError, mockCryptoService, mockCurrentUser } from "domain-lib";
+import { InvalidDataError, isErrorResult, mockCryptoService, mockCurrentUser, type UUID } from "domain-lib";
 import {
   NodeProgress,
   StubScope,
   type LearningPathNode,
 } from "@learning-resource/domain";
-import { seedLearningPath } from "../../mocks/factories.js";
+import { generateLearningResource, seedLearningPath } from "../../mocks/factories.js";
 import { mockLearningPathRepository } from "../../mocks/mock-learning-path-repository.js";
+import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
 import { addLearningPathNode } from "./add-learning-path-node.js";
 import {
   LearningPathForbiddenError,
@@ -16,18 +17,30 @@ import {
 describe("addLearningPathNode", () => {
   let crypto: ReturnType<typeof mockCryptoService>;
   let learningPathRepository: ReturnType<typeof mockLearningPathRepository>;
+  let learningResourceRepository: ReturnType<typeof mockLearningResourceRepository>;
 
   beforeEach(() => {
     crypto = mockCryptoService();
     learningPathRepository = mockLearningPathRepository();
+    learningResourceRepository = mockLearningResourceRepository();
   });
+
+  async function seedResourceOwnedBy(userId: UUID) {
+    const resource = generateLearningResource({
+      id: await crypto.generateUUID(),
+      typeId: await crypto.generateUUID(),
+      userId,
+    });
+    await learningResourceRepository.save(resource);
+    return resource;
+  }
 
   test("should return LearningPathNotFoundError when path does not exist", async () => {
     const currentUser = await mockCurrentUser(crypto);
     const pathId = await crypto.generateUUID();
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       { pathId, title: "Goroutines and Channels" },
     );
 
@@ -40,7 +53,7 @@ describe("addLearningPathNode", () => {
     const path = seedLearningPath(learningPathRepository, { userId: otherUserId });
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       { pathId: path.id, title: "Goroutines and Channels" },
     );
 
@@ -52,7 +65,7 @@ describe("addLearningPathNode", () => {
     const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       { pathId: path.id, title: "Goroutines and Channels" },
     );
 
@@ -70,18 +83,16 @@ describe("addLearningPathNode", () => {
   test("should create a linked node when learningResourceId is provided", async () => {
     const currentUser = await mockCurrentUser(crypto);
     const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
-    const learningResourceId = await crypto.generateUUID();
+    const ownedResource = await seedResourceOwnedBy(currentUser.id);
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
-      { pathId: path.id, title: "Building REST APIs with net/http", learningResourceId },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
+      { pathId: path.id, title: "Building REST APIs with net/http", learningResourceId: ownedResource.id },
     );
 
-    if (result instanceof LearningPathNotFoundError) throw result;
-    if (result instanceof LearningPathForbiddenError) throw result;
-    if (result instanceof InvalidDataError) throw result;
+    if (isErrorResult(result)) throw result;
 
-    expect(result.learningResourceId).toBe(learningResourceId);
+    expect(result.learningResourceId).toBe(ownedResource.id);
     expect(result.stubScope).toBeUndefined();
   });
 
@@ -90,7 +101,7 @@ describe("addLearningPathNode", () => {
     const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       {
         pathId: path.id,
         title: "Error Handling Patterns in Go",
@@ -114,7 +125,7 @@ describe("addLearningPathNode", () => {
     const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
 
     await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       { pathId: path.id, title: "Interfaces and Composition" },
     );
 
@@ -126,7 +137,7 @@ describe("addLearningPathNode", () => {
     const currentUser = await mockCurrentUser(crypto);
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       { pathId: "not-a-uuid" as any, title: "Goroutines and Channels" },
     );
 
@@ -138,7 +149,7 @@ describe("addLearningPathNode", () => {
     const pathId = await crypto.generateUUID();
 
     const result = await addLearningPathNode(
-      { learningPathRepository, cryptoService: crypto, currentUser },
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
       { pathId, title: "" as any },
     );
 
