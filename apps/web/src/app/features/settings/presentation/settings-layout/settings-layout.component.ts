@@ -1,4 +1,6 @@
-import { Component, AfterViewInit, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, AfterViewInit, DestroyRef, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { AccountComponent } from '@features/settings/presentation/account/account.component';
 import { PreferencesComponent } from '@features/settings/presentation/preferences/preferences.component';
 import { ModulesComponent } from '@features/settings/presentation/modules/modules.component';
@@ -28,6 +30,8 @@ interface SettingsSection {
   title: string;
   detail: string;
 }
+
+const LEARNER_INPUTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 type SettingsSectionTuple = [id: string, label: string, title: string, detail: string];
 
@@ -76,6 +80,8 @@ export class SettingsLayoutComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly authStore = inject(AuthStore);
   private readonly preferencesService = inject(PreferencesService);
   private readonly whatsNew = inject(WhatsNewStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly displayName = this.authStore.displayName;
   readonly accountEmail = () => this.authStore.currentUser()?.email ?? null;
@@ -93,6 +99,11 @@ export class SettingsLayoutComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly host = inject(ElementRef<HTMLElement>);
   private scroller: HTMLElement | null = null;
   private onScroll = (): void => this.updateActiveFromScroll();
+  private keepingInView: ResizeObserver | null = null;
+  private stopKeepingInView = (): void => {
+    this.keepingInView?.disconnect();
+    this.keepingInView = null;
+  };
 
   ngOnInit(): void {
     void this.preferencesService.loadAccountStats();
@@ -100,14 +111,24 @@ export class SettingsLayoutComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   ngAfterViewInit(): void {
+    this.route.fragment
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((fragment) => this.openSection(fragment));
     this.scroller = this.host.nativeElement.closest('main');
     if (!this.scroller) return;
     this.scroller.addEventListener('scroll', this.onScroll, { passive: true });
+    for (const input of LEARNER_INPUTS) {
+      this.scroller.addEventListener(input, this.stopKeepingInView, { passive: true });
+    }
     this.updateActiveFromScroll();
   }
 
   ngOnDestroy(): void {
+    this.stopKeepingInView();
     this.scroller?.removeEventListener('scroll', this.onScroll);
+    for (const input of LEARNER_INPUTS) {
+      this.scroller?.removeEventListener(input, this.stopKeepingInView);
+    }
     this.scroller = null;
   }
 
@@ -128,6 +149,17 @@ export class SettingsLayoutComponent implements OnInit, AfterViewInit, OnDestroy
       if (el && el.getBoundingClientRect().top <= line) current = section.id;
     }
     this.activeSection.set(current);
+  }
+
+  private openSection(id: string | null): void {
+    if (!id) return;
+    if (!this.sections().some((section) => section.id === id)) return;
+    this.stopKeepingInView();
+    this.activeSection.set(id);
+    this.keepingInView = new ResizeObserver(() =>
+      document.getElementById(id)?.scrollIntoView({ block: 'start' }),
+    );
+    this.keepingInView.observe(this.host.nativeElement);
   }
 
   scrollTo(id: string): void {
