@@ -554,6 +554,13 @@
   transform: scale(0.97);
 }
 
+@layer components {
+  .btn:focus-visible {
+    outline: 2px solid var(--color-accent-line);
+    outline-offset: 2px;
+  }
+}
+
 .btn-primary {
   background: var(--color-ink-strong);
   color: var(--color-surface-base);
