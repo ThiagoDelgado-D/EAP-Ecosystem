@@ -80,7 +80,7 @@ const writePendingRecoveryKey = async (
 
   const stored: StoredPendingKey = {
     backend: keystore.backend(),
-    encryptedSecret: encrypted.toString("base64"),
+    encryptedSecret: Buffer.from(encrypted).toString("base64"),
   };
   writePrivateFile(file, JSON.stringify(stored));
 };

@@ -13,8 +13,10 @@ export const electronKeystore: Keystore = {
   isAvailable: () => safeStorage.isAsyncEncryptionAvailable(),
   encrypt: (secret) => safeStorage.encryptStringAsync(secret),
   decrypt: async (encrypted) => {
-    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(encrypted);
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(
+      Buffer.from(encrypted),
+    );
     return { secret: result, shouldReEncrypt };
   },
-  protects: (encrypted) => isProtectedCiphertext(process.platform, encrypted),
+  protects: (encrypted) => isProtectedCiphertext(process.platform, Buffer.from(encrypted)),
 };
