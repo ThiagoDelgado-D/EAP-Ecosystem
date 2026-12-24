@@ -2,6 +2,7 @@ import {
   mockBreakRepository,
   mockCandidateNodesPort,
   mockLearningPathMembershipPort,
+  mockLearningResourceOwnershipPort,
   mockNotificationPort,
   mockSessionRepository,
   mockSessionTargetSourcesPort,
@@ -48,6 +49,7 @@ describe("PomodoroController (integration)", () => {
   let sessionRepository: ReturnType<typeof mockSessionRepository>;
   let breakRepository: ReturnType<typeof mockBreakRepository>;
   let membershipPort: ReturnType<typeof mockLearningPathMembershipPort>;
+  let resourceOwnershipPort: ReturnType<typeof mockLearningResourceOwnershipPort>;
   let notificationPort: ReturnType<typeof mockNotificationPort>;
   let candidateNodesPort: ReturnType<typeof mockCandidateNodesPort>;
   let sessionTargetSourcesPort: ReturnType<typeof mockSessionTargetSourcesPort>;
@@ -67,6 +69,7 @@ describe("PomodoroController (integration)", () => {
     sessionRepository = mockSessionRepository();
     breakRepository = mockBreakRepository();
     membershipPort = mockLearningPathMembershipPort();
+    resourceOwnershipPort = mockLearningResourceOwnershipPort();
     notificationPort = mockNotificationPort();
     candidateNodesPort = mockCandidateNodesPort();
     sessionTargetSourcesPort = mockSessionTargetSourcesPort();
@@ -97,6 +100,8 @@ describe("PomodoroController (integration)", () => {
       .useValue(breakRepository)
       .overrideProvider("ILearningPathMembershipPort")
       .useValue(membershipPort)
+      .overrideProvider("ILearningResourceOwnershipPort")
+      .useValue(resourceOwnershipPort)
       .overrideProvider("INotificationPort")
       .useValue(notificationPort)
       .overrideProvider("ICandidateNodesPort")
@@ -123,6 +128,7 @@ describe("PomodoroController (integration)", () => {
     sessionRepository.reset();
     breakRepository.reset();
     membershipPort.reset();
+    resourceOwnershipPort.reset();
     notificationPort.reset();
     candidateNodesPort.reset();
     sessionTargetSourcesPort.reset();
