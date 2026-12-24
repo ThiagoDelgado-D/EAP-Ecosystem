@@ -1,9 +1,12 @@
-import * as cheerio from "cheerio";
 import type {
   IUrlMetadataService,
   UrlMetadata,
 } from "@learning-resource/application";
-import { oembedEndpointFor, oembedMetadataFrom } from "./parsing/index.js";
+import {
+  oembedEndpointFor,
+  oembedMetadataFrom,
+  openGraphMetadataFrom,
+} from "./parsing/index.js";
 
 const FETCH_TIMEOUT_MS = 5000;
 
@@ -60,35 +63,9 @@ export class UrlMetadataService implements IUrlMetadataService {
       });
       if (!response.ok) return null;
 
-      const html = await response.text();
-      const $ = cheerio.load(html);
-
-      const getMeta = (property: string): string | undefined =>
-        $(`meta[property="${property}"]`).attr("content") ??
-        $(`meta[name="${property}"]`).attr("content");
-
-      return {
-        title: getMeta("og:title") ?? $("title").text() ?? undefined,
-        description: getMeta("og:description") ?? getMeta("description"),
-        imageUrl: getMeta("og:image"),
-        siteName: getMeta("og:site_name"),
-        resourceTypeCode: this.inferResourceTypeCode(url, getMeta("og:type")),
-      };
+      return openGraphMetadataFrom(url, await response.text());
     } catch {
       return null;
     }
-  }
-
-  private inferResourceTypeCode(url: string, ogType?: string): string {
-    if (
-      ogType === "video" ||
-      url.includes("youtube.com") ||
-      url.includes("youtu.be") ||
-      url.includes("vimeo.com")
-    ) {
-      return "video";
-    }
-    if (url.includes("github.com")) return "article";
-    return "article";
   }
 }
