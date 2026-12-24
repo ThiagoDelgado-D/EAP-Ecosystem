@@ -5,5 +5,5 @@
     "lib": ["ES2023"]
   },
   "include": ["src/main/*/common/**/*.ts"],
-  "exclude": ["src/main/*/common/**/*.spec.ts"]
+  "exclude": ["src/main/*/common/**/*.spec.ts", "src/main/*/common/testing/**"]
 }

@@ -1,4 +1,4 @@
-import type { DecryptedSecret, Keystore } from "../keystore/index.js";
+import type { DecryptedSecret, Keystore } from "../keystore.port.js";
 
 export interface FakeKeystoreState {
   backend: string;
