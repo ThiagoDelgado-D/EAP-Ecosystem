@@ -57,10 +57,17 @@ export const pinnedRequest = (
   target: URL,
   addresses: ResolvedAddress[],
   limits: UrlFetchLimits,
+  signal: AbortSignal,
 ): Promise<PinnedResponse | UrlFetchRefusedError> =>
   new Promise((settle) => {
     const failed = () =>
-      settle(new UrlFetchRefusedError(UrlFetchRefusalReason.CONNECTION_FAILED));
+      settle(
+        new UrlFetchRefusedError(
+          signal.aborted
+            ? UrlFetchRefusalReason.TIMED_OUT
+            : UrlFetchRefusalReason.CONNECTION_FAILED,
+        ),
+      );
     const transport = target.protocol === "https:" ? https : http;
     const request = transport.request(
       target,
@@ -68,6 +75,7 @@ export const pinnedRequest = (
         method: "GET",
         agent: false,
         lookup: pinnedLookup(addresses),
+        signal,
         headers: {
           "User-Agent": USER_AGENT,
           Accept: limits.acceptedContentTypes.join(", "),

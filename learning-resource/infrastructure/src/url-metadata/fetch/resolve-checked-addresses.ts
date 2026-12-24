@@ -10,26 +10,39 @@ const bareHostname = (target: URL): string =>
     ? target.hostname.slice(1, -1)
     : target.hostname;
 
-const resolveHost = async (
+const resolveBefore = (
   hostname: string,
   network: UrlFetchNetwork,
-): Promise<ResolvedAddress[] | UrlFetchRefusedError> => {
-  try {
-    return await network.resolveHost(hostname);
-  } catch {
-    return new UrlFetchRefusedError(UrlFetchRefusalReason.UNRESOLVED_HOST);
-  }
-};
+  signal: AbortSignal,
+): Promise<ResolvedAddress[] | UrlFetchRefusedError> =>
+  new Promise((settle) => {
+    const onAbort = () =>
+      settle(new UrlFetchRefusedError(UrlFetchRefusalReason.TIMED_OUT));
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    network
+      .resolveHost(hostname)
+      .then(
+        (addresses) => settle(addresses),
+        () =>
+          settle(new UrlFetchRefusedError(UrlFetchRefusalReason.UNRESOLVED_HOST)),
+      )
+      .finally(() => signal.removeEventListener("abort", onAbort));
+  });
 
 export const resolveCheckedAddresses = async (
   target: URL,
   network: UrlFetchNetwork,
+  signal: AbortSignal,
 ): Promise<ResolvedAddress[] | UrlFetchRefusedError> => {
   const hostname = bareHostname(target);
   const literalFamily = isIP(hostname);
   const addresses =
     literalFamily === 0
-      ? await resolveHost(hostname, network)
+      ? await resolveBefore(hostname, network, signal)
       : [{ address: hostname, family: literalFamily }];
   if (addresses instanceof UrlFetchRefusedError) return addresses;
   if (addresses.length === 0) {

@@ -23,6 +23,7 @@ const HTML_LIMITS: UrlFetchLimits = {
   acceptedContentTypes: ["text/html"],
   maxBodyBytes: faker.number.int({ min: 512, max: 2048 }),
   maxRedirects: faker.number.int({ min: 1, max: 3 }),
+  timeoutMs: 200,
 };
 
 const sendHtml = (response: ServerResponse, html: string) => {
@@ -339,6 +340,52 @@ describe("guardedFetch", () => {
       );
 
       expectRefusal(result, UrlFetchRefusalReason.UNEXPECTED_STATUS);
+    });
+  });
+
+  describe("timeout", () => {
+    test("gives up on a server that never answers", async () => {
+      server = await startTestPageServer(() => undefined);
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.TIMED_OUT);
+    });
+
+    test("gives up on a body that stops arriving", async () => {
+      server = await startTestPageServer((_request, response) => {
+        response.writeHead(200, { "Content-Type": "text/html" });
+        response.write(faker.lorem.sentence());
+      });
+      const { network } = networkReaching(server);
+
+      const result = await guardedFetch(
+        `http://${faker.internet.domainName()}:${server.port}/`,
+        HTML_LIMITS,
+        network,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.TIMED_OUT);
+    });
+
+    test("gives up on a host lookup that never finishes", async () => {
+      const stalledNetwork: UrlFetchNetwork = {
+        resolveHost: () => new Promise(() => undefined),
+        isBlockedAddress,
+      };
+
+      const result = await guardedFetch(
+        `https://${faker.internet.domainName()}/`,
+        HTML_LIMITS,
+        stalledNetwork,
+      );
+
+      expectRefusal(result, UrlFetchRefusalReason.TIMED_OUT);
     });
   });
 });
