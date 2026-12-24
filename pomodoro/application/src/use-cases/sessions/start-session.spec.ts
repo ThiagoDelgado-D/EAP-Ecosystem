@@ -12,6 +12,7 @@ import {
 import { startSession } from "./start-session.js";
 import { SessionAlreadyActiveError } from "../../errors/session-already-active.js";
 import { AmbiguousPathTargetError } from "../../errors/ambiguous-path-target.js";
+import { SegmentTargetForbiddenError } from "../../errors/segment-target-forbidden.js";
 
 describe("startSession", () => {
   let cryptoService: ReturnType<typeof mockCryptoService>;
@@ -109,6 +110,32 @@ describe("startSession", () => {
     });
 
     expect(result).toBeInstanceOf(AmbiguousPathTargetError);
+    expect(sessionRepository.sessions).toHaveLength(0);
+  });
+
+  test("Should return SegmentTargetForbiddenError without starting when the resource belongs to another learner", async () => {
+    const anotherLearnerId = await cryptoService.generateUUID();
+    const foreignResourceId = await cryptoService.generateUUID();
+    resourceOwnershipPort.grantResourceOwnership(foreignResourceId, anotherLearnerId);
+
+    const result = await startSession(deps(), {
+      plannedMin: 25,
+      target: { kind: SegmentTargetKind.RESOURCE, resourceId: foreignResourceId },
+    });
+
+    expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+    expect(sessionRepository.sessions).toHaveLength(0);
+  });
+
+  test("Should return SegmentTargetForbiddenError without starting when the resource does not exist", async () => {
+    const missingResourceId = await cryptoService.generateUUID();
+
+    const result = await startSession(deps(), {
+      plannedMin: 50,
+      target: { kind: SegmentTargetKind.RESOURCE, resourceId: missingResourceId },
+    });
+
+    expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
     expect(sessionRepository.sessions).toHaveLength(0);
   });
 });
