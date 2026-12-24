@@ -4,7 +4,11 @@ import {
   type LearningPathMembership,
 } from "@pomodoro/domain";
 import { beforeEach, describe, expect, test } from "vitest";
-import { generateSegment, mockLearningPathMembershipPort } from "../../mocks/index.js";
+import {
+  generateSegment,
+  mockLearningPathMembershipPort,
+  mockLearningResourceOwnershipPort,
+} from "../../mocks/index.js";
 import {
   resolveSegmentTarget,
   segmentToResolvedTarget,
@@ -25,6 +29,7 @@ describe("resolveSegmentTarget", () => {
   let secondCandidatePathId: UUID;
   let secondCandidateNodeId: UUID;
   let membershipPort: ReturnType<typeof mockLearningPathMembershipPort>;
+  let resourceOwnershipPort: ReturnType<typeof mockLearningResourceOwnershipPort>;
 
   beforeEach(async () => {
     cryptoService = mockCryptoService();
@@ -59,6 +64,10 @@ describe("resolveSegmentTarget", () => {
       },
     ];
 
+    resourceOwnershipPort = mockLearningResourceOwnershipPort();
+    for (const ownedResourceId of [unlinkedResourceId, singlePathResourceId, multiPathResourceId]) {
+      resourceOwnershipPort.grantResourceOwnership(ownedResourceId, currentUser.id);
+    }
     membershipPort = mockLearningPathMembershipPort({
       [singlePathResourceId]: singlePathMembership,
       [multiPathResourceId]: multiPathMemberships,
@@ -67,7 +76,11 @@ describe("resolveSegmentTarget", () => {
 
   test("Should resolve a free target as-is", async () => {
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       { kind: SegmentTargetKind.FREE },
     );
 
@@ -82,7 +95,11 @@ describe("resolveSegmentTarget", () => {
     );
 
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       {
         kind: SegmentTargetKind.NODE,
         learningPathId: firstCandidatePathId,
@@ -100,7 +117,11 @@ describe("resolveSegmentTarget", () => {
 
   test("Should return SegmentTargetForbiddenError when the node belongs to another user's path", async () => {
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       {
         kind: SegmentTargetKind.NODE,
         learningPathId: firstCandidatePathId,
@@ -113,7 +134,11 @@ describe("resolveSegmentTarget", () => {
 
   test("Should resolve a resource in zero paths as a plain resource segment", async () => {
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       { kind: SegmentTargetKind.RESOURCE, resourceId: unlinkedResourceId },
     );
 
@@ -125,7 +150,11 @@ describe("resolveSegmentTarget", () => {
 
   test("Should auto-resolve a resource in exactly one path to a node segment", async () => {
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       { kind: SegmentTargetKind.RESOURCE, resourceId: singlePathResourceId },
     );
 
@@ -139,7 +168,11 @@ describe("resolveSegmentTarget", () => {
 
   test("Should return AmbiguousPathTargetError when a resource belongs to 2+ paths and none was chosen", async () => {
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       { kind: SegmentTargetKind.RESOURCE, resourceId: multiPathResourceId },
     );
 
@@ -162,7 +195,11 @@ describe("resolveSegmentTarget", () => {
 
   test("Should resolve directly to a node when the caller already picked which of the 2+ paths counts", async () => {
     const result = await resolveSegmentTarget(
-      { learningPathMembershipPort: membershipPort, currentUser },
+      {
+        learningPathMembershipPort: membershipPort,
+        learningResourceOwnershipPort: resourceOwnershipPort,
+        currentUser,
+      },
       {
         kind: SegmentTargetKind.RESOURCE,
         resourceId: multiPathResourceId,

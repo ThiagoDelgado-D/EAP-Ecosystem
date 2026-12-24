@@ -63,7 +63,7 @@ export const switchTarget = async (
   const { session, openSegment } = guard;
 
   const resolvedTarget = await resolveSegmentTarget(
-    { learningPathMembershipPort, currentUser },
+    { learningPathMembershipPort, learningResourceOwnershipPort, currentUser },
     request.target,
   );
 

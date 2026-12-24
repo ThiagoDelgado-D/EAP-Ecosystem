@@ -72,7 +72,7 @@ export const startSession = async (
   }
 
   const resolvedTarget = await resolveSegmentTarget(
-    { learningPathMembershipPort, currentUser },
+    { learningPathMembershipPort, learningResourceOwnershipPort, currentUser },
     request.target,
   );
   if (

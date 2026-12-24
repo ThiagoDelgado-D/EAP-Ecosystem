@@ -60,7 +60,7 @@ export const attachOpenSegment = async (
   const { openSegment } = guard;
 
   const resolvedTarget = await resolveSegmentTarget(
-    { learningPathMembershipPort, currentUser },
+    { learningPathMembershipPort, learningResourceOwnershipPort, currentUser },
     request.target,
   );
   if (
