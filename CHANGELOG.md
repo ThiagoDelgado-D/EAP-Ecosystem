@@ -84,6 +84,8 @@
 
 - The web client loads its whole stylesheet through a plain link instead of inlining the critical CSS, whose inline `onload` handler the desktop window's content security policy blocks, leaving the desktop app without its styles
 
+- Link previews only read public web pages: the API resolves the link's host itself and connects only to the addresses it checked, follows at most three redirects and checks each one the same way, reads only HTML pages and oEmbed answers, stops at 1 MiB and gives up after five seconds
+
 ## [0.11.0] - 2026-12-09
 
 ### Cauce, Capabilities + Desktop Groundwork
