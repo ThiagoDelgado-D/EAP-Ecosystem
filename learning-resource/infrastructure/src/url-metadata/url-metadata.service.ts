@@ -2,15 +2,19 @@ import type {
   IUrlMetadataService,
   UrlMetadata,
 } from "@learning-resource/application";
+import { UrlFetchRefusedError } from "./errors/index.js";
+import { guardedFetch, SYSTEM_NETWORK } from "./fetch/index.js";
 import {
   oembedEndpointFor,
   oembedMetadataFrom,
   openGraphMetadataFrom,
 } from "./parsing/index.js";
-
-const FETCH_TIMEOUT_MS = 5000;
+import type { UrlFetchNetwork } from "./types/index.js";
+import { OEMBED_LIMITS, PAGE_LIMITS } from "./url-preview-limits.js";
 
 export class UrlMetadataService implements IUrlMetadataService {
+  constructor(private readonly network: UrlFetchNetwork = SYSTEM_NETWORK) {}
+
   async extract(url: string): Promise<UrlMetadata> {
     const oembedResult = await this.tryOEmbed(url);
     if (oembedResult) return oembedResult;
@@ -21,51 +25,20 @@ export class UrlMetadataService implements IUrlMetadataService {
     return {};
   }
 
-  private isPrivateUrl(url: string): boolean {
-    try {
-      const hostname = new URL(url).hostname;
-      return (
-        hostname === "localhost" ||
-        hostname === "127.0.0.1" ||
-        hostname.startsWith("192.168.") ||
-        hostname.startsWith("10.") ||
-        hostname.startsWith("172.16.") ||
-        hostname === "0.0.0.0" ||
-        hostname.endsWith(".local")
-      );
-    } catch {
-      return true;
-    }
-  }
-
   private async tryOEmbed(url: string): Promise<UrlMetadata | null> {
-    if (this.isPrivateUrl(url)) return null;
     const endpoint = oembedEndpointFor(url);
     if (!endpoint) return null;
-    try {
-      const response = await fetch(endpoint, {
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
-      if (!response.ok) return null;
 
-      return oembedMetadataFrom(await response.text());
-    } catch {
-      return null;
-    }
+    const page = await guardedFetch(endpoint, OEMBED_LIMITS, this.network);
+    if (page instanceof UrlFetchRefusedError) return null;
+
+    return oembedMetadataFrom(page.body);
   }
 
   private async tryOpenGraph(url: string): Promise<UrlMetadata | null> {
-    if (this.isPrivateUrl(url)) return null;
-    try {
-      const response = await fetch(url, {
-        headers: { "User-Agent": "EAP-Ecosystem/1.0 (metadata-fetcher)" },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
-      if (!response.ok) return null;
+    const page = await guardedFetch(url, PAGE_LIMITS, this.network);
+    if (page instanceof UrlFetchRefusedError) return null;
 
-      return openGraphMetadataFrom(url, await response.text());
-    } catch {
-      return null;
-    }
+    return openGraphMetadataFrom(url, page.body);
   }
 }
