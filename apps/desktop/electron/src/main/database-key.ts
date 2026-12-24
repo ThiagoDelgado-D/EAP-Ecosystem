@@ -1,19 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import type { DecryptedSecret, Keystore } from "./keystore/index.js";
 import { databaseFiles, writePrivateFile } from "./private-files/index.js";
-
-export interface DecryptedSecret {
-  secret: string;
-  shouldReEncrypt: boolean;
-}
-
-export interface Keystore {
-  backend(): string;
-  isAvailable(): Promise<boolean>;
-  encrypt(secret: string): Promise<Uint8Array>;
-  decrypt(encrypted: Uint8Array): Promise<DecryptedSecret>;
-  protects(encrypted: Uint8Array): boolean;
-}
 
 export interface DatabaseKeyLocation {
   keyFile: string;
