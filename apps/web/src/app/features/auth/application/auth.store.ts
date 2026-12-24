@@ -5,6 +5,7 @@ import {
   type CapabilityKey,
   type ModulePreferences,
 } from '@features/auth/domain/auth.model';
+import { fullName } from '@shared/utils/full-name';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -15,8 +16,7 @@ export class AuthStore {
   readonly displayName = computed(() => {
     const u = this.currentUser();
     if (!u) return '';
-    const full = `${u.firstName} ${u.lastName}`.trim();
-    return full || u.email;
+    return fullName(u.firstName, u.lastName) || u.email;
   });
 
   readonly userInitials = computed(() => {

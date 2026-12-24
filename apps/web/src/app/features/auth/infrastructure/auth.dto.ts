@@ -3,7 +3,7 @@ import type { Capabilities, OptionalModuleKey } from '@features/auth/domain/auth
 export interface AuthUserDto {
   id: string;
   firstName: string;
-  lastName: string;
+  lastName: string | null;
   email: string;
   onboardingCompleted: boolean;
   enabledModules: OptionalModuleKey[];

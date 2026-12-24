@@ -68,7 +68,7 @@ export interface ModulePreferences {
 export interface AuthUser {
   id: string;
   firstName: string;
-  lastName: string;
+  lastName: string | null;
   email: string;
   onboardingCompleted: boolean;
   enabledModules: OptionalModuleKey[];
