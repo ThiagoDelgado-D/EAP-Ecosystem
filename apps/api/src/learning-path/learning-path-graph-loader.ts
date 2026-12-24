@@ -36,7 +36,7 @@ export async function loadActivePathGraph(
     .map((node) => node.learningResourceId)
     .filter((id): id is string => !!id);
   const resources = resourceIds.length
-    ? await resourceRepository.find({ where: { id: In(resourceIds) } })
+    ? await resourceRepository.find({ where: { id: In(resourceIds), userId } })
     : [];
 
   return {

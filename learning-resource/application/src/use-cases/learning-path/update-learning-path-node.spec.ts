@@ -1,33 +1,47 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { InvalidDataError, isErrorResult, mockCryptoService, mockCurrentUser, type CurrentUser } from "domain-lib";
+import { InvalidDataError, isErrorResult, mockCryptoService, mockCurrentUser, type CurrentUser, type UUID } from "domain-lib";
 import { StubScope, type LearningPath, type LearningPathNode } from "@learning-resource/domain";
-import { seedLearningPath, seedLearningPathNode } from "../../mocks/factories.js";
+import { generateLearningResource, seedLearningPath, seedLearningPathNode } from "../../mocks/factories.js";
 import { mockLearningPathRepository } from "../../mocks/mock-learning-path-repository.js";
+import { mockLearningResourceRepository } from "../../mocks/mock-learning-resource-repository.js";
 import { updateLearningPathNode } from "./update-learning-path-node.js";
 import {
   LearningPathForbiddenError,
   LearningPathNodeNotFoundError,
   LearningPathNotFoundError,
 } from "../../errors/learning-path-errors.js";
+import { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
 
 describe("updateLearningPathNode", () => {
   let crypto: ReturnType<typeof mockCryptoService>;
   let learningPathRepository: ReturnType<typeof mockLearningPathRepository>;
+  let learningResourceRepository: ReturnType<typeof mockLearningResourceRepository>;
 
   beforeEach(() => {
     crypto = mockCryptoService();
     learningPathRepository = mockLearningPathRepository();
+    learningResourceRepository = mockLearningResourceRepository();
   });
+
+  async function seedResourceOwnedBy(userId: UUID) {
+    const resource = generateLearningResource({
+      id: await crypto.generateUUID(),
+      typeId: await crypto.generateUUID(),
+      userId,
+    });
+    await learningResourceRepository.save(resource);
+    return resource;
+  }
 
   async function linkStubNodeToResource(
     currentUser: CurrentUser,
     path: LearningPath,
   ): Promise<{ result: LearningPathNode; learningResourceId: string }> {
     const node = seedLearningPathNode(learningPathRepository, { pathId: path.id });
-    const learningResourceId = await crypto.generateUUID();
+    const { id: learningResourceId } = await seedResourceOwnedBy(currentUser.id);
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId: node.id, learningResourceId },
     );
 
@@ -42,7 +56,7 @@ describe("updateLearningPathNode", () => {
     const nodeId = await crypto.generateUUID();
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId, nodeId, title: "Docker Networking" },
     );
 
@@ -56,7 +70,7 @@ describe("updateLearningPathNode", () => {
     const node = seedLearningPathNode(learningPathRepository, { pathId: path.id });
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId: node.id, title: "Docker Networking" },
     );
 
@@ -69,7 +83,7 @@ describe("updateLearningPathNode", () => {
     const nodeId = await crypto.generateUUID();
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId, title: "Docker Networking" },
     );
 
@@ -83,7 +97,7 @@ describe("updateLearningPathNode", () => {
     const nodeFromOtherPath = seedLearningPathNode(learningPathRepository, { pathId: otherPath.id });
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId: nodeFromOtherPath.id, title: "Docker Networking" },
     );
 
@@ -96,7 +110,7 @@ describe("updateLearningPathNode", () => {
     const node = seedLearningPathNode(learningPathRepository, { pathId: path.id });
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId: node.id, title: "Docker Networking Deep Dive" },
     );
 
@@ -128,7 +142,7 @@ describe("updateLearningPathNode", () => {
     });
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId: linkedNode.id, learningResourceId: null },
     );
 
@@ -150,13 +164,44 @@ describe("updateLearningPathNode", () => {
     expect(result.stubScope).toBeNull();
   });
 
+  test("should return LearningResourceNotFoundError when the linked resource belongs to another user", async () => {
+    const currentUser = await mockCurrentUser(crypto);
+    const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
+    const stubNode = seedLearningPathNode(learningPathRepository, { pathId: path.id });
+    const anotherLearnerId = await crypto.generateUUID();
+    const foreignResource = await seedResourceOwnedBy(anotherLearnerId);
+
+    const result = await updateLearningPathNode(
+      { learningPathRepository, learningResourceRepository, currentUser },
+      { pathId: path.id, nodeId: stubNode.id, learningResourceId: foreignResource.id },
+    );
+
+    expect(result).toBeInstanceOf(LearningResourceNotFoundError);
+    expect(learningPathRepository.nodes[0]?.learningResourceId).toBeUndefined();
+  });
+
+  test("should return LearningResourceNotFoundError when the linked resource does not exist", async () => {
+    const currentUser = await mockCurrentUser(crypto);
+    const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
+    const stubNode = seedLearningPathNode(learningPathRepository, { pathId: path.id });
+    const missingResourceId = await crypto.generateUUID();
+
+    const result = await updateLearningPathNode(
+      { learningPathRepository, learningResourceRepository, currentUser },
+      { pathId: path.id, nodeId: stubNode.id, learningResourceId: missingResourceId },
+    );
+
+    expect(result).toBeInstanceOf(LearningResourceNotFoundError);
+    expect(learningPathRepository.nodes[0]?.learningResourceId).toBeUndefined();
+  });
+
   test("should return InvalidDataError when learningResourceId is not a valid UUID", async () => {
     const currentUser = await mockCurrentUser(crypto);
     const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
     const node = seedLearningPathNode(learningPathRepository, { pathId: path.id });
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId: path.id, nodeId: node.id, learningResourceId: "not-a-uuid" as any },
     );
 
@@ -168,7 +213,7 @@ describe("updateLearningPathNode", () => {
     const pathId = await crypto.generateUUID();
 
     const result = await updateLearningPathNode(
-      { learningPathRepository, currentUser },
+      { learningPathRepository, learningResourceRepository, currentUser },
       { pathId, nodeId: "not-a-uuid" as any, title: "Docker Networking" },
     );
 

@@ -5,14 +5,23 @@ import {
   LearningPathEdgeEntity,
   LearningPathEntity,
   LearningPathNodeEntity,
+  LearningResourceEntity,
+  TopicEntity,
   TypeOrmLearningPathRepository,
+  TypeOrmLearningResourceRepository,
 } from "@learning-resource/infrastructure";
 import { CryptoServiceImpl, JwtServiceImpl } from "infrastructure-lib";
 import { EnvironmentService } from "../config/environment.service.js";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([LearningPathEntity, LearningPathNodeEntity, LearningPathEdgeEntity]),
+    TypeOrmModule.forFeature([
+      LearningPathEntity,
+      LearningPathNodeEntity,
+      LearningPathEdgeEntity,
+      LearningResourceEntity,
+      TopicEntity,
+    ]),
   ],
   controllers: [LearningPathController],
   providers: [
@@ -25,6 +34,12 @@ import { EnvironmentService } from "../config/environment.service.js";
         getRepositoryToken(LearningPathNodeEntity),
         getRepositoryToken(LearningPathEdgeEntity),
       ],
+    },
+    {
+      provide: "ILearningResourceRepository",
+      useFactory: (learningResourceRepo, topicRepo) =>
+        new TypeOrmLearningResourceRepository(learningResourceRepo, topicRepo),
+      inject: [getRepositoryToken(LearningResourceEntity), getRepositoryToken(TopicEntity)],
     },
     { provide: "ICryptoService", useClass: CryptoServiceImpl },
     {
