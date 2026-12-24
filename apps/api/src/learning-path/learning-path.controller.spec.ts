@@ -1,4 +1,4 @@
-import { mockLearningPathRepository } from "@learning-resource/application";
+import { mockLearningPathRepository, mockLearningResourceRepository } from "@learning-resource/application";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -9,6 +9,8 @@ import {
   LearningPathEdgeEntity,
   LearningPathEntity,
   LearningPathNodeEntity,
+  LearningResourceEntity,
+  TopicEntity,
 } from "@learning-resource/infrastructure";
 import { LearningPathModule } from "./learning-path.module.js";
 import { configureRequestHandling } from "../app-setup.js";
@@ -41,8 +43,14 @@ describe("LearningPathController (integration)", () => {
       .useValue({})
       .overrideProvider(getRepositoryToken(LearningPathEdgeEntity))
       .useValue({})
+      .overrideProvider(getRepositoryToken(LearningResourceEntity))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(TopicEntity))
+      .useValue({})
       .overrideProvider("ILearningPathRepository")
       .useValue(pathRepository)
+      .overrideProvider("ILearningResourceRepository")
+      .useValue(mockLearningResourceRepository())
       .overrideProvider("ICryptoService")
       .useValue(cryptoService)
       .overrideProvider("IJwtService")

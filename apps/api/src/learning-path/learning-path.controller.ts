@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { BaseError, type CryptoService, type CurrentUser, type UUID } from "domain-lib";
-import type { ILearningPathRepository } from "@learning-resource/domain";
+import type { ILearningPathRepository, ILearningResourceRepository } from "@learning-resource/domain";
 import {
   addLearningPathEdge,
   addLearningPathNode,
@@ -46,6 +46,8 @@ export class LearningPathController {
   constructor(
     @Inject("ILearningPathRepository")
     private readonly learningPathRepository: ILearningPathRepository,
+    @Inject("ILearningResourceRepository")
+    private readonly learningResourceRepository: ILearningResourceRepository,
     @Inject("ICryptoService")
     private readonly cryptoService: CryptoService,
   ) {}
@@ -114,7 +116,12 @@ export class LearningPathController {
     @CurrentUserDecorator() currentUser: CurrentUser,
   ) {
     const result = await addLearningPathNode(
-      { learningPathRepository: this.learningPathRepository, cryptoService: this.cryptoService, currentUser },
+      {
+        learningPathRepository: this.learningPathRepository,
+        learningResourceRepository: this.learningResourceRepository,
+        cryptoService: this.cryptoService,
+        currentUser,
+      },
       { pathId: id, ...dto },
     );
     if (result instanceof BaseError) throw toHttpException(result);
@@ -129,7 +136,11 @@ export class LearningPathController {
     @CurrentUserDecorator() currentUser: CurrentUser,
   ) {
     const result = await updateLearningPathNode(
-      { learningPathRepository: this.learningPathRepository, currentUser },
+      {
+        learningPathRepository: this.learningPathRepository,
+        learningResourceRepository: this.learningResourceRepository,
+        currentUser,
+      },
       { pathId: id, nodeId, ...dto },
     );
     if (result instanceof BaseError) throw toHttpException(result);
