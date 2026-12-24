@@ -24,6 +24,8 @@ import {
   LearningPathNodeNotFoundError,
   LearningPathNotFoundError,
 } from "../../errors/learning-path-errors.js";
+import type { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
+import { findUnavailableLearningResource } from "../learning-resource/find-unavailable-learning-resource.js";
 import { verifyLearningPathOwnership } from "./verify-learning-path-ownership.js";
 
 export interface UpdateLearningPathNodeDependencies {
@@ -67,6 +69,7 @@ export const updateLearningPathNode = async (
   | LearningPathNotFoundError
   | LearningPathForbiddenError
   | LearningPathNodeNotFoundError
+  | LearningResourceNotFoundError
   | InvalidDataError
 > => {
   const validationResult = await updateLearningPathNodeSchema(request);
@@ -95,6 +98,15 @@ export const updateLearningPathNode = async (
 
   const node = await learningPathRepository.findNodeById(nodeId);
   if (!node || node.pathId !== pathId) return new LearningPathNodeNotFoundError();
+
+  if (learningResourceIdPatch?.learningResourceId) {
+    const unavailableResource = await findUnavailableLearningResource(
+      learningResourceRepository,
+      learningResourceIdPatch.learningResourceId,
+      currentUser,
+    );
+    if (unavailableResource) return unavailableResource;
+  }
 
   const patch: LearningPathNodePatch = {
     ...(title !== undefined && { title }),

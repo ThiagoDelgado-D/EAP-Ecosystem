@@ -10,6 +10,7 @@ import {
   LearningPathNodeNotFoundError,
   LearningPathNotFoundError,
 } from "../../errors/learning-path-errors.js";
+import { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
 
 describe("updateLearningPathNode", () => {
   let crypto: ReturnType<typeof mockCryptoService>;
@@ -161,6 +162,37 @@ describe("updateLearningPathNode", () => {
 
     expect(result.learningResourceId).toBe(learningResourceId);
     expect(result.stubScope).toBeNull();
+  });
+
+  test("should return LearningResourceNotFoundError when the linked resource belongs to another user", async () => {
+    const currentUser = await mockCurrentUser(crypto);
+    const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
+    const stubNode = seedLearningPathNode(learningPathRepository, { pathId: path.id });
+    const anotherLearnerId = await crypto.generateUUID();
+    const foreignResource = await seedResourceOwnedBy(anotherLearnerId);
+
+    const result = await updateLearningPathNode(
+      { learningPathRepository, learningResourceRepository, currentUser },
+      { pathId: path.id, nodeId: stubNode.id, learningResourceId: foreignResource.id },
+    );
+
+    expect(result).toBeInstanceOf(LearningResourceNotFoundError);
+    expect(learningPathRepository.nodes[0]?.learningResourceId).toBeUndefined();
+  });
+
+  test("should return LearningResourceNotFoundError when the linked resource does not exist", async () => {
+    const currentUser = await mockCurrentUser(crypto);
+    const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
+    const stubNode = seedLearningPathNode(learningPathRepository, { pathId: path.id });
+    const missingResourceId = await crypto.generateUUID();
+
+    const result = await updateLearningPathNode(
+      { learningPathRepository, learningResourceRepository, currentUser },
+      { pathId: path.id, nodeId: stubNode.id, learningResourceId: missingResourceId },
+    );
+
+    expect(result).toBeInstanceOf(LearningResourceNotFoundError);
+    expect(learningPathRepository.nodes[0]?.learningResourceId).toBeUndefined();
   });
 
   test("should return InvalidDataError when learningResourceId is not a valid UUID", async () => {
