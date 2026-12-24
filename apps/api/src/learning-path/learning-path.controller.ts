@@ -136,7 +136,11 @@ export class LearningPathController {
     @CurrentUserDecorator() currentUser: CurrentUser,
   ) {
     const result = await updateLearningPathNode(
-      { learningPathRepository: this.learningPathRepository, currentUser },
+      {
+        learningPathRepository: this.learningPathRepository,
+        learningResourceRepository: this.learningResourceRepository,
+        currentUser,
+      },
       { pathId: id, nodeId, ...dto },
     );
     if (result instanceof BaseError) throw toHttpException(result);

@@ -15,6 +15,7 @@ import {
   NodeProgress,
   StubScope,
   type ILearningPathRepository,
+  type ILearningResourceRepository,
   type LearningPathNode,
   type LearningPathNodePatch,
 } from "@learning-resource/domain";
@@ -27,6 +28,7 @@ import { verifyLearningPathOwnership } from "./verify-learning-path-ownership.js
 
 export interface UpdateLearningPathNodeDependencies {
   learningPathRepository: ILearningPathRepository;
+  learningResourceRepository: ILearningResourceRepository;
   currentUser: CurrentUser;
 }
 
@@ -54,7 +56,11 @@ const updateLearningPathNodeSchema = createValidationSchema<
 });
 
 export const updateLearningPathNode = async (
-  { learningPathRepository, currentUser }: UpdateLearningPathNodeDependencies,
+  {
+    learningPathRepository,
+    learningResourceRepository,
+    currentUser,
+  }: UpdateLearningPathNodeDependencies,
   request: UpdateLearningPathNodeRequest,
 ): Promise<
   | LearningPathNode
