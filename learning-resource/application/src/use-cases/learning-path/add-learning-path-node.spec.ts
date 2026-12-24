@@ -13,6 +13,7 @@ import {
   LearningPathForbiddenError,
   LearningPathNotFoundError,
 } from "../../errors/learning-path-errors.js";
+import { LearningResourceNotFoundError } from "../../errors/learning-resource-not-found.js";
 
 describe("addLearningPathNode", () => {
   let crypto: ReturnType<typeof mockCryptoService>;
@@ -94,6 +95,35 @@ describe("addLearningPathNode", () => {
 
     expect(result.learningResourceId).toBe(ownedResource.id);
     expect(result.stubScope).toBeUndefined();
+  });
+
+  test("should return LearningResourceNotFoundError when the linked resource belongs to another user", async () => {
+    const currentUser = await mockCurrentUser(crypto);
+    const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
+    const anotherLearnerId = await crypto.generateUUID();
+    const foreignResource = await seedResourceOwnedBy(anotherLearnerId);
+
+    const result = await addLearningPathNode(
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
+      { pathId: path.id, title: "Concurrency Patterns in Practice", learningResourceId: foreignResource.id },
+    );
+
+    expect(result).toBeInstanceOf(LearningResourceNotFoundError);
+    expect(learningPathRepository.nodes).toHaveLength(0);
+  });
+
+  test("should return LearningResourceNotFoundError when the linked resource does not exist", async () => {
+    const currentUser = await mockCurrentUser(crypto);
+    const path = seedLearningPath(learningPathRepository, { userId: currentUser.id });
+    const missingResourceId = await crypto.generateUUID();
+
+    const result = await addLearningPathNode(
+      { learningPathRepository, learningResourceRepository, cryptoService: crypto, currentUser },
+      { pathId: path.id, title: "Profiling with pprof", learningResourceId: missingResourceId },
+    );
+
+    expect(result).toBeInstanceOf(LearningResourceNotFoundError);
+    expect(learningPathRepository.nodes).toHaveLength(0);
   });
 
   test("should respect explicit stubScope and progress when provided", async () => {
