@@ -37,12 +37,9 @@ module.exports = {
       name: "shell-common-code-stays-pure",
       severity: "error",
       comment:
-        "A mechanism's common/ folder holds code that does no I/O and reaches nothing outside: it imports no Node module other than deterministic crypto and path handling, and no adapter (ADR-0036).",
+        "A mechanism's common/ folder holds code that does no I/O and reaches nothing outside: it imports no Node module, and crypto reaches it through a port (ADR-0036, 2026-12-24 revision).",
       from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
-      to: {
-        dependencyTypes: ["core"],
-        pathNot: "^(node:)?(crypto|path)$",
-      },
+      to: { dependencyTypes: ["core"] },
     },
     {
       name: "shell-common-code-imports-no-adapter",
