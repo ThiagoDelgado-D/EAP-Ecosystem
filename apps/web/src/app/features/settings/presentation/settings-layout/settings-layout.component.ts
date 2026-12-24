@@ -10,6 +10,7 @@ import { NotificationsComponent } from '@features/settings/presentation/notifica
 import { ImportExportComponent } from '@features/settings/presentation/import-export/import-export.component';
 import { DangerZoneComponent } from '@features/settings/presentation/danger-zone/danger-zone.component';
 import { UpdatesCardComponent } from '@features/settings/presentation/updates/updates-card/updates-card.component';
+import { FeedbackCardComponent } from '@features/settings/presentation/feedback/feedback-card/feedback-card.component';
 import { WhatsNewStore } from '@core/whats-new/whats-new.store';
 import { RevealDirective } from '@shared/components/reveal/reveal.directive';
 import { AuthStore } from '@features/auth/application/auth.store';
@@ -41,6 +42,7 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
   ['notifications', 'Notifications', 'Notifications', 'Control what you get notified about.'],
   ['updates', 'Updates', 'Updates', 'The version on this computer and what changed in it.'],
   ['data', 'Data', 'Import & export', 'Back up your data or migrate from another tool.'],
+  ['feedback', 'Feedback', 'Send feedback', 'Tell us about a bug, an idea or something confusing.'],
   ['danger', 'Danger zone', 'Danger zone', 'Irreversible actions for your account.'],
 ];
 
@@ -59,6 +61,7 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
     ImportExportComponent,
     DangerZoneComponent,
     UpdatesCardComponent,
+    FeedbackCardComponent,
     RevealDirective,
   ],
   providers: [

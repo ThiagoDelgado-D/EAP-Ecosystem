@@ -1,0 +1,23 @@
+<div class="flex flex-col gap-4 rounded-xl border border-line-soft bg-surface-overlay p-4">
+  <div class="min-w-0">
+    <p class="text-sm font-semibold text-ink-strong">Write to us</p>
+    <p class="mt-0.5 text-xs text-ink-dim">
+      A bug, an idea or something confusing. Your email app opens with a message ready, with
+      your version of Cauce at the end.
+    </p>
+  </div>
+
+  @if (email(); as email) {
+    <div class="flex flex-wrap items-center gap-2">
+      <a class="btn btn-primary" [href]="email">Write an email</a>
+      <button type="button" class="btn btn-outline" (click)="copyDetails()">
+        {{ copied() ? 'Copied' : 'Copy details' }}
+      </button>
+    </div>
+  }
+
+  <p class="text-xs text-ink-dim">
+    No email app? Write to <span class="font-semibold text-ink-body select-all">{{ address }}</span>
+    from your webmail and paste the details.
+  </p>
+</div>
