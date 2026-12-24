@@ -7,7 +7,7 @@
   "main": "dist/main/main.js",
   "scripts": {
     "build": "node build.ts",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.common.json",
     "test": "vitest --run",
     "start": "install-electron && yarn build && electron .",
     "smoke": "node smoke/run.ts",
