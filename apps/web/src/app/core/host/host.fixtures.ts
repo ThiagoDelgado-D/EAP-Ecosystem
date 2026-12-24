@@ -6,12 +6,14 @@ export const NOTHING_SUPPORTED: HostFacts = {
   inPlaceUpdates: false,
   backups: false,
   appVersion: null,
+  system: null,
 };
 
 export const EVERYTHING_SUPPORTED: HostFacts = {
   inPlaceUpdates: true,
   backups: true,
   appVersion: '1.0.2',
+  system: 'Windows 10.0.22621 (x64)',
 };
 
 export function describeDeployment(deployment: string) {

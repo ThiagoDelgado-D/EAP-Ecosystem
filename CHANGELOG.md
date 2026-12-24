@@ -68,6 +68,7 @@
 - Settings on the desktop shows each backup folder, where it is and when its last verified backup was, says when the second folder isn't there, and lets the learner choose or change the second folder in the shell's own dialogs. A one-line banner at the top of the app says when the second folder is missing or the last backup is more than three days old, with a link to fix it, until the cause is fixed
 - On the desktop, a "Protect your data" checklist shows what keeps the learner's data safe: encrypted on this computer, the recovery key saved, a second backup folder added, each step left with a link to do it. It sits in a card on Home and behind a progress ring in the sidebar that opens it from any screen, and both go away once every step is done
 - After the desktop app updates, its first launch shows what changed in each version since the one the learner last saw, written for learners and bundled with the app, newest first. Closing it counts as seen; the API keeps the last version seen with the learner's preferences, so a first install shows nothing and going back to an older version doesn't move it back. Settings has an Updates section with the installed version, and both it and the command palette open the notes again
+- Settings has a Feedback section: it opens the learner's email app with a message to the feedback address ready, ending with the version of Cauce and the system it runs on, and for learners without an email app it shows the address and copies those details to paste into a webmail. "Support" in the top bar opens it
 
 ### Changed
 

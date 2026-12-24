@@ -814,6 +814,13 @@ const probeWindow = async (
     shellVersion(),
   );
   check(
+    "system told to the page",
+    await evaluate(
+      "window.cauceHost.getHostFacts().then((facts) => typeof facts.system)",
+    ),
+    "string",
+  );
+  check(
     "no updates in place outside an installed app",
     await evaluate("window.cauceHost.getUpdateStatus().then((status) => status.state)"),
     "unsupported",

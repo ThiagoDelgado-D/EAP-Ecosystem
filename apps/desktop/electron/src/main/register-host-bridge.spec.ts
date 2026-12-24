@@ -25,6 +25,7 @@ describe("registerHostBridge", () => {
         inPlaceUpdates: false,
         backups: false,
         appVersion: "1.2.0",
+        system: "Linux 6.6.8-arch1-1 (x64)",
       }),
       getLaunchState: vi.fn().mockResolvedValue({ step: "ready" }),
       createProfile: vi.fn().mockResolvedValue({ created: true }),

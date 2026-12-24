@@ -19,6 +19,16 @@ describe('DesktopHostShell', () => {
     expect(facts.appVersion).toBe('1.3.0');
   });
 
+  test('should pass on the system the shell runs on', async () => {
+    const bridge = shellBridge();
+    const onLinux = { ...EVERYTHING_SUPPORTED, system: 'Linux 6.8.0-49-generic (x64)' };
+    vi.mocked(bridge.getHostFacts).mockResolvedValue(onLinux);
+
+    const facts = await new DesktopHostShell(bridge).getHostFacts();
+
+    expect(facts.system).toBe('Linux 6.8.0-49-generic (x64)');
+  });
+
   test("should start from the shell's launch state", async () => {
     const host = new DesktopHostShell(shellBridge());
 

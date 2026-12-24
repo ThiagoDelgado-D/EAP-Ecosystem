@@ -4,6 +4,7 @@ export interface HostFacts {
   inPlaceUpdates: boolean;
   backups: boolean;
   appVersion: string | null;
+  system: string | null;
 }
 
 export type LaunchState = { step: "profile-needed" } | { step: "ready" };
