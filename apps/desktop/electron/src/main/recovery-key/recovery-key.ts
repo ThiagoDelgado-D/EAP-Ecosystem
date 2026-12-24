@@ -11,7 +11,7 @@ import {
   validateMnemonic,
 } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { writePrivateFile } from "../private-file.js";
+import { writePrivateFile } from "../private-files/index.js";
 
 export interface RecoveryKey {
   words: string;

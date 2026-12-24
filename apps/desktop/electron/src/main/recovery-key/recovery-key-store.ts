@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import type { Keystore } from "../database-key.js";
-import { writePrivateFile } from "../private-file.js";
+import { writePrivateFile } from "../private-files/index.js";
 import {
   generateRecoveryKey,
   readWrappedDatabaseKey,

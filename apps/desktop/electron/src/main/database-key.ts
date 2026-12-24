@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { databaseFiles } from "./database/database-files.js";
-import { writePrivateFile } from "./private-file.js";
+import { databaseFiles, writePrivateFile } from "./private-files/index.js";
 
 export interface DecryptedSecret {
   secret: string;
