@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
@@ -405,6 +406,11 @@ const filesMention = (folder: string, text: string): boolean =>
   readdirSync(folder)
     .filter((name) => name.endsWith(".json"))
     .some((name) => readFileSync(join(folder, name), "utf8").includes(text));
+
+const databasePermissions = (userData: string): string =>
+  ["cauce.db", "cauce.db-wal", "cauce.db-shm"]
+    .map((name) => (statSync(join(userData, name)).mode & 0o777).toString(8))
+    .join(" ");
 
 const collectFailures = () => {
   const failures: string[] = [];
@@ -872,6 +878,18 @@ const probeWindow = async (
     "goals",
   );
   check("refresh once the profile exists", await evaluate(REFRESH_STATUS), 200);
+  if (isLinux) {
+    check(
+      "database, log and shared memory permissions",
+      databasePermissions(userData),
+      "600 600 600",
+    );
+    check(
+      "data folder permissions",
+      (statSync(userData).mode & 0o777).toString(8),
+      "700",
+    );
+  }
   check(
     "launch state once the profile exists",
     await evaluate(
