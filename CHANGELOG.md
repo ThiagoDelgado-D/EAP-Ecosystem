@@ -86,6 +86,8 @@
 
 - Link previews only read public web pages: the API resolves the link's host itself and connects only to the addresses it checked, follows at most three redirects and checks each one the same way, reads only HTML pages and oEmbed answers, stops at 1 MiB and gives up after five seconds
 
+- The recovery key buttons in Settings and onboarding that rendered as plain text now use the outline style, outline buttons show their hover on any surface, and every button reached by keyboard shows a focus ring
+
 ## [0.11.0] - 2026-12-09
 
 ### Cauce, Capabilities + Desktop Groundwork
