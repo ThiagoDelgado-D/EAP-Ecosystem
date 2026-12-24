@@ -2,6 +2,7 @@ import { InvalidDataError, type CurrentUser, type UUID } from "domain-lib";
 import type {
   ISessionRepository,
   LearningPathMembershipPort,
+  LearningResourceOwnershipPort,
   Segment,
 } from "@pomodoro/domain";
 import { SessionNotFoundError } from "../../errors/session-not-found.js";
@@ -19,6 +20,7 @@ import { validateAndVerifySessionOwnership } from "./verify-session-ownership.js
 export interface AttributeSessionDependencies {
   sessionRepository: ISessionRepository;
   learningPathMembershipPort: LearningPathMembershipPort;
+  learningResourceOwnershipPort: LearningResourceOwnershipPort;
   currentUser: CurrentUser;
 }
 
@@ -32,7 +34,12 @@ export interface AttributeSessionResponseModel {
 }
 
 export const attributeSession = async (
-  { sessionRepository, learningPathMembershipPort, currentUser }: AttributeSessionDependencies,
+  {
+    sessionRepository,
+    learningPathMembershipPort,
+    learningResourceOwnershipPort,
+    currentUser,
+  }: AttributeSessionDependencies,
   request: AttributeSessionRequestModel,
 ): Promise<
   | AttributeSessionResponseModel

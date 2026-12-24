@@ -22,6 +22,7 @@ describe("attributeSession", () => {
   const deps = () => ({
     sessionRepository: fixture.sessionRepository,
     learningPathMembershipPort: fixture.membershipPort,
+    learningResourceOwnershipPort: fixture.resourceOwnershipPort,
     currentUser: fixture.currentUser,
   });
 
@@ -43,6 +44,7 @@ describe("attributeSession", () => {
   test("Should attribute every loose segment of a completed session to the given target", async () => {
     const session = await completeFreeSession();
     const reactDocsResourceId = await fixture.cryptoService.generateUUID();
+    fixture.resourceOwnershipPort.grantResourceOwnership(reactDocsResourceId, fixture.requestingUserId);
     const segmentBefore = (
       await fixture.sessionRepository.findSegmentsBySessionId(session.id)
     )[0]!;
