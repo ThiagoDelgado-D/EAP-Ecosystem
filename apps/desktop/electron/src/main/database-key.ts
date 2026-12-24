@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { databaseFiles } from "./database/database-files.js";
 import { writePrivateFile } from "./private-file.js";
 
 export interface DecryptedSecret {
@@ -74,12 +75,6 @@ const UNPROTECTED_BACKENDS = new Set(["basic_text", "unknown"]);
 
 const isProtected = async (keystore: Keystore): Promise<boolean> =>
   !UNPROTECTED_BACKENDS.has(keystore.backend()) && (await keystore.isAvailable());
-
-const databaseFiles = (databasePath: string): string[] => [
-  databasePath,
-  `${databasePath}-wal`,
-  `${databasePath}-shm`,
-];
 
 const readStoredKey = (keyFile: string): StoredKey | undefined => {
   try {
