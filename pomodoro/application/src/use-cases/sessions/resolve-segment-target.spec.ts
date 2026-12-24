@@ -214,6 +214,65 @@ describe("resolveSegmentTarget", () => {
       resourceId: multiPathResourceId,
     });
   });
+  describe("linked resource ownership", () => {
+    const resolve = (target: Parameters<typeof resolveSegmentTarget>[1]) =>
+      resolveSegmentTarget(
+        {
+          learningPathMembershipPort: membershipPort,
+          learningResourceOwnershipPort: resourceOwnershipPort,
+          currentUser,
+        },
+        target,
+      );
+
+    test("Should return SegmentTargetForbiddenError when the resource belongs to another learner", async () => {
+      const anotherLearnerId = await cryptoService.generateUUID();
+      const foreignResourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(foreignResourceId, anotherLearnerId);
+
+      const result = await resolve({ kind: SegmentTargetKind.RESOURCE, resourceId: foreignResourceId });
+
+      expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+    });
+
+    test("Should return SegmentTargetForbiddenError when the resource does not exist", async () => {
+      const missingResourceId = await cryptoService.generateUUID();
+
+      const result = await resolve({ kind: SegmentTargetKind.RESOURCE, resourceId: missingResourceId });
+
+      expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+    });
+
+    test("Should return SegmentTargetForbiddenError when an owned node carries another learner's resource", async () => {
+      membershipPort.grantNodeOwnership(onlyMatchingPathId, onlyMatchingNodeId, currentUser.id);
+      const anotherLearnerId = await cryptoService.generateUUID();
+      const foreignResourceId = await cryptoService.generateUUID();
+      resourceOwnershipPort.grantResourceOwnership(foreignResourceId, anotherLearnerId);
+
+      const result = await resolve({
+        kind: SegmentTargetKind.NODE,
+        learningPathId: onlyMatchingPathId,
+        learningPathNodeId: onlyMatchingNodeId,
+        resourceId: foreignResourceId,
+      });
+
+      expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+    });
+
+    test("Should return SegmentTargetForbiddenError when an owned node carries a resource that does not exist", async () => {
+      membershipPort.grantNodeOwnership(firstCandidatePathId, firstCandidateNodeId, currentUser.id);
+      const missingResourceId = await cryptoService.generateUUID();
+
+      const result = await resolve({
+        kind: SegmentTargetKind.NODE,
+        learningPathId: firstCandidatePathId,
+        learningPathNodeId: firstCandidateNodeId,
+        resourceId: missingResourceId,
+      });
+
+      expect(result).toBeInstanceOf(SegmentTargetForbiddenError);
+    });
+  });
 });
 
 describe("segmentToResolvedTarget", () => {

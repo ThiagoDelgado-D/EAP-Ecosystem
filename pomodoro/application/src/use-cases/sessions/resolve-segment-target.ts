@@ -67,6 +67,16 @@ export const resolveSegmentTarget = async (
     return { targetKind: SegmentTargetKind.FREE };
   }
 
+  if (input.resourceId) {
+    const ownsResource = await learningResourceOwnershipPort.verifyResourceOwnership(
+      input.resourceId,
+      currentUser.id,
+    );
+    if (!ownsResource) {
+      return new SegmentTargetForbiddenError();
+    }
+  }
+
   if (input.kind === SegmentTargetKind.NODE) {
     const owned = await learningPathMembershipPort.verifyNodeOwnership(
       input.learningPathId,
