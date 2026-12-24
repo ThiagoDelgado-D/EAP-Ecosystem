@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
+  chmodSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -9,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { databaseFiles } from "./database-files.js";
 import { prepareOwnerOnlyDatabase } from "./owner-only-database.js";
 
 const permissionsOf = (path: string): number => statSync(path).mode & 0o777;
@@ -51,4 +54,25 @@ describe("prepareOwnerOnlyDatabase", () => {
     expect(permissionsOf(newDatabase)).toBe(0o600);
     expect(permissionsOf(join(profileFolder, "new-install"))).toBe(0o700);
   });
+
+  onPosix(
+    "closes an existing install's database, log and shared memory to everyone else",
+    () => {
+      const sharedDataFolder = join(profileFolder, "older-install");
+      mkdirSync(sharedDataFolder, { mode: 0o755 });
+      chmodSync(sharedDataFolder, 0o755);
+      const olderDatabase = join(sharedDataFolder, "cauce.db");
+      databaseFiles(olderDatabase).forEach((file) => {
+        writeFileSync(file, randomBytes(512), { mode: 0o644 });
+        chmodSync(file, 0o644);
+      });
+
+      prepareOwnerOnlyDatabase(olderDatabase);
+
+      expect(databaseFiles(olderDatabase).map(permissionsOf)).toEqual([
+        0o600, 0o600, 0o600,
+      ]);
+      expect(permissionsOf(sharedDataFolder)).toBe(0o700);
+    },
+  );
 });
