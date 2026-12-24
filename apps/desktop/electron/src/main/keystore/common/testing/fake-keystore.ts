@@ -1,4 +1,4 @@
-import type { DecryptedSecret, Keystore } from "../database-key.js";
+import type { DecryptedSecret, Keystore } from "../keystore.port.js";
 
 export interface FakeKeystoreState {
   backend: string;
@@ -35,7 +35,7 @@ export class FakeKeystore implements Keystore {
     return Promise.resolve(Buffer.from(sealed).reverse());
   }
 
-  decrypt(encrypted: Buffer): Promise<DecryptedSecret> {
+  decrypt(encrypted: Uint8Array): Promise<DecryptedSecret> {
     const [backend, , secret] = Buffer.from(encrypted)
       .reverse()
       .toString()

@@ -3,7 +3,7 @@ const SECRET_SERVICE_STORE = "gnome-libsecret";
 const KWALLET_DESKTOP = "KDE";
 
 export const preferredPasswordStore = (
-  platform: NodeJS.Platform,
+  platform: string,
   currentDesktop: string | undefined,
   argv: readonly string[],
 ): string | undefined => {

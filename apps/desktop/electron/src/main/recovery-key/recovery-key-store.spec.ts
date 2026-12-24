@@ -24,7 +24,7 @@ import {
   type RecoveryKeyFiles,
   type RecoveryKeyState,
 } from "./recovery-key-store.js";
-import { FakeKeystore } from "../testing/fake-keystore.js";
+import { FakeKeystore } from "../keystore/testing.js";
 
 const pendingKeyOf = (state: RecoveryKeyState) => {
   if (state.status !== "pending")

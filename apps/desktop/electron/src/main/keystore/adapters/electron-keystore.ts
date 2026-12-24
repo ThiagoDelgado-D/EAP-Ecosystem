@@ -1,11 +1,6 @@
 import { safeStorage } from "electron";
-import type { Keystore } from "./database-key.js";
-
-const KEYRING_CIPHERTEXT_PREFIX = "v11";
-
-export const isProtectedCiphertext = (platform: NodeJS.Platform, encrypted: Buffer): boolean =>
-  platform !== "linux" ||
-  encrypted.subarray(0, KEYRING_CIPHERTEXT_PREFIX.length).toString() === KEYRING_CIPHERTEXT_PREFIX;
+import { isProtectedCiphertext } from "../common/ciphertext-protection.js";
+import type { Keystore } from "../common/keystore.port.js";
 
 export const electronKeystore: Keystore = {
   backend: () =>
@@ -13,7 +8,9 @@ export const electronKeystore: Keystore = {
   isAvailable: () => safeStorage.isAsyncEncryptionAvailable(),
   encrypt: (secret) => safeStorage.encryptStringAsync(secret),
   decrypt: async (encrypted) => {
-    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(encrypted);
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(
+      Buffer.from(encrypted),
+    );
     return { secret: result, shouldReEncrypt };
   },
   protects: (encrypted) => isProtectedCiphertext(process.platform, encrypted),

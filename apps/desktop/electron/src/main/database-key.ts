@@ -1,19 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import type { DecryptedSecret, Keystore } from "./keystore/index.js";
 import { databaseFiles, writePrivateFile } from "./private-files/index.js";
-
-export interface DecryptedSecret {
-  secret: string;
-  shouldReEncrypt: boolean;
-}
-
-export interface Keystore {
-  backend(): string;
-  isAvailable(): Promise<boolean>;
-  encrypt(secret: string): Promise<Buffer>;
-  decrypt(encrypted: Buffer): Promise<DecryptedSecret>;
-  protects(encrypted: Buffer): boolean;
-}
 
 export interface DatabaseKeyLocation {
   keyFile: string;
@@ -85,7 +73,7 @@ const readStoredKey = (keyFile: string): StoredKey | undefined => {
 
 const decryptKey = async (
   keystore: Keystore,
-  encrypted: Buffer,
+  encrypted: Uint8Array,
 ): Promise<DecryptedSecret | undefined> => {
   try {
     return await keystore.decrypt(encrypted);
@@ -100,7 +88,7 @@ const storeDatabaseKey = async (keystore: Keystore, keyFile: string, key: string
 
   const stored: StoredKey = {
     backend: keystore.backend(),
-    encryptedKey: encrypted.toString("base64"),
+    encryptedKey: Buffer.from(encrypted).toString("base64"),
   };
   writePrivateFile(keyFile, JSON.stringify(stored));
 };
