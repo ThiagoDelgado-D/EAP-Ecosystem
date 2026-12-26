@@ -7,6 +7,7 @@ import {
   KeystoreChangedError,
   KeystoreTimeoutError,
   KeystoreUnavailableError,
+  isDatabaseKey,
 } from "./database-key/index.js";
 import { databaseFiles, writePrivateFile } from "./private-files/index.js";
 
@@ -23,7 +24,6 @@ interface StoredKey {
 export const KEYSTORE_TIMEOUT_MS = 120_000;
 
 const DATABASE_KEY_BYTES = 32;
-const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/;
 const UNPROTECTED_BACKENDS = new Set(["basic_text", "unknown"]);
 
 const isProtected = async (keystore: Keystore): Promise<boolean> =>
@@ -71,7 +71,7 @@ const readDatabaseKey = async (keystore: Keystore, keyFile: string): Promise<str
   if (!keystore.protects(encrypted)) throw new DatabaseKeyUnreadableError();
 
   const decrypted = await decryptKey(keystore, encrypted);
-  if (!decrypted || !DATABASE_KEY_PATTERN.test(decrypted.secret)) {
+  if (!decrypted || !isDatabaseKey(decrypted.secret)) {
     throw new DatabaseKeyUnreadableError();
   }
 
