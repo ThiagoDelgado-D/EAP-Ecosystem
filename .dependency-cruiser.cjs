@@ -53,12 +53,24 @@ module.exports = {
       to: { path: "^apps/desktop/electron/src/main/[^/]+/adapters/" },
     },
     {
-      name: "shell-common-code-never-reaches-electron",
+      name: "shell-common-code-imports-no-electron",
       severity: "error",
       comment:
-        "Nothing a mechanism's common/ folder imports, directly or through other modules, may load Electron (ADR-0036).",
+        "A mechanism's common/ folder never loads Electron or a package built on it (ADR-0036).",
       from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
-      to: { path: "(^|/)node_modules/electron/", reachable: true },
+      to: { path: "(^|/)node_modules/electron(-updater)?/" },
+    },
+    {
+      name: "shell-common-code-borrows-only-types",
+      severity: "error",
+      comment:
+        "A mechanism's common/ folder takes only types from another mechanism's door, since a door also exports adapters; a type import loads nothing when the shell runs (ADR-0036).",
+      from: { path: "^apps/desktop/electron/src/main/([^/]+)/common/" },
+      to: {
+        path: "^apps/desktop/electron/src/main/[^/]+/index\\.ts$",
+        pathNot: "^apps/desktop/electron/src/main/$1/",
+        dependencyTypesNot: ["type-only"],
+      },
     },
     {
       name: "shell-mechanisms-meet-at-their-doors",
