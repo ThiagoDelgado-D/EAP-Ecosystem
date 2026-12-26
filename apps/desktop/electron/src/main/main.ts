@@ -40,7 +40,7 @@ import { fileMatchesSha512 } from "./updates/update-integrity.js";
 import { updateSettingsStore } from "./updates/update-settings-store.js";
 import { updatesInPlaceWork } from "./updates/update-support.js";
 import { updatesHost } from "./updates/updates-host.js";
-import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
+import { registerRecoveryKeyScreen } from "./recovery-key-screen/register-recovery-key-screen.js";
 import { deriveShellSecrets, loadDatabaseKey } from "./database-key/index.js";
 import { openLockedDownWindow } from "./window.js";
 import { placeRefreshCookie, WINDOW_PARTITION } from "./window-session.js";
