@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { deriveShellSecrets } from "./secrets.js";
+import { deriveShellSecrets } from "../index.js";
 
 const generateDatabaseKey = () => randomBytes(32).toString("hex");
 

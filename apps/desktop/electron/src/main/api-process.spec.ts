@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiMessage, BackupPlaces, ShellMessage } from "desktop-channel";
 import type { ApiLaunch } from "./api-process.js";
-import { deriveShellSecrets } from "./secrets.js";
+import { deriveShellSecrets } from "./database-key/index.js";
 
 class FakeApiProcess extends EventEmitter {
   readonly received: ShellMessage[] = [];
