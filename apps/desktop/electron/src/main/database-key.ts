@@ -1,105 +1,11 @@
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import type { DecryptedSecret, Keystore } from "./keystore/index.js";
+import type { Keystore } from "./keystore/index.js";
 import {
-  DatabaseKeyMissingError,
-  DatabaseKeyUnreadableError,
-  KeystoreChangedError,
   KeystoreTimeoutError,
-  KeystoreUnavailableError,
-  isDatabaseKey,
+  readOrCreateDatabaseKey,
+  type DatabaseKeyLocation,
 } from "./database-key/index.js";
-import { databaseFiles, writePrivateFile } from "./private-files/index.js";
-
-export interface DatabaseKeyLocation {
-  keyFile: string;
-  databasePath: string;
-}
-
-interface StoredKey {
-  backend: string;
-  encryptedKey: string;
-}
 
 export const KEYSTORE_TIMEOUT_MS = 120_000;
-
-const DATABASE_KEY_BYTES = 32;
-const UNPROTECTED_BACKENDS = new Set(["basic_text", "unknown"]);
-
-const isProtected = async (keystore: Keystore): Promise<boolean> =>
-  !UNPROTECTED_BACKENDS.has(keystore.backend()) && (await keystore.isAvailable());
-
-const readStoredKey = (keyFile: string): StoredKey | undefined => {
-  try {
-    return JSON.parse(readFileSync(keyFile, "utf8")) as StoredKey;
-  } catch {
-    return undefined;
-  }
-};
-
-const decryptKey = async (
-  keystore: Keystore,
-  encrypted: Uint8Array,
-): Promise<DecryptedSecret | undefined> => {
-  try {
-    return await keystore.decrypt(encrypted);
-  } catch {
-    return undefined;
-  }
-};
-
-const storeDatabaseKey = async (keystore: Keystore, keyFile: string, key: string) => {
-  const encrypted = await keystore.encrypt(key);
-  if (!keystore.protects(encrypted)) throw new KeystoreUnavailableError();
-
-  const stored: StoredKey = {
-    backend: keystore.backend(),
-    encryptedKey: Buffer.from(encrypted).toString("base64"),
-  };
-  writePrivateFile(keyFile, JSON.stringify(stored));
-};
-
-const readDatabaseKey = async (keystore: Keystore, keyFile: string): Promise<string> => {
-  const stored = readStoredKey(keyFile);
-  if (!stored) throw new DatabaseKeyUnreadableError();
-
-  if (stored.backend !== keystore.backend()) {
-    throw new KeystoreChangedError(stored.backend, keystore.backend());
-  }
-
-  const encrypted = Buffer.from(stored.encryptedKey, "base64");
-  if (!keystore.protects(encrypted)) throw new DatabaseKeyUnreadableError();
-
-  const decrypted = await decryptKey(keystore, encrypted);
-  if (!decrypted || !isDatabaseKey(decrypted.secret)) {
-    throw new DatabaseKeyUnreadableError();
-  }
-
-  if (decrypted.shouldReEncrypt) await storeDatabaseKey(keystore, keyFile, decrypted.secret);
-
-  return decrypted.secret;
-};
-
-const createDatabaseKey = async (keystore: Keystore, keyFile: string): Promise<string> => {
-  const key = randomBytes(DATABASE_KEY_BYTES).toString("hex");
-  await storeDatabaseKey(keystore, keyFile, key);
-  return key;
-};
-
-const readOrCreateDatabaseKey = async (
-  keystore: Keystore,
-  { keyFile, databasePath }: DatabaseKeyLocation,
-): Promise<string> => {
-  if (!(await isProtected(keystore))) throw new KeystoreUnavailableError();
-
-  if (existsSync(keyFile)) return readDatabaseKey(keystore, keyFile);
-
-  if (databaseFiles(databasePath).some((file) => existsSync(file))) {
-    throw new DatabaseKeyMissingError();
-  }
-
-  return createDatabaseKey(keystore, keyFile);
-};
 
 export const loadDatabaseKey = (
   keystore: Keystore,
