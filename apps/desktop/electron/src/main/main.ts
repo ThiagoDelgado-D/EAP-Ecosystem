@@ -9,7 +9,6 @@ import {
   type RunningApi,
 } from "./api-process.js";
 import { prepareBackupPlaces } from "./backup-places.js";
-import { loadDatabaseKey } from "./database-key.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { localAccessClient } from "./local-access.js";
 import { electronKeystore, preferredPasswordStore } from "./keystore/index.js";
@@ -42,7 +41,7 @@ import { updateSettingsStore } from "./updates/update-settings-store.js";
 import { updatesInPlaceWork } from "./updates/update-support.js";
 import { updatesHost } from "./updates/updates-host.js";
 import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
-import { deriveShellSecrets } from "./database-key/index.js";
+import { deriveShellSecrets, loadDatabaseKey } from "./database-key/index.js";
 import { openLockedDownWindow } from "./window.js";
 import { placeRefreshCookie, WINDOW_PARTITION } from "./window-session.js";
 

@@ -1,12 +1,16 @@
 import type { ShellSecrets } from "desktop-channel";
 import type { Keystore } from "../keystore/index.js";
+import {
+  KEYSTORE_TIMEOUT_MS,
+  withinKeystoreDeadline,
+} from "./adapters/keystore-deadline.js";
 import { nodeDatabaseKeyCrypto } from "./adapters/node-database-key-crypto.js";
 import {
   storedKeyFile,
   type DatabaseKeyLocation,
 } from "./adapters/stored-key-file.js";
 import { deriveShellSecrets as deriveShellSecretsWith } from "./common/derive-shell-secrets.js";
-import { loadDatabaseKey } from "./common/load-database-key.js";
+import { loadDatabaseKey as loadDatabaseKeyWith } from "./common/load-database-key.js";
 
 export {
   DatabaseKeyMissingError,
@@ -18,16 +22,21 @@ export {
 } from "./common/database-key.errors.js";
 export { isDatabaseKey } from "./common/database-key-format.js";
 export type { DatabaseKeyLocation } from "./adapters/stored-key-file.js";
+export { KEYSTORE_TIMEOUT_MS } from "./adapters/keystore-deadline.js";
 
-export const readOrCreateDatabaseKey = (
+export const loadDatabaseKey = (
   keystore: Keystore,
   location: DatabaseKeyLocation,
+  timeoutMs = KEYSTORE_TIMEOUT_MS,
 ): Promise<string> =>
-  loadDatabaseKey({
-    keystore,
-    storage: storedKeyFile(location),
-    crypto: nodeDatabaseKeyCrypto,
-  });
+  withinKeystoreDeadline(
+    loadDatabaseKeyWith({
+      keystore,
+      storage: storedKeyFile(location),
+      crypto: nodeDatabaseKeyCrypto,
+    }),
+    timeoutMs,
+  );
 
 export const deriveShellSecrets = (databaseKey: string): ShellSecrets =>
   deriveShellSecretsWith({ crypto: nodeDatabaseKeyCrypto }, databaseKey);

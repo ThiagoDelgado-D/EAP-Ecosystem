@@ -8,9 +8,10 @@ import {
   KeystoreChangedError,
   KeystoreTimeoutError,
   KeystoreUnavailableError,
+  KEYSTORE_TIMEOUT_MS,
+  loadDatabaseKey,
   type DatabaseKeyLocation,
 } from "./database-key/index.js";
-import { KEYSTORE_TIMEOUT_MS, loadDatabaseKey } from "./database-key.js";
 import { FakeKeystore } from "./keystore/testing.js";
 
 describe("loadDatabaseKey", () => {
