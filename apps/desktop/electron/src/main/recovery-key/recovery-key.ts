@@ -12,22 +12,15 @@ import {
 } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { writePrivateFile } from "../private-files/index.js";
+import type {
+  RecoveryKey,
+  WrappedDatabaseKey,
+} from "./common/recovery-key.types.js";
 
-export interface RecoveryKey {
-  words: string;
-  secret: Uint8Array;
-}
-
-export interface WrappedDatabaseKey {
-  format: number;
-  keyDerivation: string;
-  cipher: string;
-  fingerprint: string;
-  salt: string;
-  nonce: string;
-  ciphertext: string;
-  tag: string;
-}
+export type {
+  RecoveryKey,
+  WrappedDatabaseKey,
+} from "./common/recovery-key.types.js";
 
 export class WrappedKeyUnreadableError extends Error {
   constructor() {
