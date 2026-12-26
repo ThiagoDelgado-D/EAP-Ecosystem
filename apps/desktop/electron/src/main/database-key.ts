@@ -1,6 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import type { DecryptedSecret, Keystore } from "./keystore/index.js";
+import {
+  DatabaseKeyMissingError,
+  DatabaseKeyUnreadableError,
+  KeystoreChangedError,
+  KeystoreTimeoutError,
+  KeystoreUnavailableError,
+} from "./database-key/index.js";
 import { databaseFiles, writePrivateFile } from "./private-files/index.js";
 
 export interface DatabaseKeyLocation {
@@ -11,47 +18,6 @@ export interface DatabaseKeyLocation {
 interface StoredKey {
   backend: string;
   encryptedKey: string;
-}
-
-export class KeystoreUnavailableError extends Error {
-  constructor() {
-    super(
-      "Cauce couldn't find a keystore to protect its database key. On Linux, install or unlock a Secret Service provider such as GNOME Keyring or KeePassXC, then open Cauce again.",
-    );
-    this.name = "KeystoreUnavailableError";
-  }
-}
-
-export class KeystoreChangedError extends Error {
-  constructor(savedBackend: string, currentBackend: string) {
-    super(
-      `Cauce's database key is protected by the ${savedBackend} keystore, but this session uses ${currentBackend}. Open Cauce from the same desktop as before, or start it with --password-store=${savedBackend.replaceAll("_", "-")}.`,
-    );
-    this.name = "KeystoreChangedError";
-  }
-}
-
-export class DatabaseKeyUnreadableError extends Error {
-  constructor() {
-    super("Cauce couldn't read its database key from the keystore.");
-    this.name = "DatabaseKeyUnreadableError";
-  }
-}
-
-export class DatabaseKeyMissingError extends Error {
-  constructor() {
-    super("Cauce found its database but not the key that opens it.");
-    this.name = "DatabaseKeyMissingError";
-  }
-}
-
-export class KeystoreTimeoutError extends Error {
-  constructor() {
-    super(
-      "The keystore didn't answer. If your system asked for a keyring password, unlock it and open Cauce again.",
-    );
-    this.name = "KeystoreTimeoutError";
-  }
 }
 
 export const KEYSTORE_TIMEOUT_MS = 120_000;

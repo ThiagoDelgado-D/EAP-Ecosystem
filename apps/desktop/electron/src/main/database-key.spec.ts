@@ -5,13 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DatabaseKeyMissingError,
   DatabaseKeyUnreadableError,
-  KEYSTORE_TIMEOUT_MS,
   KeystoreChangedError,
   KeystoreTimeoutError,
   KeystoreUnavailableError,
-  loadDatabaseKey,
-  type DatabaseKeyLocation,
-} from "./database-key.js";
+} from "./database-key/index.js";
+import { KEYSTORE_TIMEOUT_MS, loadDatabaseKey, type DatabaseKeyLocation } from "./database-key.js";
 import { FakeKeystore } from "./keystore/testing.js";
 
 describe("loadDatabaseKey", () => {
