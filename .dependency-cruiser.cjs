@@ -37,8 +37,11 @@ module.exports = {
       name: "shell-common-code-stays-pure",
       severity: "error",
       comment:
-        "A mechanism's common/ folder holds code that does no I/O and reaches nothing outside: it imports no Node module, and crypto reaches it through a port (ADR-0036, 2026-12-24 revision).",
-      from: { path: "^apps/desktop/electron/src/main/[^/]+/common/" },
+        "A mechanism's common/ folder holds code that does no I/O and reaches nothing outside: it imports no Node module, and crypto reaches it through a port (ADR-0036, 2026-12-24 revision). Its specs are test code and may use Node to build their data.",
+      from: {
+        path: "^apps/desktop/electron/src/main/[^/]+/common/",
+        pathNot: "\\.spec\\.ts$",
+      },
       to: { dependencyTypes: ["core"] },
     },
     {
