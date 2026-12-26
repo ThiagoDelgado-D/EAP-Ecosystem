@@ -1,0 +1,84 @@
+import { randomBytes } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { FakeKeystore } from "../../keystore/testing.js";
+import {
+  DatabaseKeyMissingError,
+  KeystoreChangedError,
+} from "./database-key.errors.js";
+import { loadDatabaseKey } from "./load-database-key.js";
+import { FakeDatabaseKeyCrypto } from "./testing/fake-database-key-crypto.js";
+import { FakeDatabaseKeyStorage } from "./testing/fake-database-key-storage.js";
+
+const generatedDatabaseKey = () => randomBytes(32).toString("hex");
+
+describe("loadDatabaseKey", () => {
+  it("should store a newly generated key sealed by the keystore it names", async () => {
+    const newKey = generatedDatabaseKey();
+    const storage = new FakeDatabaseKeyStorage();
+    const keystore = new FakeKeystore({ backend: "kwallet6" });
+
+    const key = await loadDatabaseKey({
+      keystore,
+      storage,
+      crypto: new FakeDatabaseKeyCrypto(newKey),
+    });
+
+    expect(key).toBe(newKey);
+    expect(storage.readStoredKey()?.backend).toBe("kwallet6");
+    await expect(
+      keystore.decrypt(
+        storage.readStoredKey()?.encryptedKey ?? new Uint8Array(),
+      ),
+    ).resolves.toMatchObject({ secret: newKey });
+  });
+
+  it("should read a stored key without writing it again when the keystore didn't rotate", async () => {
+    const earlierKey = generatedDatabaseKey();
+    const keystore = new FakeKeystore();
+    const storage = new FakeDatabaseKeyStorage({
+      backend: keystore.backend(),
+      encryptedKey: await keystore.encrypt(earlierKey),
+    });
+
+    const key = await loadDatabaseKey({
+      keystore,
+      storage,
+      crypto: new FakeDatabaseKeyCrypto(generatedDatabaseKey()),
+    });
+
+    expect(key).toBe(earlierKey);
+    expect(storage.writes).toBe(0);
+  });
+
+  it("should not create a key next to a database whose key is gone", async () => {
+    const storage = new FakeDatabaseKeyStorage(undefined, true);
+
+    const outcome = await loadDatabaseKey({
+      keystore: new FakeKeystore(),
+      storage,
+      crypto: new FakeDatabaseKeyCrypto(generatedDatabaseKey()),
+    });
+
+    expect(outcome).toBeInstanceOf(DatabaseKeyMissingError);
+    expect(storage.writes).toBe(0);
+  });
+
+  it("should name both keystores when another one sealed the stored key", async () => {
+    const otherDesktopKeystore = new FakeKeystore({ backend: "kwallet6" });
+    const storage = new FakeDatabaseKeyStorage({
+      backend: otherDesktopKeystore.backend(),
+      encryptedKey: await otherDesktopKeystore.encrypt(generatedDatabaseKey()),
+    });
+
+    const outcome = await loadDatabaseKey({
+      keystore: new FakeKeystore({ backend: "gnome_libsecret" }),
+      storage,
+      crypto: new FakeDatabaseKeyCrypto(generatedDatabaseKey()),
+    });
+
+    expect(outcome).toBeInstanceOf(KeystoreChangedError);
+    expect(outcome).toMatchObject({
+      message: expect.stringMatching(/kwallet6.*gnome_libsecret/),
+    });
+  });
+});
