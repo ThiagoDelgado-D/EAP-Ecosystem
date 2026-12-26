@@ -13,7 +13,7 @@ import {
   checkChallenge,
   RECOVERY_KEY_WORDS,
   testChallenge,
-} from "./recovery-key-challenge.js";
+} from "../recovery-key-screen/recovery-key-challenge.js";
 import type { RecoveryKeyState } from "./recovery-key-store.js";
 
 export interface RecoveryKeyWindow {

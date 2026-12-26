@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateRecoveryKey } from "./recovery-key.js";
+import { generateRecoveryKey } from "../recovery-key/recovery-key.js";
 import {
   challengeFor,
   checkChallenge,

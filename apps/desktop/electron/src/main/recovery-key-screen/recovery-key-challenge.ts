@@ -4,7 +4,7 @@ import type {
   RecoveryKeyCheck,
   RecoveryKeyScreenMode,
 } from "../../screens/recovery-key/contract.js";
-import type { RecoveryKey } from "./recovery-key.js";
+import type { RecoveryKey } from "../recovery-key/recovery-key.js";
 
 export const WORDS_TO_TYPE_BACK = 3;
 
