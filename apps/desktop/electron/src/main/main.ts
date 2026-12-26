@@ -108,6 +108,7 @@ app
       electronKeystore,
       databaseKeyLocation,
     );
+    if (databaseKey instanceof Error) throw databaseKey;
     prepareOwnerOnlyDatabase(databaseKeyLocation.databasePath);
     const backupPlaces = prepareBackupPlaces({
       dataFolder,

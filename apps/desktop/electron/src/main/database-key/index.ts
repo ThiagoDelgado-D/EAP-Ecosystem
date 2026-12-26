@@ -10,6 +10,7 @@ import {
   type DatabaseKeyLocation,
 } from "./adapters/stored-key-file.js";
 import { deriveShellSecrets as deriveShellSecretsWith } from "./common/derive-shell-secrets.js";
+import type { DatabaseKeyError } from "./common/database-key.errors.js";
 import { loadDatabaseKey as loadDatabaseKeyWith } from "./common/load-database-key.js";
 
 export {
@@ -28,7 +29,7 @@ export const loadDatabaseKey = (
   keystore: Keystore,
   location: DatabaseKeyLocation,
   timeoutMs = KEYSTORE_TIMEOUT_MS,
-): Promise<string> =>
+): Promise<string | DatabaseKeyError> =>
   withinKeystoreDeadline(
     loadDatabaseKeyWith({
       keystore,

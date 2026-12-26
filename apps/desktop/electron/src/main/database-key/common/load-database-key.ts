@@ -5,6 +5,7 @@ import {
   DatabaseKeyUnreadableError,
   KeystoreChangedError,
   KeystoreUnavailableError,
+  type DatabaseKeyError,
 } from "./database-key.errors.js";
 import { isDatabaseKey } from "./database-key-format.js";
 import type { DatabaseKeyStorage } from "./database-key-storage.port.js";
@@ -35,9 +36,9 @@ const decryptKey = async (
 const storeDatabaseKey = async (
   { keystore, storage }: LoadDatabaseKeyDependencies,
   key: string,
-): Promise<void> => {
+): Promise<void | KeystoreUnavailableError> => {
   const encrypted = await keystore.encrypt(key);
-  if (!keystore.protects(encrypted)) throw new KeystoreUnavailableError();
+  if (!keystore.protects(encrypted)) return new KeystoreUnavailableError();
 
   storage.writeStoredKey({
     backend: keystore.backend(),
@@ -47,26 +48,27 @@ const storeDatabaseKey = async (
 
 const readDatabaseKey = async (
   dependencies: LoadDatabaseKeyDependencies,
-): Promise<string> => {
+): Promise<string | DatabaseKeyError> => {
   const { keystore, storage } = dependencies;
   const stored = storage.readStoredKey();
-  if (!stored) throw new DatabaseKeyUnreadableError();
+  if (!stored) return new DatabaseKeyUnreadableError();
 
   if (stored.backend !== keystore.backend()) {
-    throw new KeystoreChangedError(stored.backend, keystore.backend());
+    return new KeystoreChangedError(stored.backend, keystore.backend());
   }
 
   if (!keystore.protects(stored.encryptedKey)) {
-    throw new DatabaseKeyUnreadableError();
+    return new DatabaseKeyUnreadableError();
   }
 
   const decrypted = await decryptKey(keystore, stored.encryptedKey);
   if (!decrypted || !isDatabaseKey(decrypted.secret)) {
-    throw new DatabaseKeyUnreadableError();
+    return new DatabaseKeyUnreadableError();
   }
 
   if (decrypted.shouldReEncrypt) {
-    await storeDatabaseKey(dependencies, decrypted.secret);
+    const reEncrypted = await storeDatabaseKey(dependencies, decrypted.secret);
+    if (reEncrypted instanceof KeystoreUnavailableError) return reEncrypted;
   }
 
   return decrypted.secret;
@@ -74,21 +76,22 @@ const readDatabaseKey = async (
 
 const createDatabaseKey = async (
   dependencies: LoadDatabaseKeyDependencies,
-): Promise<string> => {
+): Promise<string | KeystoreUnavailableError> => {
   const key = dependencies.crypto.generateKey();
-  await storeDatabaseKey(dependencies, key);
+  const stored = await storeDatabaseKey(dependencies, key);
+  if (stored instanceof KeystoreUnavailableError) return stored;
   return key;
 };
 
 export const loadDatabaseKey = async (
   dependencies: LoadDatabaseKeyDependencies,
-): Promise<string> => {
+): Promise<string | DatabaseKeyError> => {
   const { keystore, storage } = dependencies;
-  if (!(await isProtected(keystore))) throw new KeystoreUnavailableError();
+  if (!(await isProtected(keystore))) return new KeystoreUnavailableError();
 
   if (storage.hasStoredKey()) return readDatabaseKey(dependencies);
 
-  if (storage.hasDatabase()) throw new DatabaseKeyMissingError();
+  if (storage.hasDatabase()) return new DatabaseKeyMissingError();
 
   return createDatabaseKey(dependencies);
 };

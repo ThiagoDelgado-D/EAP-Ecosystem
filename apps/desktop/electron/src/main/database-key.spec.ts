@@ -61,7 +61,7 @@ describe("loadDatabaseKey", () => {
     it("should refuse to store a key the keystore didn't really protect", async () => {
       const builtInKeyFallback = new FakeKeystore({ protecting: false });
 
-      await expect(loadDatabaseKey(builtInKeyFallback, location)).rejects.toThrow(
+      await expect(loadDatabaseKey(builtInKeyFallback, location)).resolves.toBeInstanceOf(
         KeystoreUnavailableError,
       );
       expect(existsSync(location.keyFile)).toBe(false);
@@ -89,7 +89,7 @@ describe("loadDatabaseKey", () => {
     it("should refuse to create a key when encryption isn't available", async () => {
       const missingKeystore = new FakeKeystore({ available: false });
 
-      await expect(loadDatabaseKey(missingKeystore, location)).rejects.toThrow(
+      await expect(loadDatabaseKey(missingKeystore, location)).resolves.toBeInstanceOf(
         KeystoreUnavailableError,
       );
     });
@@ -97,7 +97,7 @@ describe("loadDatabaseKey", () => {
     it("should treat the plain-text fallback as no keystore", async () => {
       const plainTextFallback = new FakeKeystore({ backend: "basic_text" });
 
-      await expect(loadDatabaseKey(plainTextFallback, location)).rejects.toThrow(
+      await expect(loadDatabaseKey(plainTextFallback, location)).resolves.toBeInstanceOf(
         KeystoreUnavailableError,
       );
     });
@@ -109,7 +109,7 @@ describe("loadDatabaseKey", () => {
       async (existingFile) => {
         writeFileSync(join(dataFolder, existingFile), "");
 
-        await expect(loadDatabaseKey(new FakeKeystore(), location)).rejects.toThrow(
+        await expect(loadDatabaseKey(new FakeKeystore(), location)).resolves.toBeInstanceOf(
           DatabaseKeyMissingError,
         );
       },
@@ -121,7 +121,7 @@ describe("loadDatabaseKey", () => {
 
     await expect(
       loadDatabaseKey(new FakeKeystore({ backend: "gnome_libsecret" }), location),
-    ).rejects.toThrow(KeystoreChangedError);
+    ).resolves.toBeInstanceOf(KeystoreChangedError);
   });
 
   it("should refuse a stored key that the keystore didn't really protect", async () => {
@@ -129,7 +129,7 @@ describe("loadDatabaseKey", () => {
 
     await expect(
       loadDatabaseKey(new FakeKeystore({ protecting: false }), location),
-    ).rejects.toThrow(DatabaseKeyUnreadableError);
+    ).resolves.toBeInstanceOf(DatabaseKeyUnreadableError);
   });
 
   it("should fail when the keystore can't decrypt the key", async () => {
@@ -139,7 +139,7 @@ describe("loadDatabaseKey", () => {
       JSON.stringify({ ...storedKeyFile(), encryptedKey: Buffer.from("tampered").toString("base64") }),
     );
 
-    await expect(loadDatabaseKey(new FakeKeystore(), location)).rejects.toThrow(
+    await expect(loadDatabaseKey(new FakeKeystore(), location)).resolves.toBeInstanceOf(
       DatabaseKeyUnreadableError,
     );
   });
@@ -150,16 +150,16 @@ describe("loadDatabaseKey", () => {
     unansweredKeystore.isAvailable = () => new Promise<boolean>(() => undefined);
 
     const loading = loadDatabaseKey(unansweredKeystore, location);
-    const rejection = expect(loading).rejects.toBeInstanceOf(KeystoreTimeoutError);
+    const timedOut = expect(loading).resolves.toBeInstanceOf(KeystoreTimeoutError);
     vi.advanceTimersByTime(KEYSTORE_TIMEOUT_MS);
 
-    await rejection;
+    await timedOut;
   });
 
   it("should fail when the key file is damaged", async () => {
     writeFileSync(location.keyFile, "{ not json");
 
-    await expect(loadDatabaseKey(new FakeKeystore(), location)).rejects.toThrow(
+    await expect(loadDatabaseKey(new FakeKeystore(), location)).resolves.toBeInstanceOf(
       DatabaseKeyUnreadableError,
     );
   });
