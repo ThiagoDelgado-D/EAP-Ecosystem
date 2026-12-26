@@ -7,14 +7,14 @@ import {
   generateRecoveryKey,
   readRecoveryKey,
   type RecoveryKey,
-} from "./recovery-key.js";
+} from "../recovery-key/recovery-key.js";
 import {
   challengeFor,
   checkChallenge,
   RECOVERY_KEY_WORDS,
   testChallenge,
-} from "../recovery-key-screen/recovery-key-challenge.js";
-import type { RecoveryKeyState } from "./recovery-key-store.js";
+} from "./recovery-key-challenge.js";
+import type { RecoveryKeyState } from "../recovery-key/recovery-key-store.js";
 
 export interface RecoveryKeyWindow {
   focus(): void;

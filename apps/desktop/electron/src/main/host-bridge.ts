@@ -8,7 +8,7 @@ import type {
   SecondBackupFolderChoice,
 } from "desktop-channel";
 import type { LocalAccessClient } from "./local-access.js";
-import type { RecoveryKeyHost } from "./recovery-key/recovery-key-host.js";
+import type { RecoveryKeyHost } from "./recovery-key-screen/recovery-key-host.js";
 import type { UpdatesHost } from "./updates/updates-host.js";
 
 export type BridgeHandlers = Record<

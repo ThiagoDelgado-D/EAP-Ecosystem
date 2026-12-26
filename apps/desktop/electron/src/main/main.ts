@@ -13,7 +13,7 @@ import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { localAccessClient } from "./local-access.js";
 import { electronKeystore, preferredPasswordStore } from "./keystore/index.js";
 import { prepareOwnerOnlyDatabase } from "./private-files/index.js";
-import { recoveryKeyHost } from "./recovery-key/recovery-key-host.js";
+import { recoveryKeyHost } from "./recovery-key-screen/recovery-key-host.js";
 import {
   confirmRecoveryKey,
   opensDatabaseKey,

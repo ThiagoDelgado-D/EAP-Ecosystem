@@ -2,7 +2,7 @@ import {
   RECOVERY_KEY_SCREEN_OPERATIONS,
   type RecoveryKeyScreenOperation,
 } from "../../screens/recovery-key/contract.js";
-import type { RecoveryKeyScreenHandlers } from "./recovery-key-host.js";
+import type { RecoveryKeyScreenHandlers } from "../recovery-key-screen/recovery-key-host.js";
 import type { BridgeRegistry } from "../register-host-bridge.js";
 import { isFromRecoveryKeyScreen } from "../recovery-key-screen/shell-screen-policy.js";
 

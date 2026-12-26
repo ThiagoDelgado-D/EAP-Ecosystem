@@ -4,7 +4,7 @@ import {
   RECOVERY_KEY_SCREEN_URL,
   SHELL_SCREEN_SCHEME,
 } from "../../screens/recovery-key/contract.js";
-import type { RecoveryKeyWindow } from "./recovery-key-host.js";
+import type { RecoveryKeyWindow } from "../recovery-key-screen/recovery-key-host.js";
 import {
   SHELL_SCREEN_POLICY,
   shellScreenFile,
