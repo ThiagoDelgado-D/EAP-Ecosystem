@@ -1,6 +1,8 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
 import type { Keystore } from "../keystore/index.js";
-import { writePrivateFile } from "../private-files/index.js";
+import {
+  recoveryKeyFiles,
+  type RecoveryKeyFiles,
+} from "./adapters/recovery-key-files.js";
 import {
   generateRecoveryKey,
   readWrappedDatabaseKey,
@@ -8,57 +10,30 @@ import {
   recoveryKeyFrom,
   unwrapDatabaseKey,
   wrapDatabaseKey,
-  writeWrappedDatabaseKey,
   type RecoveryKey,
 } from "./recovery-key.js";
 import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+import type { RecoveryKeyStorage } from "./common/recovery-key-storage.port.js";
 import {
   secretFromHex,
   secretToHex,
 } from "./common/recovery-key-secret-format.js";
 
 export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
-
-export interface RecoveryKeyFiles {
-  wrappedKeyFile: string;
-  pendingKeyFile: string;
-}
+export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
 
 export type RecoveryKeyState =
   { status: "confirmed" } | { status: "pending"; recoveryKey: RecoveryKey };
 
-interface StoredPendingKey {
-  backend: string;
-  encryptedSecret: string;
-}
-
-const readStoredPendingKey = (file: string): StoredPendingKey | undefined => {
-  try {
-    const stored = JSON.parse(readFileSync(file, "utf8")) as Record<
-      string,
-      unknown
-    >;
-    const { backend, encryptedSecret } = stored;
-    if (typeof backend !== "string" || typeof encryptedSecret !== "string") {
-      return undefined;
-    }
-    return { backend, encryptedSecret };
-  } catch {
-    return undefined;
-  }
-};
-
 const readPendingRecoveryKey = async (
   keystore: Keystore,
-  file: string,
+  storage: RecoveryKeyStorage,
 ): Promise<RecoveryKey | undefined> => {
-  const stored = readStoredPendingKey(file);
+  const stored = storage.readPendingKey();
   if (stored?.backend !== keystore.backend()) return undefined;
 
   try {
-    const { secret } = await keystore.decrypt(
-      Buffer.from(stored.encryptedSecret, "base64"),
-    );
+    const { secret } = await keystore.decrypt(stored.encryptedSecret);
     const pendingSecret = secretFromHex(secret);
     if (!pendingSecret) return undefined;
     return recoveryKeyFrom(pendingSecret);
@@ -69,17 +44,16 @@ const readPendingRecoveryKey = async (
 
 const writePendingRecoveryKey = async (
   keystore: Keystore,
-  file: string,
+  storage: RecoveryKeyStorage,
   recoveryKey: RecoveryKey,
 ): Promise<void> => {
   const encrypted = await keystore.encrypt(secretToHex(recoveryKey.secret));
   if (!keystore.protects(encrypted)) throw new RecoveryKeyUnprotectedError();
 
-  const stored: StoredPendingKey = {
+  storage.writePendingKey({
     backend: keystore.backend(),
-    encryptedSecret: Buffer.from(encrypted).toString("base64"),
-  };
-  writePrivateFile(file, JSON.stringify(stored));
+    encryptedSecret: encrypted,
+  });
 };
 
 export const opensDatabaseKey = (
@@ -101,16 +75,13 @@ export const opensDatabaseKey = (
 
 const startNewRecoveryKey = async (
   keystore: Keystore,
-  { wrappedKeyFile, pendingKeyFile }: RecoveryKeyFiles,
+  storage: RecoveryKeyStorage,
   databaseKey: string,
   profileId: string,
 ): Promise<RecoveryKeyState> => {
   const recoveryKey = generateRecoveryKey();
-  await writePendingRecoveryKey(keystore, pendingKeyFile, recoveryKey);
-  writeWrappedDatabaseKey(
-    wrappedKeyFile,
-    wrapDatabaseKey(databaseKey, recoveryKey, profileId),
-  );
+  await writePendingRecoveryKey(keystore, storage, recoveryKey);
+  storage.writeWrappedKey(wrapDatabaseKey(databaseKey, recoveryKey, profileId));
   return { status: "pending", recoveryKey };
 };
 
@@ -120,27 +91,25 @@ export const prepareRecoveryKey = async (
   databaseKey: string,
   profileId: string,
 ): Promise<RecoveryKeyState> => {
-  if (existsSync(files.pendingKeyFile)) {
-    const pending = await readPendingRecoveryKey(
-      keystore,
-      files.pendingKeyFile,
-    );
+  const storage = recoveryKeyFiles(files);
+  if (storage.hasPendingKey()) {
+    const pending = await readPendingRecoveryKey(keystore, storage);
     if (
       pending &&
       opensDatabaseKey(files.wrappedKeyFile, pending, databaseKey, profileId)
     ) {
       return { status: "pending", recoveryKey: pending };
     }
-    return startNewRecoveryKey(keystore, files, databaseKey, profileId);
+    return startNewRecoveryKey(keystore, storage, databaseKey, profileId);
   }
 
-  if (existsSync(files.wrappedKeyFile)) return { status: "confirmed" };
+  if (storage.hasWrappedKey()) return { status: "confirmed" };
 
-  return startNewRecoveryKey(keystore, files, databaseKey, profileId);
+  return startNewRecoveryKey(keystore, storage, databaseKey, profileId);
 };
 
 export const confirmRecoveryKey = (files: RecoveryKeyFiles): void => {
-  rmSync(files.pendingKeyFile, { force: true });
+  recoveryKeyFiles(files).removePendingKey();
 };
 
 export const replaceRecoveryKey = (
@@ -149,9 +118,7 @@ export const replaceRecoveryKey = (
   profileId: string,
   recoveryKey: RecoveryKey,
 ): void => {
-  writeWrappedDatabaseKey(
-    files.wrappedKeyFile,
-    wrapDatabaseKey(databaseKey, recoveryKey, profileId),
-  );
-  rmSync(files.pendingKeyFile, { force: true });
+  const storage = recoveryKeyFiles(files);
+  storage.writeWrappedKey(wrapDatabaseKey(databaseKey, recoveryKey, profileId));
+  storage.removePendingKey();
 };
