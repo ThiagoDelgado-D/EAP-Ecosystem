@@ -1,11 +1,6 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  hkdfSync,
-  randomBytes,
-} from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writePrivateFile } from "../private-files/index.js";
+import { nodeRecoveryKeyCrypto } from "./adapters/node-recovery-key-crypto.js";
 import type {
   RecoveryKey,
   WrappedDatabaseKey,
@@ -14,10 +9,7 @@ import {
   RecoveryKeyMismatchError,
   WrappedKeyUnreadableError,
 } from "./common/recovery-key.errors.js";
-import {
-  RECOVERY_KEY_BYTES,
-  recoveryKeyFrom,
-} from "./common/recovery-key-words.js";
+import { recoveryKeyFrom } from "./common/recovery-key-words.js";
 import {
   CIPHER,
   KEY_DERIVATION,
@@ -38,93 +30,36 @@ export {
   recoveryKeyFrom,
 } from "./common/recovery-key-words.js";
 
-const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/;
-const WRAPPING_KEY_LABEL = "cauce/desktop/recovery-key/wrapping-key/v1";
-const FINGERPRINT_LABEL = "cauce/desktop/recovery-key/fingerprint/v1";
-const WRAPPING_KEY_BYTES = 32;
-const FINGERPRINT_BYTES = 16;
-const SALT_BYTES = 32;
-const NONCE_BYTES = 12;
-const TAG_BYTES = 16;
-
 export const generateRecoveryKey = (): RecoveryKey =>
-  recoveryKeyFrom(new Uint8Array(randomBytes(RECOVERY_KEY_BYTES)));
-
-const derive = (
-  secret: Uint8Array,
-  salt: Uint8Array,
-  label: string,
-  length: number,
-): Buffer => Buffer.from(hkdfSync("sha256", secret, salt, label, length));
+  recoveryKeyFrom(nodeRecoveryKeyCrypto.generateSecret());
 
 export const recoveryKeyFingerprint = (recoveryKey: RecoveryKey): string =>
-  derive(
-    recoveryKey.secret,
-    new Uint8Array(),
-    FINGERPRINT_LABEL,
-    FINGERPRINT_BYTES,
-  ).toString("hex");
+  nodeRecoveryKeyCrypto.fingerprint(recoveryKey.secret);
 
-const associatedData = (profileId: string): Buffer =>
-  Buffer.from(JSON.stringify({ format: WRAPPED_KEY_FORMAT, profileId }));
+const associatedData = (profileId: string): string =>
+  JSON.stringify({ format: WRAPPED_KEY_FORMAT, profileId });
 
 export const wrapDatabaseKey = (
   databaseKey: string,
   recoveryKey: RecoveryKey,
   profileId: string,
 ): WrappedDatabaseKey => {
-  const salt = randomBytes(SALT_BYTES);
-  const nonce = randomBytes(NONCE_BYTES);
-  const wrappingKey = derive(
+  const sealed = nodeRecoveryKeyCrypto.seal(
+    databaseKey,
     recoveryKey.secret,
-    salt,
-    WRAPPING_KEY_LABEL,
-    WRAPPING_KEY_BYTES,
+    associatedData(profileId),
   );
-
-  const cipher = createCipheriv(CIPHER, wrappingKey, nonce, {
-    authTagLength: TAG_BYTES,
-  });
-  cipher.setAAD(associatedData(profileId));
-  const ciphertext = Buffer.concat([
-    cipher.update(Buffer.from(databaseKey, "hex")),
-    cipher.final(),
-  ]);
 
   return {
     format: WRAPPED_KEY_FORMAT,
     keyDerivation: KEY_DERIVATION,
     cipher: CIPHER,
     fingerprint: recoveryKeyFingerprint(recoveryKey),
-    salt: salt.toString("base64"),
-    nonce: nonce.toString("base64"),
-    ciphertext: ciphertext.toString("base64"),
-    tag: cipher.getAuthTag().toString("base64"),
+    salt: sealed.salt,
+    nonce: sealed.nonce,
+    ciphertext: sealed.ciphertext,
+    tag: sealed.tag,
   };
-};
-
-const decrypt = (
-  wrapped: WrappedDatabaseKey,
-  wrappingKey: Buffer,
-  profileId: string,
-): string => {
-  try {
-    const decipher = createDecipheriv(
-      CIPHER,
-      wrappingKey,
-      Buffer.from(wrapped.nonce, "base64"),
-      { authTagLength: TAG_BYTES },
-    );
-    decipher.setAAD(associatedData(profileId));
-    decipher.setAuthTag(Buffer.from(wrapped.tag, "base64"));
-    const plaintext = Buffer.concat([
-      decipher.update(Buffer.from(wrapped.ciphertext, "base64")),
-      decipher.final(),
-    ]);
-    return plaintext.toString("hex");
-  } catch {
-    throw new WrappedKeyUnreadableError();
-  }
 };
 
 export const unwrapDatabaseKey = (
@@ -136,17 +71,12 @@ export const unwrapDatabaseKey = (
     throw new RecoveryKeyMismatchError();
   }
 
-  const salt = Buffer.from(wrapped.salt, "base64");
-  const wrappingKey = derive(
+  const databaseKey = nodeRecoveryKeyCrypto.open(
+    wrapped,
     recoveryKey.secret,
-    salt,
-    WRAPPING_KEY_LABEL,
-    WRAPPING_KEY_BYTES,
+    associatedData(profileId),
   );
-  const databaseKey = decrypt(wrapped, wrappingKey, profileId);
-  if (!DATABASE_KEY_PATTERN.test(databaseKey)) {
-    throw new WrappedKeyUnreadableError();
-  }
+  if (!databaseKey) throw new WrappedKeyUnreadableError();
 
   return databaseKey;
 };
