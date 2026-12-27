@@ -15,3 +15,12 @@ export class BackupRecoveryKeyMismatchError extends Error {
     this.name = "BackupRecoveryKeyMismatchError";
   }
 }
+
+export class BackupFromNewerVersionError extends Error {
+  constructor() {
+    super(
+      "This backup was made with a newer version of Cauce. Update Cauce, then restore it.",
+    );
+    this.name = "BackupFromNewerVersionError";
+  }
+}
