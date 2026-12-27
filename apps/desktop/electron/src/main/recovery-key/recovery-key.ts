@@ -10,11 +10,10 @@ import {
   WrappedKeyUnreadableError,
 } from "./common/recovery-key.errors.js";
 import { recoveryKeyFrom } from "./common/recovery-key-words.js";
+import { wrapDatabaseKey as wrapDatabaseKeyWith } from "./common/wrap-database-key.js";
 import {
-  CIPHER,
-  KEY_DERIVATION,
-  WRAPPED_KEY_FORMAT,
   wrappedDatabaseKeyFrom,
+  wrappedKeyAssociatedData,
 } from "./common/wrapped-key-format.js";
 
 export type {
@@ -36,31 +35,15 @@ export const generateRecoveryKey = (): RecoveryKey =>
 export const recoveryKeyFingerprint = (recoveryKey: RecoveryKey): string =>
   nodeRecoveryKeyCrypto.fingerprint(recoveryKey.secret);
 
-const associatedData = (profileId: string): string =>
-  JSON.stringify({ format: WRAPPED_KEY_FORMAT, profileId });
-
 export const wrapDatabaseKey = (
   databaseKey: string,
   recoveryKey: RecoveryKey,
   profileId: string,
-): WrappedDatabaseKey => {
-  const sealed = nodeRecoveryKeyCrypto.seal(
-    databaseKey,
-    recoveryKey.secret,
-    associatedData(profileId),
+): WrappedDatabaseKey =>
+  wrapDatabaseKeyWith(
+    { crypto: nodeRecoveryKeyCrypto },
+    { databaseKey, recoveryKey, profileId },
   );
-
-  return {
-    format: WRAPPED_KEY_FORMAT,
-    keyDerivation: KEY_DERIVATION,
-    cipher: CIPHER,
-    fingerprint: recoveryKeyFingerprint(recoveryKey),
-    salt: sealed.salt,
-    nonce: sealed.nonce,
-    ciphertext: sealed.ciphertext,
-    tag: sealed.tag,
-  };
-};
 
 export const unwrapDatabaseKey = (
   wrapped: WrappedDatabaseKey,
@@ -74,7 +57,7 @@ export const unwrapDatabaseKey = (
   const databaseKey = nodeRecoveryKeyCrypto.open(
     wrapped,
     recoveryKey.secret,
-    associatedData(profileId),
+    wrappedKeyAssociatedData(profileId),
   );
   if (!databaseKey) throw new WrappedKeyUnreadableError();
 

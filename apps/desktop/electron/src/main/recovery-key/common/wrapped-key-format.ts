@@ -45,3 +45,6 @@ export const wrappedDatabaseKeyFrom = (
     tag,
   };
 };
+
+export const wrappedKeyAssociatedData = (profileId: string): string =>
+  JSON.stringify({ format: WRAPPED_KEY_FORMAT, profileId });
