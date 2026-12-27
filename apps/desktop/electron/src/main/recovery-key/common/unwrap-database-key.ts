@@ -17,8 +17,7 @@ export interface UnwrapDatabaseKeyInput {
 }
 
 export type UnwrapDatabaseKeyError =
-  | RecoveryKeyMismatchError
-  | WrappedKeyUnreadableError;
+  RecoveryKeyMismatchError | WrappedKeyUnreadableError;
 
 export const unwrapDatabaseKey = (
   { crypto }: UnwrapDatabaseKeyDependencies,
