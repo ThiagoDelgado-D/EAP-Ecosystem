@@ -1,17 +1,11 @@
 import {
   BACKUP_ENVELOPE_FORMAT,
+  BackupEnvelopeUnreadableError,
   type BackupEnvelope,
   type BackupEnvelopeFacts,
   type BackupReason,
   type SealedBackupDetails,
 } from "backup-envelope";
-
-export class BackupEnvelopeUnreadableError extends Error {
-  constructor() {
-    super("Cauce couldn't read what this backup says about itself.");
-    this.name = "BackupEnvelopeUnreadableError";
-  }
-}
 
 const CHECKSUM_PATTERN = /^[0-9a-f]{64}$/;
 const REASON_TYPES = new Set([
