@@ -10,13 +10,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BACKUP_FILES, backupName } from "backup-envelope";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { openBackupDetails } from "./backup-details.js";
 import { checksumOf, readBackupEnvelope } from "./backup-envelope.js";
 import {
-  BACKUP_FILES,
   BackupFolderMissingError,
-  backupName,
   writeBackup,
   WrappedKeyFileUnreadableError,
   type BackupRequest,
