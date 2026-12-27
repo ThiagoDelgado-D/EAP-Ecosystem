@@ -4,8 +4,8 @@ import {
   BACKUP_FILES,
   BACKUP_NAME_PREFIX,
   IN_PROGRESS_SUFFIX,
+  readBackupEnvelope,
 } from "backup-envelope";
-import { readBackupEnvelope } from "./backup-envelope.js";
 import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 
 const listedBackupAt = (path: string): ListedBackup | undefined => {
