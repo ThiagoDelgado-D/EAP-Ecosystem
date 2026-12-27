@@ -1,18 +1,9 @@
 import type {
   BackupEnvelope,
+  BackupEnvelopeFacts,
   BackupReason,
   SealedBackupDetails,
 } from "backup-envelope";
-
-export interface BackupEnvelopeFacts {
-  profileId: string;
-  recoveryKeyFingerprint: string;
-  schemaMigration: string;
-  takenAt: Date;
-  reason: BackupReason;
-  databaseChecksum: string;
-  details: SealedBackupDetails;
-}
 
 export class BackupEnvelopeUnreadableError extends Error {
   constructor() {
