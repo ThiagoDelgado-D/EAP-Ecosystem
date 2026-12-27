@@ -129,13 +129,16 @@ app
     const screens = shellScreenSession(screensFolder);
     let appWindow: BrowserWindow | undefined;
     const recoveryKey = recoveryKeyHost({
-      prepare: (profileId) =>
-        prepareRecoveryKey(
+      prepare: async (profileId) => {
+        const state = await prepareRecoveryKey(
           electronKeystore,
           recoveryKeyFiles,
           databaseKey,
           profileId,
-        ),
+        );
+        if (state instanceof Error) throw state;
+        return state;
+      },
       confirm: () => confirmRecoveryKey(recoveryKeyFiles),
       opens: (recoveryKey, profileId) =>
         opensDatabaseKey(recoveryKeyFiles, recoveryKey, databaseKey, profileId),

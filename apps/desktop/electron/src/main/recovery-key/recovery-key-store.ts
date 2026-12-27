@@ -7,7 +7,7 @@ import { nodeRecoveryKeyCrypto } from "./adapters/node-recovery-key-crypto.js";
 import { confirmRecoveryKey as confirmRecoveryKeyWith } from "./common/confirm-recovery-key.js";
 import { opensDatabaseKey as opensDatabaseKeyWith } from "./common/opens-database-key.js";
 import { prepareRecoveryKey as prepareRecoveryKeyWith } from "./common/prepare-recovery-key.js";
-import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+import type { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 import { replaceRecoveryKey as replaceRecoveryKeyWith } from "./common/replace-recovery-key.js";
 import type {
   RecoveryKey,
@@ -29,13 +29,13 @@ export const opensDatabaseKey = (
     { recoveryKey, databaseKey, profileId },
   );
 
-export const prepareRecoveryKey = async (
+export const prepareRecoveryKey = (
   keystore: Keystore,
   files: RecoveryKeyFiles,
   databaseKey: string,
   profileId: string,
-): Promise<RecoveryKeyState> => {
-  const state = await prepareRecoveryKeyWith(
+): Promise<RecoveryKeyState | RecoveryKeyUnprotectedError> =>
+  prepareRecoveryKeyWith(
     {
       keystore,
       storage: recoveryKeyFiles(files),
@@ -43,10 +43,6 @@ export const prepareRecoveryKey = async (
     },
     { databaseKey, profileId },
   );
-  if (state instanceof RecoveryKeyUnprotectedError) throw state;
-
-  return state;
-};
 
 export const confirmRecoveryKey = (files: RecoveryKeyFiles): void =>
   confirmRecoveryKeyWith({ storage: recoveryKeyFiles(files) });

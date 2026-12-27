@@ -26,7 +26,10 @@ import {
 } from "./recovery-key-store.js";
 import { FakeKeystore } from "../keystore/testing.js";
 
-const pendingKeyOf = (state: RecoveryKeyState) => {
+const pendingKeyOf = (
+  state: RecoveryKeyState | RecoveryKeyUnprotectedError,
+) => {
+  if (state instanceof RecoveryKeyUnprotectedError) throw state;
   if (state.status !== "pending")
     throw new Error(`expected a pending recovery key, got ${state.status}`);
   return state.recoveryKey;
@@ -156,7 +159,7 @@ describe("prepareRecoveryKey", () => {
       profileId,
     );
 
-    expect(nextLaunch.status).toBe("pending");
+    expect(nextLaunch).toMatchObject({ status: "pending" });
     expect(JSON.parse(readFileSync(files.pendingKeyFile, "utf8")).backend).toBe(
       "kwallet6",
     );
@@ -181,7 +184,7 @@ describe("prepareRecoveryKey", () => {
 
     await expect(
       prepareRecoveryKey(builtInKeyFallback, files, databaseKey, profileId),
-    ).rejects.toThrow(new RecoveryKeyUnprotectedError());
+    ).resolves.toEqual(new RecoveryKeyUnprotectedError());
     expect(existsSync(files.wrappedKeyFile)).toBe(false);
   });
 
