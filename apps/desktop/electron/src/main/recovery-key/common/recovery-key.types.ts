@@ -13,3 +13,6 @@ export interface WrappedDatabaseKey {
   ciphertext: string;
   tag: string;
 }
+
+export type RecoveryKeyState =
+  { status: "confirmed" } | { status: "pending"; recoveryKey: RecoveryKey };
