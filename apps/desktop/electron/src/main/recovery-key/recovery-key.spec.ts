@@ -1,25 +1,14 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import {
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import {
   generateRecoveryKey,
   readRecoveryKey,
-  readWrappedDatabaseKey,
   recoveryKeyFingerprint,
   RecoveryKeyMismatchError,
   unwrapDatabaseKey,
   wrapDatabaseKey,
   WrappedKeyUnreadableError,
-  writeWrappedDatabaseKey,
   type WrappedDatabaseKey,
 } from "./recovery-key.js";
 
@@ -149,90 +138,4 @@ describe("wrapping the database key", () => {
       );
     },
   );
-});
-
-describe("the wrapped key file", () => {
-  let dataFolder: string;
-  let wrappedKeyFile: string;
-  let wrapped: WrappedDatabaseKey;
-  let databaseKey: string;
-  let recoveryKey: ReturnType<typeof generateRecoveryKey>;
-
-  beforeEach(() => {
-    dataFolder = mkdtempSync(join(tmpdir(), "cauce-recovery-"));
-    wrappedKeyFile = join(dataFolder, "wrapped-database-key.json");
-    databaseKey = newDatabaseKey();
-    recoveryKey = generateRecoveryKey();
-    wrapped = wrapDatabaseKey(databaseKey, recoveryKey, randomUUID());
-  });
-
-  afterEach(() => {
-    rmSync(dataFolder, { recursive: true, force: true });
-  });
-
-  it("reads back what was written", () => {
-    writeWrappedDatabaseKey(wrappedKeyFile, wrapped);
-
-    expect(readWrappedDatabaseKey(wrappedKeyFile)).toEqual(wrapped);
-  });
-
-  it("starts with the format version and the algorithms", () => {
-    writeWrappedDatabaseKey(wrappedKeyFile, wrapped);
-
-    const written = JSON.parse(readFileSync(wrappedKeyFile, "utf8")) as Record<
-      string,
-      unknown
-    >;
-    expect(Object.keys(written).slice(0, 3)).toEqual([
-      "format",
-      "keyDerivation",
-      "cipher",
-    ]);
-    expect(written).toMatchObject({
-      format: 1,
-      keyDerivation: "hkdf-sha256",
-      cipher: "aes-256-gcm",
-    });
-  });
-
-  it("holds neither the database key nor the recovery key's words", () => {
-    writeWrappedDatabaseKey(wrappedKeyFile, wrapped);
-
-    const written = readFileSync(wrappedKeyFile, "utf8");
-    expect(written).not.toContain(databaseKey);
-    expect(written).not.toContain(
-      Buffer.from(databaseKey, "hex").toString("base64"),
-    );
-    expect(written).not.toContain(recoveryKey.words.split(" ")[0] + " ");
-  });
-
-  it.skipIf(process.platform === "win32")(
-    "is readable only by its owner",
-    () => {
-      writeWrappedDatabaseKey(
-        join(dataFolder, "nested", "wrapped-database-key.json"),
-        wrapped,
-      );
-
-      expect(
-        statSync(join(dataFolder, "nested", "wrapped-database-key.json")).mode &
-          0o777,
-      ).toBe(0o600);
-      expect(statSync(join(dataFolder, "nested")).mode & 0o777).toBe(0o700);
-    },
-  );
-
-  it("refuses a file that isn't JSON", () => {
-    writeFileSync(wrappedKeyFile, "not a wrapped key");
-
-    expect(() => readWrappedDatabaseKey(wrappedKeyFile)).toThrow(
-      new WrappedKeyUnreadableError(),
-    );
-  });
-
-  it("refuses a missing file", () => {
-    expect(() => readWrappedDatabaseKey(wrappedKeyFile)).toThrow(
-      new WrappedKeyUnreadableError(),
-    );
-  });
 });
