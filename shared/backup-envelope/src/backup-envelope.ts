@@ -31,3 +31,5 @@ export interface BackupEnvelopeFacts {
   databaseChecksum: string;
   details: SealedBackupDetails;
 }
+
+export const BACKUP_ENVELOPE_FORMAT = 1;
