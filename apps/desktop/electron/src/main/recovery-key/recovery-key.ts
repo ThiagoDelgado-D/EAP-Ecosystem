@@ -16,29 +16,19 @@ import type {
   RecoveryKey,
   WrappedDatabaseKey,
 } from "./common/recovery-key.types.js";
+import {
+  RecoveryKeyMismatchError,
+  WrappedKeyUnreadableError,
+} from "./common/recovery-key.errors.js";
 
 export type {
   RecoveryKey,
   WrappedDatabaseKey,
 } from "./common/recovery-key.types.js";
-
-export class WrappedKeyUnreadableError extends Error {
-  constructor() {
-    super(
-      "Cauce couldn't read the copy of its database key that the recovery key protects.",
-    );
-    this.name = "WrappedKeyUnreadableError";
-  }
-}
-
-export class RecoveryKeyMismatchError extends Error {
-  constructor() {
-    super(
-      "This recovery key doesn't open Cauce's database key. Check the words and try again.",
-    );
-    this.name = "RecoveryKeyMismatchError";
-  }
-}
+export {
+  RecoveryKeyMismatchError,
+  WrappedKeyUnreadableError,
+} from "./common/recovery-key.errors.js";
 
 const RECOVERY_KEY_BYTES = 16;
 const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/;

@@ -11,6 +11,9 @@ import {
   writeWrappedDatabaseKey,
   type RecoveryKey,
 } from "./recovery-key.js";
+import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+
+export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 
 export interface RecoveryKeyFiles {
   wrappedKeyFile: string;
@@ -23,13 +26,6 @@ export type RecoveryKeyState =
 interface StoredPendingKey {
   backend: string;
   encryptedSecret: string;
-}
-
-export class RecoveryKeyUnprotectedError extends Error {
-  constructor() {
-    super("Cauce couldn't protect its recovery key with the keystore.");
-    this.name = "RecoveryKeyUnprotectedError";
-  }
 }
 
 const RECOVERY_KEY_SECRET_PATTERN = /^[0-9a-f]{32}$/;
