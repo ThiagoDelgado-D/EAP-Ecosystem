@@ -9,16 +9,17 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { BACKUP_FILES, backupName, IN_PROGRESS_SUFFIX } from "backup-envelope";
+import {
+  BACKUP_FILES,
+  backupName,
+  IN_PROGRESS_SUFFIX,
+  type BackupReason,
+} from "backup-envelope";
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { checksumOf } from "./backup-checksum.js";
 import { copyEncryptedDatabase } from "./backup-copy.js";
 import { sealBackupDetails, type BackupDetails } from "./backup-details.js";
-import {
-  buildBackupEnvelope,
-  type BackupEnvelope,
-  type BackupReason,
-} from "./backup-envelope.js";
+import { buildBackupEnvelope, type BackupEnvelope } from "./backup-envelope.js";
 
 export interface BackupRequest {
   database: EncryptedSqlite.Database;
