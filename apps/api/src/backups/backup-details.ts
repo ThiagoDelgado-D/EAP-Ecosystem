@@ -4,17 +4,7 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
-import type { SealedBackupDetails } from "backup-envelope";
-
-export interface BackupDetails {
-  appVersion: string;
-  operatingSystem: string;
-  computerName: string | null;
-  resources: number;
-  focusSessions: number;
-  learningPaths: number;
-  lastActivityAt: string | null;
-}
+import type { BackupDetails, SealedBackupDetails } from "backup-envelope";
 
 export class BackupDetailsUnreadableError extends Error {
   constructor() {
