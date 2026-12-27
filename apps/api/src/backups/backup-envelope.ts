@@ -1,15 +1,8 @@
-import type { BackupReason, SealedBackupDetails } from "backup-envelope";
-
-export interface BackupEnvelope {
-  format: number;
-  profileId: string;
-  recoveryKeyFingerprint: string;
-  schemaMigration: string;
-  takenAt: string;
-  reason: BackupReason;
-  databaseChecksum: string;
-  details: SealedBackupDetails;
-}
+import type {
+  BackupEnvelope,
+  BackupReason,
+  SealedBackupDetails,
+} from "backup-envelope";
 
 export interface BackupEnvelopeFacts {
   profileId: string;
