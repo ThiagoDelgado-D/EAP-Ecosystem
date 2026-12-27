@@ -40,3 +40,16 @@ export class BackupEnvelopeUnreadableError extends Error {
     this.name = "BackupEnvelopeUnreadableError";
   }
 }
+
+export const buildBackupEnvelope = (
+  facts: BackupEnvelopeFacts,
+): BackupEnvelope => ({
+  format: BACKUP_ENVELOPE_FORMAT,
+  profileId: facts.profileId,
+  recoveryKeyFingerprint: facts.recoveryKeyFingerprint,
+  schemaMigration: facts.schemaMigration,
+  takenAt: facts.takenAt.toISOString(),
+  reason: facts.reason,
+  databaseChecksum: facts.databaseChecksum,
+  details: facts.details,
+});
