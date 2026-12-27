@@ -53,3 +53,57 @@ export const buildBackupEnvelope = (
   databaseChecksum: facts.databaseChecksum,
   details: facts.details,
 });
+
+const CHECKSUM_PATTERN = /^[0-9a-f]{64}$/;
+const REASON_TYPES = new Set([
+  "daily",
+  "before-migrating",
+  "new-recovery-key",
+  "by-hand",
+]);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const isText = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0;
+
+const isReason = (value: unknown): value is BackupReason => {
+  if (!isRecord(value) || !REASON_TYPES.has(value.type as string)) {
+    return false;
+  }
+  if (value.type !== "before-migrating") return true;
+  return isText(value.fromSchema) && isText(value.toSchema);
+};
+
+const isSealedDetails = (value: unknown): value is SealedBackupDetails =>
+  isRecord(value) &&
+  isText(value.cipher) &&
+  isText(value.nonce) &&
+  isText(value.ciphertext) &&
+  isText(value.tag);
+
+export const readBackupEnvelope = (json: string): BackupEnvelope => {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new BackupEnvelopeUnreadableError();
+  }
+
+  const isEnvelope =
+    isRecord(value) &&
+    value.format === BACKUP_ENVELOPE_FORMAT &&
+    isText(value.profileId) &&
+    isText(value.recoveryKeyFingerprint) &&
+    isText(value.schemaMigration) &&
+    isText(value.takenAt) &&
+    !Number.isNaN(Date.parse(value.takenAt)) &&
+    isReason(value.reason) &&
+    typeof value.databaseChecksum === "string" &&
+    CHECKSUM_PATTERN.test(value.databaseChecksum) &&
+    isSealedDetails(value.details);
+  if (!isEnvelope) throw new BackupEnvelopeUnreadableError();
+
+  return value as unknown as BackupEnvelope;
+};

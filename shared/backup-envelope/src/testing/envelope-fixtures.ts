@@ -11,7 +11,7 @@ const CHECKSUM_LENGTH = 64;
 const lowercaseHex = (length: number): string =>
   faker.string.hexadecimal({ length, casing: "lower", prefix: "" });
 
-const aSchemaMigration = (): string =>
+export const aSchemaMigration = (): string =>
   `${faker.date.past().getTime()}-${faker.lorem.slug(2)}`;
 
 export const generateBackupReason = (): BackupReason =>
