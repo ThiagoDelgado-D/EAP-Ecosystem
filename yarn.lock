@@ -5921,6 +5921,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"backup-envelope@workspace:shared/backup-envelope":
+  version: 0.0.0-use.local
+  resolution: "backup-envelope@workspace:shared/backup-envelope"
+  dependencies:
+    typescript: "npm:^5.9.3"
+    vitest: "npm:^4.1.12"
+  languageName: unknown
+  linkType: soft
+
 "balanced-match@npm:^1.0.0":
   version: 1.0.2
   resolution: "balanced-match@npm:1.0.2"

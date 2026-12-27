@@ -11,6 +11,7 @@
     "shared/domain-lib",
     "shared/infrastructure-lib",
     "shared/desktop-channel",
+    "shared/backup-envelope",
     "learning-resource/domain",
     "learning-resource/application",
     "learning-resource/infrastructure",
