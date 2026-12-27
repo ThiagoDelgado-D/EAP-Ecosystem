@@ -3,3 +3,5 @@ export const BACKUP_FILES = {
   wrappedKey: "wrapped-database-key.json",
   envelope: "envelope.json",
 };
+
+export const BACKUP_NAME_PREFIX = "cauce-backup-";
