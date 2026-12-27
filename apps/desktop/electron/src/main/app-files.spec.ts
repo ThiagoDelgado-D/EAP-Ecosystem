@@ -11,6 +11,11 @@ describe("appFiles", () => {
     ).toEqual({
       apiEntry: join(installedResources, "api", "server", "main.mjs"),
       apiWorkingDirectory: join(installedResources, "api"),
+      schemaMigrations: join(
+        installedResources,
+        "api",
+        "schema-migrations.json",
+      ),
       webDist: join(installedResources, "web"),
     });
   });
@@ -30,6 +35,13 @@ describe("appFiles", () => {
         "main.js",
       ),
       apiWorkingDirectory: join(checkout, "apps", "api"),
+      schemaMigrations: join(
+        checkout,
+        "apps",
+        "api",
+        "dist",
+        "schema-migrations.json",
+      ),
       webDist: join(checkout, "apps", "web", "dist", "web", "browser"),
     });
   });

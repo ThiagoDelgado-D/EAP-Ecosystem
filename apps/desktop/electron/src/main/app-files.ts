@@ -3,6 +3,7 @@ import { join } from "node:path";
 export interface AppFiles {
   apiEntry: string;
   apiWorkingDirectory: string;
+  schemaMigrations: string;
   webDist: string;
 }
 
@@ -16,6 +17,7 @@ export const appFiles = (source: AppFilesSource): AppFiles => {
     return {
       apiEntry: join(apiFolder, "server", "main.mjs"),
       apiWorkingDirectory: apiFolder,
+      schemaMigrations: join(apiFolder, "schema-migrations.json"),
       webDist: join(source.resourcesPath, "web"),
     };
   }
@@ -23,6 +25,7 @@ export const appFiles = (source: AppFilesSource): AppFiles => {
   return {
     apiEntry: join(apiFolder, "dist", "apps", "api", "src", "main.js"),
     apiWorkingDirectory: apiFolder,
+    schemaMigrations: join(apiFolder, "dist", "schema-migrations.json"),
     webDist: join(
       source.repositoryRoot,
       "apps",
