@@ -5,16 +5,11 @@ import type {
   RecoveryKey,
   WrappedDatabaseKey,
 } from "./common/recovery-key.types.js";
-import {
-  RecoveryKeyMismatchError,
-  WrappedKeyUnreadableError,
-} from "./common/recovery-key.errors.js";
+import { WrappedKeyUnreadableError } from "./common/recovery-key.errors.js";
 import { recoveryKeyFrom } from "./common/recovery-key-words.js";
+import { unwrapDatabaseKey as unwrapDatabaseKeyWith } from "./common/unwrap-database-key.js";
 import { wrapDatabaseKey as wrapDatabaseKeyWith } from "./common/wrap-database-key.js";
-import {
-  wrappedDatabaseKeyFrom,
-  wrappedKeyAssociatedData,
-} from "./common/wrapped-key-format.js";
+import { wrappedDatabaseKeyFrom } from "./common/wrapped-key-format.js";
 
 export type {
   RecoveryKey,
@@ -50,16 +45,11 @@ export const unwrapDatabaseKey = (
   recoveryKey: RecoveryKey,
   profileId: string,
 ): string => {
-  if (wrapped.fingerprint !== recoveryKeyFingerprint(recoveryKey)) {
-    throw new RecoveryKeyMismatchError();
-  }
-
-  const databaseKey = nodeRecoveryKeyCrypto.open(
-    wrapped,
-    recoveryKey.secret,
-    wrappedKeyAssociatedData(profileId),
+  const databaseKey = unwrapDatabaseKeyWith(
+    { crypto: nodeRecoveryKeyCrypto },
+    { wrapped, recoveryKey, profileId },
   );
-  if (!databaseKey) throw new WrappedKeyUnreadableError();
+  if (databaseKey instanceof Error) throw databaseKey;
 
   return databaseKey;
 };
