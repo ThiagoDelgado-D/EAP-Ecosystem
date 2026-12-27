@@ -4,12 +4,15 @@ import {
   type RecoveryKeyFiles,
 } from "./adapters/recovery-key-files.js";
 import { nodeRecoveryKeyCrypto } from "./adapters/node-recovery-key-crypto.js";
-import { wrapDatabaseKey, type RecoveryKey } from "./recovery-key.js";
 import { confirmRecoveryKey as confirmRecoveryKeyWith } from "./common/confirm-recovery-key.js";
 import { opensDatabaseKey as opensDatabaseKeyWith } from "./common/opens-database-key.js";
 import { prepareRecoveryKey as prepareRecoveryKeyWith } from "./common/prepare-recovery-key.js";
 import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
-import type { RecoveryKeyState } from "./common/recovery-key.types.js";
+import { replaceRecoveryKey as replaceRecoveryKeyWith } from "./common/replace-recovery-key.js";
+import type {
+  RecoveryKey,
+  RecoveryKeyState,
+} from "./common/recovery-key.types.js";
 
 export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
@@ -53,8 +56,8 @@ export const replaceRecoveryKey = (
   databaseKey: string,
   profileId: string,
   recoveryKey: RecoveryKey,
-): void => {
-  const storage = recoveryKeyFiles(files);
-  storage.writeWrappedKey(wrapDatabaseKey(databaseKey, recoveryKey, profileId));
-  storage.removePendingKey();
-};
+): void =>
+  replaceRecoveryKeyWith(
+    { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
+    { databaseKey, profileId, recoveryKey },
+  );
