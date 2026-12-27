@@ -33,3 +33,10 @@ export interface BackupEnvelopeFacts {
 }
 
 export const BACKUP_ENVELOPE_FORMAT = 1;
+
+export class BackupEnvelopeUnreadableError extends Error {
+  constructor() {
+    super("Cauce couldn't read what this backup says about itself.");
+    this.name = "BackupEnvelopeUnreadableError";
+  }
+}
