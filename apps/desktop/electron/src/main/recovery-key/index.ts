@@ -1,12 +1,64 @@
+import type { Keystore } from "../keystore/index.js";
+import {
+  recoveryKeyFiles,
+  type RecoveryKeyFiles,
+} from "./adapters/recovery-key-files.js";
+import { nodeRecoveryKeyCrypto } from "./adapters/node-recovery-key-crypto.js";
+import { confirmRecoveryKey as confirmRecoveryKeyWith } from "./common/confirm-recovery-key.js";
+import { opensDatabaseKey as opensDatabaseKeyWith } from "./common/opens-database-key.js";
+import { prepareRecoveryKey as prepareRecoveryKeyWith } from "./common/prepare-recovery-key.js";
+import type { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+import { replaceRecoveryKey as replaceRecoveryKeyWith } from "./common/replace-recovery-key.js";
+import type {
+  RecoveryKey,
+  RecoveryKeyState,
+} from "./common/recovery-key.types.js";
+
 export {
   generateRecoveryKey,
   readRecoveryKey,
   type RecoveryKey,
 } from "./recovery-key.js";
-export {
-  confirmRecoveryKey,
-  opensDatabaseKey,
-  prepareRecoveryKey,
-  replaceRecoveryKey,
-  type RecoveryKeyState,
-} from "./recovery-key-store.js";
+export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
+export type { RecoveryKeyState } from "./common/recovery-key.types.js";
+
+export const opensDatabaseKey = (
+  files: RecoveryKeyFiles,
+  recoveryKey: RecoveryKey,
+  databaseKey: string,
+  profileId: string,
+): boolean =>
+  opensDatabaseKeyWith(
+    { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
+    { recoveryKey, databaseKey, profileId },
+  );
+
+export const prepareRecoveryKey = (
+  keystore: Keystore,
+  files: RecoveryKeyFiles,
+  databaseKey: string,
+  profileId: string,
+): Promise<RecoveryKeyState | RecoveryKeyUnprotectedError> =>
+  prepareRecoveryKeyWith(
+    {
+      keystore,
+      storage: recoveryKeyFiles(files),
+      crypto: nodeRecoveryKeyCrypto,
+    },
+    { databaseKey, profileId },
+  );
+
+export const confirmRecoveryKey = (files: RecoveryKeyFiles): void =>
+  confirmRecoveryKeyWith({ storage: recoveryKeyFiles(files) });
+
+export const replaceRecoveryKey = (
+  files: RecoveryKeyFiles,
+  databaseKey: string,
+  profileId: string,
+  recoveryKey: RecoveryKey,
+): void =>
+  replaceRecoveryKeyWith(
+    { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
+    { databaseKey, profileId, recoveryKey },
+  );

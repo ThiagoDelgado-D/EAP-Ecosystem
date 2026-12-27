@@ -14,7 +14,7 @@ import {
   readRecoveryKey,
   readWrappedDatabaseKey,
   unwrapDatabaseKey,
-} from "./recovery-key.js";
+} from "../recovery-key.js";
 import {
   confirmRecoveryKey,
   opensDatabaseKey,
@@ -23,8 +23,8 @@ import {
   RecoveryKeyUnprotectedError,
   type RecoveryKeyFiles,
   type RecoveryKeyState,
-} from "./recovery-key-store.js";
-import { FakeKeystore } from "../keystore/testing.js";
+} from "../index.js";
+import { FakeKeystore } from "../../keystore/testing.js";
 
 const pendingKeyOf = (
   state: RecoveryKeyState | RecoveryKeyUnprotectedError,
