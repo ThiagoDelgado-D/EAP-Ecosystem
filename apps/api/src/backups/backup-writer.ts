@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { BACKUP_FILES, backupName, IN_PROGRESS_SUFFIX } from "backup-envelope";
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { copyEncryptedDatabase } from "./backup-copy.js";
 import { sealBackupDetails, type BackupDetails } from "./backup-details.js";
@@ -50,20 +51,8 @@ export class WrappedKeyFileUnreadableError extends Error {
   }
 }
 
-export const BACKUP_FILES = {
-  database: "database.db",
-  wrappedKey: "wrapped-database-key.json",
-  envelope: "envelope.json",
-};
-
 const PRIVATE_FOLDER = 0o700;
 const PRIVATE_FILE = 0o600;
-
-export const BACKUP_NAME_PREFIX = "cauce-backup-";
-export const IN_PROGRESS_SUFFIX = ".partial";
-
-export const backupName = (takenAt: Date): string =>
-  `${BACKUP_NAME_PREFIX}${takenAt.toISOString().replaceAll(":", "-")}`;
 
 const recoveryKeyFingerprintIn = (wrappedKeyFile: string): string => {
   let wrapped: { fingerprint?: unknown } | null;
