@@ -165,3 +165,41 @@ describe("wrapping the database key", () => {
     },
   );
 });
+
+describe("a wrapped key written by an earlier version", () => {
+  const keptFromAnEarlierVersion = {
+    words:
+      "cook sphere heart found tone barely address police capital fiber rough song",
+    databaseKey:
+      "99870fd45ec6803967a58a8fd16b21932efa16c03b76d8ffdf773214d37ebf48",
+    profileId: "e4675d3c-7526-48fd-b187-edeff75263a7",
+    wrapped: {
+      format: 1,
+      keyDerivation: "hkdf-sha256",
+      cipher: "aes-256-gcm",
+      fingerprint: "7c98c39313360f7f8e459ac5780e8f80",
+      salt: "piHX1vtnqbv5ilQWhFb0dSvNLfVtH6eA22BvoFmUffU=",
+      nonce: "5le2Jxs8PCeebvWs",
+      ciphertext: "UIdbmJD+GdEci9R06Dw/ixCw63aD9TgoHuV7NH30bTE=",
+      tag: "KMS6p2w2oE43k+MDFed+Gg==",
+    },
+  };
+
+  it("still opens with its words", () => {
+    const { words, databaseKey, profileId, wrapped } = keptFromAnEarlierVersion;
+    const recoveryKey = readRecoveryKey(words);
+
+    expect(
+      recoveryKey && unwrapDatabaseKey(wrapped, recoveryKey, profileId),
+    ).toBe(databaseKey);
+  });
+
+  it("still has the fingerprint its words give", () => {
+    const { words, wrapped } = keptFromAnEarlierVersion;
+    const recoveryKey = readRecoveryKey(words);
+
+    expect(recoveryKey && recoveryKeyFingerprint(recoveryKey)).toBe(
+      wrapped.fingerprint,
+    );
+  });
+});
