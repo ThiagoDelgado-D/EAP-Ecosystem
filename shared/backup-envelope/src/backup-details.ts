@@ -8,6 +8,7 @@ export interface BackupDetails {
   lastActivityAt: string | null;
 }
 
+export const BACKUP_DETAILS_CIPHER = "aes-256-gcm";
 export const BACKUP_DETAILS_KEY_LABEL = "cauce/desktop/backup-details/v1";
 
 export const backupDetailsAssociatedData = (profileId: string): string =>
