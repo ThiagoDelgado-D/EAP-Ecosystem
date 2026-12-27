@@ -6,3 +6,6 @@ export const BACKUP_FILES = {
 
 export const BACKUP_NAME_PREFIX = "cauce-backup-";
 export const IN_PROGRESS_SUFFIX = ".partial";
+
+export const backupName = (takenAt: Date): string =>
+  `${BACKUP_NAME_PREFIX}${takenAt.toISOString().replaceAll(":", "-")}`;
