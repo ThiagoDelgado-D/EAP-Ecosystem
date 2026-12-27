@@ -21,3 +21,13 @@ export interface BackupEnvelope {
   databaseChecksum: string;
   details: SealedBackupDetails;
 }
+
+export interface BackupEnvelopeFacts {
+  profileId: string;
+  recoveryKeyFingerprint: string;
+  schemaMigration: string;
+  takenAt: Date;
+  reason: BackupReason;
+  databaseChecksum: string;
+  details: SealedBackupDetails;
+}
