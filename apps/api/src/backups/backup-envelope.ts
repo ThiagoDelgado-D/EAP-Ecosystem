@@ -1,4 +1,4 @@
-import type { SealedBackupDetails } from "./backup-details.js";
+import type { SealedBackupDetails } from "backup-envelope";
 
 export type BackupReason =
   | { type: "daily" }
