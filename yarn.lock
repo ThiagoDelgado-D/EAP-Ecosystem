@@ -5926,6 +5926,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "backup-envelope@workspace:shared/backup-envelope"
   dependencies:
+    "@faker-js/faker": "npm:^10.5.0"
     typescript: "npm:^5.9.3"
     vitest: "npm:^4.1.12"
   languageName: unknown
