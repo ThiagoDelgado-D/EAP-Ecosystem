@@ -5,6 +5,7 @@ import {
 } from "./adapters/recovery-key-files.js";
 import { nodeRecoveryKeyCrypto } from "./adapters/node-recovery-key-crypto.js";
 import { wrapDatabaseKey, type RecoveryKey } from "./recovery-key.js";
+import { confirmRecoveryKey as confirmRecoveryKeyWith } from "./common/confirm-recovery-key.js";
 import { opensDatabaseKey as opensDatabaseKeyWith } from "./common/opens-database-key.js";
 import { prepareRecoveryKey as prepareRecoveryKeyWith } from "./common/prepare-recovery-key.js";
 import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
@@ -44,9 +45,8 @@ export const prepareRecoveryKey = async (
   return state;
 };
 
-export const confirmRecoveryKey = (files: RecoveryKeyFiles): void => {
-  recoveryKeyFiles(files).removePendingKey();
-};
+export const confirmRecoveryKey = (files: RecoveryKeyFiles): void =>
+  confirmRecoveryKeyWith({ storage: recoveryKeyFiles(files) });
 
 export const replaceRecoveryKey = (
   files: RecoveryKeyFiles,
