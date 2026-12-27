@@ -18,6 +18,12 @@ import {
   RECOVERY_KEY_BYTES,
   recoveryKeyFrom,
 } from "./common/recovery-key-words.js";
+import {
+  CIPHER,
+  KEY_DERIVATION,
+  WRAPPED_KEY_FORMAT,
+  wrappedDatabaseKeyFrom,
+} from "./common/wrapped-key-format.js";
 
 export type {
   RecoveryKey,
@@ -33,9 +39,6 @@ export {
 } from "./common/recovery-key-words.js";
 
 const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/;
-const WRAPPED_KEY_FORMAT = 1;
-const KEY_DERIVATION = "hkdf-sha256";
-const CIPHER = "aes-256-gcm";
 const WRAPPING_KEY_LABEL = "cauce/desktop/recovery-key/wrapping-key/v1";
 const FINGERPRINT_LABEL = "cauce/desktop/recovery-key/fingerprint/v1";
 const WRAPPING_KEY_BYTES = 32;
@@ -148,45 +151,6 @@ export const unwrapDatabaseKey = (
   return databaseKey;
 };
 
-const isString = (value: unknown): value is string => typeof value === "string";
-
-export const wrappedDatabaseKeyFrom = (value: unknown): WrappedDatabaseKey => {
-  if (typeof value !== "object" || value === null) {
-    throw new WrappedKeyUnreadableError();
-  }
-
-  const candidate = value as Record<string, unknown>;
-  if (candidate.format !== WRAPPED_KEY_FORMAT) {
-    throw new WrappedKeyUnreadableError();
-  }
-  if (candidate.keyDerivation !== KEY_DERIVATION) {
-    throw new WrappedKeyUnreadableError();
-  }
-  if (candidate.cipher !== CIPHER) throw new WrappedKeyUnreadableError();
-
-  const { fingerprint, salt, nonce, ciphertext, tag } = candidate;
-  if (
-    !isString(fingerprint) ||
-    !isString(salt) ||
-    !isString(nonce) ||
-    !isString(ciphertext) ||
-    !isString(tag)
-  ) {
-    throw new WrappedKeyUnreadableError();
-  }
-
-  return {
-    format: WRAPPED_KEY_FORMAT,
-    keyDerivation: KEY_DERIVATION,
-    cipher: CIPHER,
-    fingerprint,
-    salt,
-    nonce,
-    ciphertext,
-    tag,
-  };
-};
-
 export const writeWrappedDatabaseKey = (
   file: string,
   wrapped: WrappedDatabaseKey,
@@ -199,5 +163,7 @@ export const readWrappedDatabaseKey = (file: string): WrappedDatabaseKey => {
   } catch {
     throw new WrappedKeyUnreadableError();
   }
-  return wrappedDatabaseKeyFrom(contents);
+  const wrapped = wrappedDatabaseKeyFrom(contents);
+  if (wrapped instanceof WrappedKeyUnreadableError) throw wrapped;
+  return wrapped;
 };

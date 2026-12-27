@@ -18,7 +18,6 @@ import {
   RecoveryKeyMismatchError,
   unwrapDatabaseKey,
   wrapDatabaseKey,
-  wrappedDatabaseKeyFrom,
   WrappedKeyUnreadableError,
   writeWrappedDatabaseKey,
   type WrappedDatabaseKey,
@@ -233,24 +232,6 @@ describe("the wrapped key file", () => {
 
   it("refuses a missing file", () => {
     expect(() => readWrappedDatabaseKey(wrappedKeyFile)).toThrow(
-      new WrappedKeyUnreadableError(),
-    );
-  });
-
-  it.each([
-    { change: "a newer format version", field: "format", value: 2 },
-    {
-      change: "another key derivation",
-      field: "keyDerivation",
-      value: "argon2id",
-    },
-    { change: "another cipher", field: "cipher", value: "aes-256-cbc" },
-    { change: "a salt that isn't text", field: "salt", value: 42 },
-    { change: "no tag", field: "tag", value: undefined },
-  ])("refuses a wrapped key with $change", ({ field, value }) => {
-    const changed: Record<string, unknown> = { ...wrapped, [field]: value };
-
-    expect(() => wrappedDatabaseKeyFrom(changed)).toThrow(
       new WrappedKeyUnreadableError(),
     );
   });
