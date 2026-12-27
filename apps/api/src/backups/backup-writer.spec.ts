@@ -10,11 +10,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BACKUP_FILES, backupName } from "backup-envelope";
+import { BACKUP_FILES, backupName, readBackupEnvelope } from "backup-envelope";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { checksumOf } from "./backup-checksum.js";
 import { openBackupDetails } from "./backup-details.js";
-import { readBackupEnvelope } from "./backup-envelope.js";
 import {
   BackupFolderMissingError,
   writeBackup,
