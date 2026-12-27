@@ -8,6 +8,9 @@
     "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["node"],
+    "paths": {
+      "backup-envelope": ["../../../shared/backup-envelope/src/index.ts"]
+    },
     "noEmit": true
   },
   "include": ["src/**/*.ts", "smoke/**/*.ts", "build.ts"]

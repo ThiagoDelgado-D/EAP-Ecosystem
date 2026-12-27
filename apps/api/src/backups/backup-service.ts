@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import type { BackupReason } from "backup-envelope";
+import type { BackupDetails, BackupReason } from "backup-envelope";
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import type { BackupPlaces } from "desktop-channel";
 import {
@@ -7,7 +7,6 @@ import {
   backupContentsOf,
   localProfileIdOf,
 } from "./backup-contents.js";
-import type { BackupDetails } from "./backup-details.js";
 import {
   clearInterruptedBackups,
   listBackups,

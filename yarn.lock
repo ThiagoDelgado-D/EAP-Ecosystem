@@ -7190,6 +7190,7 @@ __metadata:
   resolution: "desktop@workspace:apps/desktop/electron"
   dependencies:
     "@scure/bip39": "npm:2.4.0"
+    backup-envelope: "workspace:^"
     desktop-channel: "workspace:^"
     electron: "npm:45.6.2"
     electron-builder: "npm:26.18.0"

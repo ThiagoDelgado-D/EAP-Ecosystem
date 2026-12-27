@@ -9,18 +9,30 @@ import { opensDatabaseKey as opensDatabaseKeyWith } from "./common/opens-databas
 import { prepareRecoveryKey as prepareRecoveryKeyWith } from "./common/prepare-recovery-key.js";
 import type { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 import { replaceRecoveryKey as replaceRecoveryKeyWith } from "./common/replace-recovery-key.js";
+import {
+  unwrapDatabaseKey as unwrapDatabaseKeyWith,
+  type UnwrapDatabaseKeyError,
+} from "./common/unwrap-database-key.js";
 import type {
   RecoveryKey,
   RecoveryKeyState,
+  WrappedDatabaseKey,
 } from "./common/recovery-key.types.js";
 import { recoveryKeyFrom } from "./common/recovery-key-words.js";
 
 export { readRecoveryKey } from "./common/recovery-key-words.js";
-export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+export {
+  RecoveryKeyMismatchError,
+  RecoveryKeyUnprotectedError,
+  WrappedKeyUnreadableError,
+} from "./common/recovery-key.errors.js";
+export { wrappedDatabaseKeyFrom as readWrappedDatabaseKey } from "./common/wrapped-key-format.js";
 export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
+export type { UnwrapDatabaseKeyError } from "./common/unwrap-database-key.js";
 export type {
   RecoveryKey,
   RecoveryKeyState,
+  WrappedDatabaseKey,
 } from "./common/recovery-key.types.js";
 
 export const generateRecoveryKey = (): RecoveryKey =>
@@ -64,4 +76,14 @@ export const replaceRecoveryKey = (
   replaceRecoveryKeyWith(
     { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
     { databaseKey, profileId, recoveryKey },
+  );
+
+export const unwrapDatabaseKey = (
+  wrapped: WrappedDatabaseKey,
+  recoveryKey: RecoveryKey,
+  profileId: string,
+): string | UnwrapDatabaseKeyError =>
+  unwrapDatabaseKeyWith(
+    { crypto: nodeRecoveryKeyCrypto },
+    { wrapped, recoveryKey, profileId },
   );

@@ -4,17 +4,13 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
-import type { SealedBackupDetails } from "backup-envelope";
-
-export interface BackupDetails {
-  appVersion: string;
-  operatingSystem: string;
-  computerName: string | null;
-  resources: number;
-  focusSessions: number;
-  learningPaths: number;
-  lastActivityAt: string | null;
-}
+import {
+  BACKUP_DETAILS_CIPHER,
+  BACKUP_DETAILS_KEY_LABEL,
+  backupDetailsAssociatedData,
+  type BackupDetails,
+  type SealedBackupDetails,
+} from "backup-envelope";
 
 export class BackupDetailsUnreadableError extends Error {
   constructor() {
@@ -23,8 +19,6 @@ export class BackupDetailsUnreadableError extends Error {
   }
 }
 
-const CIPHER = "aes-256-gcm";
-const DETAILS_KEY_LABEL = "cauce/desktop/backup-details/v1";
 const DETAILS_KEY_BYTES = 32;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
@@ -35,13 +29,13 @@ const detailsKey = (databaseKey: string): Buffer =>
       "sha256",
       Buffer.from(databaseKey, "hex"),
       Buffer.alloc(0),
-      DETAILS_KEY_LABEL,
+      BACKUP_DETAILS_KEY_LABEL,
       DETAILS_KEY_BYTES,
     ),
   );
 
 const associatedData = (profileId: string): Buffer =>
-  Buffer.from(JSON.stringify({ label: DETAILS_KEY_LABEL, profileId }));
+  Buffer.from(backupDetailsAssociatedData(profileId));
 
 export const sealBackupDetails = (
   details: BackupDetails,
@@ -49,9 +43,14 @@ export const sealBackupDetails = (
   profileId: string,
 ): SealedBackupDetails => {
   const nonce = randomBytes(NONCE_BYTES);
-  const cipher = createCipheriv(CIPHER, detailsKey(databaseKey), nonce, {
-    authTagLength: TAG_BYTES,
-  });
+  const cipher = createCipheriv(
+    BACKUP_DETAILS_CIPHER,
+    detailsKey(databaseKey),
+    nonce,
+    {
+      authTagLength: TAG_BYTES,
+    },
+  );
   cipher.setAAD(associatedData(profileId));
   const ciphertext = Buffer.concat([
     cipher.update(JSON.stringify(details), "utf8"),
@@ -59,7 +58,7 @@ export const sealBackupDetails = (
   ]);
 
   return {
-    cipher: CIPHER,
+    cipher: BACKUP_DETAILS_CIPHER,
     nonce: nonce.toString("base64"),
     ciphertext: ciphertext.toString("base64"),
     tag: cipher.getAuthTag().toString("base64"),
@@ -71,11 +70,13 @@ export const openBackupDetails = (
   databaseKey: string,
   profileId: string,
 ): BackupDetails => {
-  if (sealed.cipher !== CIPHER) throw new BackupDetailsUnreadableError();
+  if (sealed.cipher !== BACKUP_DETAILS_CIPHER) {
+    throw new BackupDetailsUnreadableError();
+  }
 
   try {
     const decipher = createDecipheriv(
-      CIPHER,
+      BACKUP_DETAILS_CIPHER,
       detailsKey(databaseKey),
       Buffer.from(sealed.nonce, "base64"),
       { authTagLength: TAG_BYTES },

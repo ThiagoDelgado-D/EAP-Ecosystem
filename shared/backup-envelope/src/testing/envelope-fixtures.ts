@@ -1,4 +1,5 @@
 import { faker } from "@faker-js/faker";
+import type { BackupDetails } from "../backup-details.js";
 import type {
   BackupEnvelopeFacts,
   BackupReason,
@@ -25,6 +26,25 @@ export const generateBackupReason = (): BackupReason =>
     { type: "new-recovery-key" },
     { type: "by-hand" },
   ]);
+
+const OPERATING_SYSTEMS = ["win32", "linux", "darwin"];
+const COMPUTER_KINDS = ["laptop", "desktop", "notebook"];
+
+export const aComputerName = (): string =>
+  `${faker.person.firstName()}'s ${faker.helpers.arrayElement(COMPUTER_KINDS)}`;
+
+export const generateBackupDetails = (
+  overrides?: Partial<BackupDetails>,
+): BackupDetails => ({
+  appVersion: faker.system.semver(),
+  operatingSystem: faker.helpers.arrayElement(OPERATING_SYSTEMS),
+  computerName: aComputerName(),
+  resources: faker.number.int({ min: 0, max: 500 }),
+  focusSessions: faker.number.int({ min: 0, max: 1000 }),
+  learningPaths: faker.number.int({ min: 0, max: 20 }),
+  lastActivityAt: faker.date.recent().toISOString(),
+  ...overrides,
+});
 
 export const generateSealedBackupDetails = (): SealedBackupDetails => ({
   cipher: "aes-256-gcm",

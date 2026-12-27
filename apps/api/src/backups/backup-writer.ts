@@ -14,13 +14,14 @@ import {
   backupName,
   buildBackupEnvelope,
   IN_PROGRESS_SUFFIX,
+  type BackupDetails,
   type BackupEnvelope,
   type BackupReason,
 } from "backup-envelope";
 import type EncryptedSqlite from "better-sqlite3-multiple-ciphers";
 import { checksumOf } from "./backup-checksum.js";
 import { copyEncryptedDatabase } from "./backup-copy.js";
-import { sealBackupDetails, type BackupDetails } from "./backup-details.js";
+import { sealBackupDetails } from "./backup-details.js";
 
 export interface BackupRequest {
   database: EncryptedSqlite.Database;
