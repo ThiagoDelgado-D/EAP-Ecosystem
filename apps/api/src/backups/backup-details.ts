@@ -4,7 +4,12 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
-import type { BackupDetails, SealedBackupDetails } from "backup-envelope";
+import {
+  BACKUP_DETAILS_KEY_LABEL,
+  backupDetailsAssociatedData,
+  type BackupDetails,
+  type SealedBackupDetails,
+} from "backup-envelope";
 
 export class BackupDetailsUnreadableError extends Error {
   constructor() {
@@ -14,7 +19,6 @@ export class BackupDetailsUnreadableError extends Error {
 }
 
 const CIPHER = "aes-256-gcm";
-const DETAILS_KEY_LABEL = "cauce/desktop/backup-details/v1";
 const DETAILS_KEY_BYTES = 32;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
@@ -25,13 +29,13 @@ const detailsKey = (databaseKey: string): Buffer =>
       "sha256",
       Buffer.from(databaseKey, "hex"),
       Buffer.alloc(0),
-      DETAILS_KEY_LABEL,
+      BACKUP_DETAILS_KEY_LABEL,
       DETAILS_KEY_BYTES,
     ),
   );
 
 const associatedData = (profileId: string): Buffer =>
-  Buffer.from(JSON.stringify({ label: DETAILS_KEY_LABEL, profileId }));
+  Buffer.from(backupDetailsAssociatedData(profileId));
 
 export const sealBackupDetails = (
   details: BackupDetails,
