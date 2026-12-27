@@ -1,7 +1,7 @@
+import { BACKUP_ENVELOPE_FORMAT } from "backup-envelope";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { generateBackupEnvelopeFacts } from "./testing/backup-fixtures.js";
 import {
-  BACKUP_ENVELOPE_FORMAT,
   BackupEnvelopeUnreadableError,
   buildBackupEnvelope,
   readBackupEnvelope,
