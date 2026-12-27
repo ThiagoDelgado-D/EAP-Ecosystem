@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { generateRecoveryKey, type RecoveryKey } from "./recovery-key.js";
+import {
+  generateRecoveryKey,
+  type RecoveryKey,
+  type RecoveryKeyState,
+} from "../recovery-key/index.js";
 import {
   RecoveryKeyCantWaitError,
   recoveryKeyHost,
@@ -7,7 +11,6 @@ import {
   type RecoveryKeyHost,
   type RecoveryKeyWindow,
 } from "./recovery-key-host.js";
-import type { RecoveryKeyState } from "./recovery-key-store.js";
 
 class FakeRecoveryKeyWindow implements RecoveryKeyWindow {
   focused = 0;

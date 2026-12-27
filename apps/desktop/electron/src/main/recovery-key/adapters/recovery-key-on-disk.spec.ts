@@ -10,23 +10,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  generateRecoveryKey,
-  readRecoveryKey,
-  readWrappedDatabaseKey,
-  unwrapDatabaseKey,
-} from "./recovery-key.js";
-import {
   confirmRecoveryKey,
+  generateRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
+  readRecoveryKey,
   replaceRecoveryKey,
   RecoveryKeyUnprotectedError,
   type RecoveryKeyFiles,
   type RecoveryKeyState,
-} from "./recovery-key-store.js";
-import { FakeKeystore } from "../keystore/testing.js";
+} from "../index.js";
+import { FakeKeystore } from "../../keystore/testing.js";
 
-const pendingKeyOf = (state: RecoveryKeyState) => {
+const pendingKeyOf = (
+  state: RecoveryKeyState | RecoveryKeyUnprotectedError,
+) => {
+  if (state instanceof RecoveryKeyUnprotectedError) throw state;
   if (state.status !== "pending")
     throw new Error(`expected a pending recovery key, got ${state.status}`);
   return state.recoveryKey;
@@ -61,9 +60,8 @@ describe("prepareRecoveryKey", () => {
     );
 
     const recoveryKey = pendingKeyOf(state);
-    const wrapped = readWrappedDatabaseKey(files.wrappedKeyFile);
-    expect(unwrapDatabaseKey(wrapped, recoveryKey, profileId)).toBe(
-      databaseKey,
+    expect(opensDatabaseKey(files, recoveryKey, databaseKey, profileId)).toBe(
+      true,
     );
   });
 
@@ -137,13 +135,9 @@ describe("prepareRecoveryKey", () => {
 
     const recoveryKey = pendingKeyOf(nextLaunch);
     expect(recoveryKey.words).not.toBe(pendingKeyOf(firstLaunch).words);
-    expect(
-      unwrapDatabaseKey(
-        readWrappedDatabaseKey(files.wrappedKeyFile),
-        recoveryKey,
-        profileId,
-      ),
-    ).toBe(databaseKey);
+    expect(opensDatabaseKey(files, recoveryKey, databaseKey, profileId)).toBe(
+      true,
+    );
   });
 
   it("should start over when the keystore can't read the pending key back", async () => {
@@ -156,7 +150,7 @@ describe("prepareRecoveryKey", () => {
       profileId,
     );
 
-    expect(nextLaunch.status).toBe("pending");
+    expect(nextLaunch).toMatchObject({ status: "pending" });
     expect(JSON.parse(readFileSync(files.pendingKeyFile, "utf8")).backend).toBe(
       "kwallet6",
     );
@@ -181,7 +175,7 @@ describe("prepareRecoveryKey", () => {
 
     await expect(
       prepareRecoveryKey(builtInKeyFallback, files, databaseKey, profileId),
-    ).rejects.toThrow(new RecoveryKeyUnprotectedError());
+    ).resolves.toEqual(new RecoveryKeyUnprotectedError());
     expect(existsSync(files.wrappedKeyFile)).toBe(false);
   });
 
@@ -194,28 +188,13 @@ describe("prepareRecoveryKey", () => {
     );
 
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        pendingKeyOf(state),
-        databaseKey,
-        profileId,
-      ),
+      opensDatabaseKey(files, pendingKeyOf(state), databaseKey, profileId),
     ).toBe(true);
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        generateRecoveryKey(),
-        databaseKey,
-        profileId,
-      ),
+      opensDatabaseKey(files, generateRecoveryKey(), databaseKey, profileId),
     ).toBe(false);
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        pendingKeyOf(state),
-        databaseKey,
-        randomUUID(),
-      ),
+      opensDatabaseKey(files, pendingKeyOf(state), databaseKey, randomUUID()),
     ).toBe(false);
   });
 
@@ -232,16 +211,11 @@ describe("prepareRecoveryKey", () => {
     replaceRecoveryKey(files, databaseKey, profileId, newRecoveryKey);
 
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        newRecoveryKey,
-        databaseKey,
-        profileId,
-      ),
+      opensDatabaseKey(files, newRecoveryKey, databaseKey, profileId),
     ).toBe(true);
     expect(
       opensDatabaseKey(
-        files.wrappedKeyFile,
+        files,
         pendingKeyOf(firstLaunch),
         databaseKey,
         profileId,

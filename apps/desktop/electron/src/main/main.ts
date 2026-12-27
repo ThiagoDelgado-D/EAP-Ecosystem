@@ -13,18 +13,18 @@ import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { localAccessClient } from "./local-access.js";
 import { electronKeystore, preferredPasswordStore } from "./keystore/index.js";
 import { prepareOwnerOnlyDatabase } from "./private-files/index.js";
-import { recoveryKeyHost } from "./recovery-key/recovery-key-host.js";
+import { recoveryKeyHost } from "./recovery-key-screen/recovery-key-host.js";
 import {
   confirmRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
   replaceRecoveryKey,
-} from "./recovery-key/recovery-key-store.js";
+} from "./recovery-key/index.js";
 import {
   openRecoveryKeyWindow,
   registerShellScreenScheme,
   shellScreenSession,
-} from "./recovery-key/recovery-key-window.js";
+} from "./recovery-key-screen/recovery-key-window.js";
 import { registerHostBridge } from "./register-host-bridge.js";
 import { secondBackupFolderDialogs } from "./second-backup-folder-dialogs.js";
 import { describeSystem } from "./system-description.js";
@@ -40,7 +40,7 @@ import { fileMatchesSha512 } from "./updates/update-integrity.js";
 import { updateSettingsStore } from "./updates/update-settings-store.js";
 import { updatesInPlaceWork } from "./updates/update-support.js";
 import { updatesHost } from "./updates/updates-host.js";
-import { registerRecoveryKeyScreen } from "./recovery-key/register-recovery-key-screen.js";
+import { registerRecoveryKeyScreen } from "./recovery-key-screen/register-recovery-key-screen.js";
 import { deriveShellSecrets, loadDatabaseKey } from "./database-key/index.js";
 import { openLockedDownWindow } from "./window.js";
 import { placeRefreshCookie, WINDOW_PARTITION } from "./window-session.js";
@@ -129,21 +129,19 @@ app
     const screens = shellScreenSession(screensFolder);
     let appWindow: BrowserWindow | undefined;
     const recoveryKey = recoveryKeyHost({
-      prepare: (profileId) =>
-        prepareRecoveryKey(
+      prepare: async (profileId) => {
+        const state = await prepareRecoveryKey(
           electronKeystore,
           recoveryKeyFiles,
           databaseKey,
           profileId,
-        ),
+        );
+        if (state instanceof Error) throw state;
+        return state;
+      },
       confirm: () => confirmRecoveryKey(recoveryKeyFiles),
       opens: (recoveryKey, profileId) =>
-        opensDatabaseKey(
-          recoveryKeyFiles.wrappedKeyFile,
-          recoveryKey,
-          databaseKey,
-          profileId,
-        ),
+        opensDatabaseKey(recoveryKeyFiles, recoveryKey, databaseKey, profileId),
       replace: (recoveryKey, profileId) =>
         replaceRecoveryKey(
           recoveryKeyFiles,
