@@ -2,10 +2,10 @@ import {
   BACKUP_ENVELOPE_FORMAT,
   BackupEnvelopeUnreadableError,
   buildBackupEnvelope,
+  readBackupEnvelope,
 } from "backup-envelope";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { generateBackupEnvelopeFacts } from "./testing/backup-fixtures.js";
-import { readBackupEnvelope } from "./backup-envelope.js";
 
 const writtenEnvelopeWith = (changes: Record<string, unknown>): string =>
   JSON.stringify({
