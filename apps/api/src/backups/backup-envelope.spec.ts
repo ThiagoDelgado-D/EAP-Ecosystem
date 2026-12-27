@@ -1,4 +1,8 @@
-import { buildBackupEnvelope, readBackupEnvelope } from "backup-envelope";
+import {
+  BackupEnvelopeUnreadableError,
+  buildBackupEnvelope,
+  readBackupEnvelope,
+} from "backup-envelope";
 import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
 import { generateBackupEnvelopeFacts } from "./testing/backup-fixtures.js";
 
@@ -14,6 +18,8 @@ describe("backup envelope", () => {
     });
     const written = JSON.stringify(buildBackupEnvelope(beforeMigrating));
 
-    expect(readBackupEnvelope(written).reason).toEqual(beforeMigrating.reason);
+    const read = readBackupEnvelope(written);
+    if (read instanceof BackupEnvelopeUnreadableError) throw read;
+    expect(read.reason).toEqual(beforeMigrating.reason);
   });
 });

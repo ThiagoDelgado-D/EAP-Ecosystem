@@ -83,12 +83,14 @@ const isSealedDetails = (value: unknown): value is SealedBackupDetails =>
   isText(value.ciphertext) &&
   isText(value.tag);
 
-export const readBackupEnvelope = (json: string): BackupEnvelope => {
+export const readBackupEnvelope = (
+  json: string,
+): BackupEnvelope | BackupEnvelopeUnreadableError => {
   let value: unknown;
   try {
     value = JSON.parse(json);
   } catch {
-    throw new BackupEnvelopeUnreadableError();
+    return new BackupEnvelopeUnreadableError();
   }
 
   const isEnvelope =
@@ -103,7 +105,7 @@ export const readBackupEnvelope = (json: string): BackupEnvelope => {
     typeof value.databaseChecksum === "string" &&
     CHECKSUM_PATTERN.test(value.databaseChecksum) &&
     isSealedDetails(value.details);
-  if (!isEnvelope) throw new BackupEnvelopeUnreadableError();
+  if (!isEnvelope) return new BackupEnvelopeUnreadableError();
 
   return value as unknown as BackupEnvelope;
 };

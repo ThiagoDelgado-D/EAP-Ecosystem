@@ -42,52 +42,54 @@ describe("backup envelope", () => {
     });
     const written = JSON.stringify(buildBackupEnvelope(beforeMigrating));
 
-    expect(readBackupEnvelope(written).reason).toEqual(beforeMigrating.reason);
+    const read = readBackupEnvelope(written);
+    if (read instanceof BackupEnvelopeUnreadableError) throw read;
+    expect(read.reason).toEqual(beforeMigrating.reason);
   });
 
   it("refuses text that isn't JSON", () => {
-    expect(() => readBackupEnvelope("{ not json")).toThrow(
+    expect(readBackupEnvelope("{ not json")).toBeInstanceOf(
       BackupEnvelopeUnreadableError,
     );
   });
 
   it("refuses another format", () => {
-    expect(() =>
+    expect(
       readBackupEnvelope(
         writtenEnvelopeWith({ format: BACKUP_ENVELOPE_FORMAT + 1 }),
       ),
-    ).toThrow(BackupEnvelopeUnreadableError);
+    ).toBeInstanceOf(BackupEnvelopeUnreadableError);
   });
 
   it("refuses a checksum that isn't SHA-256", () => {
-    expect(() =>
+    expect(
       readBackupEnvelope(writtenEnvelopeWith({ databaseChecksum: "abc" })),
-    ).toThrow(BackupEnvelopeUnreadableError);
+    ).toBeInstanceOf(BackupEnvelopeUnreadableError);
   });
 
   it("refuses a reason it doesn't know", () => {
-    expect(() =>
+    expect(
       readBackupEnvelope(writtenEnvelopeWith({ reason: { type: "weekly" } })),
-    ).toThrow(BackupEnvelopeUnreadableError);
+    ).toBeInstanceOf(BackupEnvelopeUnreadableError);
   });
 
   it("refuses a backup before migrating that doesn't name its schemas", () => {
-    expect(() =>
+    expect(
       readBackupEnvelope(
         writtenEnvelopeWith({ reason: { type: "before-migrating" } }),
       ),
-    ).toThrow(BackupEnvelopeUnreadableError);
+    ).toBeInstanceOf(BackupEnvelopeUnreadableError);
   });
 
   it("refuses a date that isn't one", () => {
-    expect(() =>
+    expect(
       readBackupEnvelope(writtenEnvelopeWith({ takenAt: "yesterday-ish" })),
-    ).toThrow(BackupEnvelopeUnreadableError);
+    ).toBeInstanceOf(BackupEnvelopeUnreadableError);
   });
 
   it("refuses an envelope without its sealed details", () => {
-    expect(() =>
+    expect(
       readBackupEnvelope(writtenEnvelopeWith({ details: undefined })),
-    ).toThrow(BackupEnvelopeUnreadableError);
+    ).toBeInstanceOf(BackupEnvelopeUnreadableError);
   });
 });
