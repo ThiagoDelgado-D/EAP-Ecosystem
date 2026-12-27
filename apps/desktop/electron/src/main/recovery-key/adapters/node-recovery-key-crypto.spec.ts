@@ -2,15 +2,41 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import {
-  generateRecoveryKey,
-  readRecoveryKey,
-  recoveryKeyFingerprint,
   RecoveryKeyMismatchError,
-  unwrapDatabaseKey,
-  wrapDatabaseKey,
   WrappedKeyUnreadableError,
-  type WrappedDatabaseKey,
-} from "./recovery-key.js";
+} from "../common/recovery-key.errors.js";
+import type {
+  RecoveryKey,
+  WrappedDatabaseKey,
+} from "../common/recovery-key.types.js";
+import {
+  readRecoveryKey,
+  recoveryKeyFrom,
+} from "../common/recovery-key-words.js";
+import { unwrapDatabaseKey as unwrapWith } from "../common/unwrap-database-key.js";
+import { wrapDatabaseKey as wrapWith } from "../common/wrap-database-key.js";
+import { nodeRecoveryKeyCrypto } from "./node-recovery-key-crypto.js";
+
+const crypto = nodeRecoveryKeyCrypto;
+
+const generateRecoveryKey = (): RecoveryKey =>
+  recoveryKeyFrom(crypto.generateSecret());
+
+const recoveryKeyFingerprint = (recoveryKey: RecoveryKey): string =>
+  crypto.fingerprint(recoveryKey.secret);
+
+const wrapDatabaseKey = (
+  databaseKey: string,
+  recoveryKey: RecoveryKey,
+  profileId: string,
+): WrappedDatabaseKey =>
+  wrapWith({ crypto }, { databaseKey, recoveryKey, profileId });
+
+const unwrapDatabaseKey = (
+  wrapped: WrappedDatabaseKey,
+  recoveryKey: RecoveryKey,
+  profileId: string,
+) => unwrapWith({ crypto }, { wrapped, recoveryKey, profileId });
 
 const newDatabaseKey = (): string => randomBytes(32).toString("hex");
 
@@ -108,9 +134,9 @@ describe("wrapping the database key", () => {
     );
     const anotherRecoveryKey = generateRecoveryKey();
 
-    expect(() =>
-      unwrapDatabaseKey(wrapped, anotherRecoveryKey, profileId),
-    ).toThrow(new RecoveryKeyMismatchError());
+    expect(unwrapDatabaseKey(wrapped, anotherRecoveryKey, profileId)).toEqual(
+      new RecoveryKeyMismatchError(),
+    );
   });
 
   it("refuses another profile's wrapped key", () => {
@@ -118,9 +144,9 @@ describe("wrapping the database key", () => {
     const wrapped = wrapDatabaseKey(databaseKey, recoveryKey, profileId);
     const anotherProfileId = randomUUID();
 
-    expect(() =>
-      unwrapDatabaseKey(wrapped, recoveryKey, anotherProfileId),
-    ).toThrow(new WrappedKeyUnreadableError());
+    expect(unwrapDatabaseKey(wrapped, recoveryKey, anotherProfileId)).toEqual(
+      new WrappedKeyUnreadableError(),
+    );
   });
 
   it.each(["salt", "nonce", "ciphertext", "tag"] as const)(
@@ -133,7 +159,7 @@ describe("wrapping the database key", () => {
         [field]: flipFirstByte(wrapped[field]),
       };
 
-      expect(() => unwrapDatabaseKey(tampered, recoveryKey, profileId)).toThrow(
+      expect(unwrapDatabaseKey(tampered, recoveryKey, profileId)).toEqual(
         new WrappedKeyUnreadableError(),
       );
     },
