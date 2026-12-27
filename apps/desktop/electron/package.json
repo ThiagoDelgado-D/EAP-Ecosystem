@@ -56,6 +56,7 @@
   },
   "devDependencies": {
     "@scure/bip39": "2.4.0",
+    "backup-envelope": "workspace:^",
     "desktop-channel": "workspace:^",
     "electron": "45.6.2",
     "electron-builder": "26.18.0",
