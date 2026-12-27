@@ -10,3 +10,14 @@ export interface SealedBackupDetails {
   ciphertext: string;
   tag: string;
 }
+
+export interface BackupEnvelope {
+  format: number;
+  profileId: string;
+  recoveryKeyFingerprint: string;
+  schemaMigration: string;
+  takenAt: string;
+  reason: BackupReason;
+  databaseChecksum: string;
+  details: SealedBackupDetails;
+}
