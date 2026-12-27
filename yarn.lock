@@ -5634,6 +5634,7 @@ __metadata:
     "@user/application": "workspace:^"
     "@user/domain": "workspace:^"
     "@user/infrastructure": "workspace:^"
+    backup-envelope: "workspace:^"
     better-sqlite3-multiple-ciphers: "patch:better-sqlite3-multiple-ciphers@npm%3A13.0.3#~/.yarn/patches/better-sqlite3-multiple-ciphers-npm-13.0.3-0cc69d2380.patch"
     class-transformer: "npm:^0.5.1"
     class-validator: "npm:^0.15.1"
@@ -5921,7 +5922,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"backup-envelope@workspace:shared/backup-envelope":
+"backup-envelope@workspace:^, backup-envelope@workspace:shared/backup-envelope":
   version: 0.0.0-use.local
   resolution: "backup-envelope@workspace:shared/backup-envelope"
   dependencies:

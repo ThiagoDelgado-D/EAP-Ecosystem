@@ -34,6 +34,7 @@ const sharedProjectConfig = {
       "<rootDir>/../../recommendation/infrastructure/src",
     "^domain-lib$": "<rootDir>/../../shared/domain-lib/src",
     "^infrastructure-lib$": "<rootDir>/../../shared/infrastructure-lib/src",
+    "^backup-envelope$": "<rootDir>/../../shared/backup-envelope/src",
     "^(\\.{1,2}/.+)\\.js$": "$1",
   },
 

@@ -9,6 +9,9 @@
       "infrastructure-lib": [
         "shared/infrastructure-lib/src/index.ts"
       ],
+      "backup-envelope": [
+        "shared/backup-envelope/src/index.ts"
+      ],
       "@learning-resource/domain": [
         "learning-resource/domain/src/index.ts"
       ],
