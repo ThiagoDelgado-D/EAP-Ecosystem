@@ -51,6 +51,7 @@ jobs:
         workspace:
           - shared/domain-lib
           - shared/infrastructure-lib
+          - shared/backup-envelope
           - learning-resource/domain
           - learning-resource/application
           - learning-resource/infrastructure
