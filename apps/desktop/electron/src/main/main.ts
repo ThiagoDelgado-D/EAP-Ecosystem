@@ -19,7 +19,7 @@ import {
   opensDatabaseKey,
   prepareRecoveryKey,
   replaceRecoveryKey,
-} from "./recovery-key/recovery-key-store.js";
+} from "./recovery-key/index.js";
 import {
   openRecoveryKeyWindow,
   registerShellScreenScheme,
