@@ -20,15 +20,6 @@ describe("backup envelope", () => {
     expect(readBackupEnvelope(JSON.stringify(envelope))).toEqual(envelope);
   });
 
-  it("writes its format and the date as ISO text", () => {
-    const facts = generateBackupEnvelopeFacts();
-
-    const envelope = buildBackupEnvelope(facts);
-
-    expect(envelope.format).toBe(BACKUP_ENVELOPE_FORMAT);
-    expect(envelope.takenAt).toBe(facts.takenAt.toISOString());
-  });
-
   it("keeps the schemas of a backup taken before migrating", () => {
     const [baseline, ...laterMigrations] = sqliteMigrations;
     const beforeMigrating = generateBackupEnvelopeFacts({

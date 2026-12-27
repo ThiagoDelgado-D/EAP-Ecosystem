@@ -2,7 +2,6 @@ import {
   BACKUP_ENVELOPE_FORMAT,
   BackupEnvelopeUnreadableError,
   type BackupEnvelope,
-  type BackupEnvelopeFacts,
   type BackupReason,
   type SealedBackupDetails,
 } from "backup-envelope";
@@ -14,19 +13,6 @@ const REASON_TYPES = new Set([
   "new-recovery-key",
   "by-hand",
 ]);
-
-export const buildBackupEnvelope = (
-  facts: BackupEnvelopeFacts,
-): BackupEnvelope => ({
-  format: BACKUP_ENVELOPE_FORMAT,
-  profileId: facts.profileId,
-  recoveryKeyFingerprint: facts.recoveryKeyFingerprint,
-  schemaMigration: facts.schemaMigration,
-  takenAt: facts.takenAt.toISOString(),
-  reason: facts.reason,
-  databaseChecksum: facts.databaseChecksum,
-  details: facts.details,
-});
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
