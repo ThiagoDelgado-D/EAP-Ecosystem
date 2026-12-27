@@ -10,15 +10,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  generateRecoveryKey,
-  readRecoveryKey,
-  readWrappedDatabaseKey,
-  unwrapDatabaseKey,
-} from "../recovery-key.js";
-import {
   confirmRecoveryKey,
+  generateRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
+  readRecoveryKey,
   replaceRecoveryKey,
   RecoveryKeyUnprotectedError,
   type RecoveryKeyFiles,
@@ -64,9 +60,8 @@ describe("prepareRecoveryKey", () => {
     );
 
     const recoveryKey = pendingKeyOf(state);
-    const wrapped = readWrappedDatabaseKey(files.wrappedKeyFile);
-    expect(unwrapDatabaseKey(wrapped, recoveryKey, profileId)).toBe(
-      databaseKey,
+    expect(opensDatabaseKey(files, recoveryKey, databaseKey, profileId)).toBe(
+      true,
     );
   });
 
@@ -140,13 +135,9 @@ describe("prepareRecoveryKey", () => {
 
     const recoveryKey = pendingKeyOf(nextLaunch);
     expect(recoveryKey.words).not.toBe(pendingKeyOf(firstLaunch).words);
-    expect(
-      unwrapDatabaseKey(
-        readWrappedDatabaseKey(files.wrappedKeyFile),
-        recoveryKey,
-        profileId,
-      ),
-    ).toBe(databaseKey);
+    expect(opensDatabaseKey(files, recoveryKey, databaseKey, profileId)).toBe(
+      true,
+    );
   });
 
   it("should start over when the keystore can't read the pending key back", async () => {

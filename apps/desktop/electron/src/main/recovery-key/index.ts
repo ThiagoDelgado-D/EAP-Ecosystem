@@ -13,15 +13,18 @@ import type {
   RecoveryKey,
   RecoveryKeyState,
 } from "./common/recovery-key.types.js";
+import { recoveryKeyFrom } from "./common/recovery-key-words.js";
 
-export {
-  generateRecoveryKey,
-  readRecoveryKey,
-  type RecoveryKey,
-} from "./recovery-key.js";
+export { readRecoveryKey } from "./common/recovery-key-words.js";
 export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
-export type { RecoveryKeyState } from "./common/recovery-key.types.js";
+export type {
+  RecoveryKey,
+  RecoveryKeyState,
+} from "./common/recovery-key.types.js";
+
+export const generateRecoveryKey = (): RecoveryKey =>
+  recoveryKeyFrom(nodeRecoveryKeyCrypto.generateSecret());
 
 export const opensDatabaseKey = (
   files: RecoveryKeyFiles,
