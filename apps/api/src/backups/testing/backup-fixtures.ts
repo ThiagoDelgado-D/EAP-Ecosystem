@@ -1,14 +1,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { faker } from "@faker-js/faker";
-import { BACKUP_FILES, backupName, type BackupReason } from "backup-envelope";
+import {
+  BACKUP_FILES,
+  backupName,
+  type BackupEnvelopeFacts,
+  type BackupReason,
+} from "backup-envelope";
 import type { BackupPlaces } from "desktop-channel";
 import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
 import { sealBackupDetails, type BackupDetails } from "../backup-details.js";
-import {
-  buildBackupEnvelope,
-  type BackupEnvelopeFacts,
-} from "../backup-envelope.js";
+import { buildBackupEnvelope } from "../backup-envelope.js";
 import type { ListedBackup } from "../backup-retention.js";
 
 const DATABASE_KEY_LENGTH = 64;
