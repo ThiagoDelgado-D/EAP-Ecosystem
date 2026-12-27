@@ -5634,6 +5634,7 @@ __metadata:
     "@user/application": "workspace:^"
     "@user/domain": "workspace:^"
     "@user/infrastructure": "workspace:^"
+    backup-envelope: "workspace:^"
     better-sqlite3-multiple-ciphers: "patch:better-sqlite3-multiple-ciphers@npm%3A13.0.3#~/.yarn/patches/better-sqlite3-multiple-ciphers-npm-13.0.3-0cc69d2380.patch"
     class-transformer: "npm:^0.5.1"
     class-validator: "npm:^0.15.1"
@@ -5920,6 +5921,16 @@ __metadata:
   checksum: 10c0/a6839a1527d254bf04e82c0cf61a6a2aa283123a74f0a552e6fce462cb990abebab75a13ec3e9c58b09a865d4d2dfbac710c2d3975ae3ce6f2707cb314915c66
   languageName: node
   linkType: hard
+
+"backup-envelope@workspace:^, backup-envelope@workspace:shared/backup-envelope":
+  version: 0.0.0-use.local
+  resolution: "backup-envelope@workspace:shared/backup-envelope"
+  dependencies:
+    "@faker-js/faker": "npm:^10.5.0"
+    typescript: "npm:^5.9.3"
+    vitest: "npm:^4.1.12"
+  languageName: unknown
+  linkType: soft
 
 "balanced-match@npm:^1.0.0":
   version: 1.0.2

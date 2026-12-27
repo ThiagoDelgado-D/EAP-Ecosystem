@@ -1,13 +1,15 @@
-import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { pipeline } from "node:stream/promises";
-import type { SealedBackupDetails } from "./backup-details.js";
-
 export type BackupReason =
   | { type: "daily" }
   | { type: "before-migrating"; fromSchema: string; toSchema: string }
   | { type: "new-recovery-key" }
   | { type: "by-hand" };
+
+export interface SealedBackupDetails {
+  cipher: string;
+  nonce: string;
+  ciphertext: string;
+  tag: string;
+}
 
 export interface BackupEnvelope {
   format: number;
@@ -30,28 +32,14 @@ export interface BackupEnvelopeFacts {
   details: SealedBackupDetails;
 }
 
+export const BACKUP_ENVELOPE_FORMAT = 1;
+
 export class BackupEnvelopeUnreadableError extends Error {
   constructor() {
     super("Cauce couldn't read what this backup says about itself.");
     this.name = "BackupEnvelopeUnreadableError";
   }
 }
-
-export const BACKUP_ENVELOPE_FORMAT = 1;
-
-const CHECKSUM_PATTERN = /^[0-9a-f]{64}$/;
-const REASON_TYPES = new Set([
-  "daily",
-  "before-migrating",
-  "new-recovery-key",
-  "by-hand",
-]);
-
-export const checksumOf = async (file: string): Promise<string> => {
-  const hash = createHash("sha256");
-  await pipeline(createReadStream(file), hash);
-  return hash.digest("hex");
-};
 
 export const buildBackupEnvelope = (
   facts: BackupEnvelopeFacts,
@@ -65,6 +53,14 @@ export const buildBackupEnvelope = (
   databaseChecksum: facts.databaseChecksum,
   details: facts.details,
 });
+
+const CHECKSUM_PATTERN = /^[0-9a-f]{64}$/;
+const REASON_TYPES = new Set([
+  "daily",
+  "before-migrating",
+  "new-recovery-key",
+  "by-hand",
+]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -87,12 +83,14 @@ const isSealedDetails = (value: unknown): value is SealedBackupDetails =>
   isText(value.ciphertext) &&
   isText(value.tag);
 
-export const readBackupEnvelope = (json: string): BackupEnvelope => {
+export const readBackupEnvelope = (
+  json: string,
+): BackupEnvelope | BackupEnvelopeUnreadableError => {
   let value: unknown;
   try {
     value = JSON.parse(json);
   } catch {
-    throw new BackupEnvelopeUnreadableError();
+    return new BackupEnvelopeUnreadableError();
   }
 
   const isEnvelope =
@@ -107,7 +105,7 @@ export const readBackupEnvelope = (json: string): BackupEnvelope => {
     typeof value.databaseChecksum === "string" &&
     CHECKSUM_PATTERN.test(value.databaseChecksum) &&
     isSealedDetails(value.details);
-  if (!isEnvelope) throw new BackupEnvelopeUnreadableError();
+  if (!isEnvelope) return new BackupEnvelopeUnreadableError();
 
   return value as unknown as BackupEnvelope;
 };

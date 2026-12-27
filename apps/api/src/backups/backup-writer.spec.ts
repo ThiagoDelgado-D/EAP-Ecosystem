@@ -10,13 +10,17 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
-import { openBackupDetails } from "./backup-details.js";
-import { checksumOf, readBackupEnvelope } from "./backup-envelope.js";
 import {
   BACKUP_FILES,
-  BackupFolderMissingError,
+  BackupEnvelopeUnreadableError,
   backupName,
+  readBackupEnvelope,
+} from "backup-envelope";
+import { sqliteMigrations } from "../database/migrations/sqlite/index.js";
+import { checksumOf } from "./backup-checksum.js";
+import { openBackupDetails } from "./backup-details.js";
+import {
+  BackupFolderMissingError,
   writeBackup,
   WrappedKeyFileUnreadableError,
   type BackupRequest,
@@ -100,6 +104,7 @@ describe("writeBackup", () => {
     const envelope = readBackupEnvelope(
       readFileSync(join(written.path, BACKUP_FILES.envelope), "utf8"),
     );
+    if (envelope instanceof BackupEnvelopeUnreadableError) throw envelope;
     expect(envelope).toEqual(written.envelope);
     expect(envelope.profileId).toBe(request.profileId);
     expect(envelope.recoveryKeyFingerprint).toBe(recoveryKeyFingerprint);

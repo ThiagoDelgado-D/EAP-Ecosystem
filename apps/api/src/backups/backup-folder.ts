@@ -1,22 +1,25 @@
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { readBackupEnvelope } from "./backup-envelope.js";
-import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 import {
   BACKUP_FILES,
   BACKUP_NAME_PREFIX,
+  BackupEnvelopeUnreadableError,
   IN_PROGRESS_SUFFIX,
-} from "./backup-writer.js";
+  readBackupEnvelope,
+} from "backup-envelope";
+import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 
 const listedBackupAt = (path: string): ListedBackup | undefined => {
+  let json: string;
   try {
-    const envelope = readBackupEnvelope(
-      readFileSync(join(path, BACKUP_FILES.envelope), "utf8"),
-    );
-    return { path, envelope };
+    json = readFileSync(join(path, BACKUP_FILES.envelope), "utf8");
   } catch {
     return undefined;
   }
+
+  const envelope = readBackupEnvelope(json);
+  if (envelope instanceof BackupEnvelopeUnreadableError) return undefined;
+  return { path, envelope };
 };
 
 export const listBackups = (

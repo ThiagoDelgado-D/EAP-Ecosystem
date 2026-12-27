@@ -9,17 +9,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BACKUP_FILES, backupName, IN_PROGRESS_SUFFIX } from "backup-envelope";
 import {
   clearInterruptedBackups,
   listBackups,
   pruneBackups,
 } from "./backup-folder.js";
 import { backupsToKeep } from "./backup-retention.js";
-import {
-  BACKUP_FILES,
-  backupName,
-  IN_PROGRESS_SUFFIX,
-} from "./backup-writer.js";
 import {
   backupTakenOn,
   dailyBackupsBetween,
