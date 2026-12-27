@@ -5,12 +5,13 @@ import {
   BACKUP_FILES,
   backupName,
   buildBackupEnvelope,
+  type BackupDetails,
   type BackupEnvelopeFacts,
   type BackupReason,
 } from "backup-envelope";
 import type { BackupPlaces } from "desktop-channel";
 import { sqliteMigrations } from "../../database/migrations/sqlite/index.js";
-import { sealBackupDetails, type BackupDetails } from "../backup-details.js";
+import { sealBackupDetails } from "../backup-details.js";
 import type { ListedBackup } from "../backup-retention.js";
 
 const DATABASE_KEY_LENGTH = 64;
