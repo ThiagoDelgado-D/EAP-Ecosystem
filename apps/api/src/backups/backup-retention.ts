@@ -1,4 +1,4 @@
-import type { BackupEnvelope } from "./backup-envelope.js";
+import type { BackupEnvelope } from "backup-envelope";
 
 export interface ListedBackup {
   path: string;
