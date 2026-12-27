@@ -179,6 +179,37 @@ Both can't hold at once. Keeping Node's types in `common/` would leave timers, t
 - **`common/` compiled with Node's types:** `node:crypto` would compile, and so would every global the rule forbids.
 - **Hand-written declarations for the crypto functions `common/` uses:** a second copy of Node's types to keep in step, for a handful of functions a port wraps just as well.
 
+## Revision 2026-12-27 — Restoring is a mechanism, and pure code reads the backup's format
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Restoring a backup (#590) reads a backup's envelope, recovers its database key with the recovery key and opens its details, all in the shell before the API has a key. The first map has no mechanism for it, and the backup's format now lives in a workspace package of its own that the shell and the API share (#589).
+
+### What the original decision assumed
+
+That `backups` held everything about backups the shell owns, and that the channel package was the only workspace package pure code would need.
+
+### Why it changed
+
+Reading and putting back a copy changes for other reasons than where copies are written: the envelope's format, the recovery key's words and what the learner is shown before choosing a copy. Kept in `backups`, they would mix with the second folder's settings. And reading the envelope is pure work the shell and the API must do alike, so pure code needs the package that holds it.
+
+### New decision
+
+- The map gains `restore`: reading a backup, recovering its database key with the recovery key, opening its details and putting it in place of the app's database. It reaches the recovery key through a port it declares.
+- The imports `common/` may use add the backup's format package. It compiles without Node's types, like `common/` itself.
+
+### Consequences of the revision
+
+- The shell and the API read the envelope with the same code, and seal and open the details under the same label and associated data.
+- One more mechanism, with its own port to the recovery key.
+
+### Alternatives rejected in this revision
+
+- **Restoring inside `backups`:** one folder with two reasons to change.
+- **Restoring inside `recovery-key`:** reading envelopes and details is not about the recovery key.
+
 ## References
 
 - [ADR-0002: Layered Architecture per Bounded Context](0002-layered-architecture-per-bounded-context.md)
