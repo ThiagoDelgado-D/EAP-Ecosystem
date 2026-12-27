@@ -58,6 +58,11 @@ await build({
   logLevel: "warning",
 });
 
+await cp(
+  join(repositoryRoot, "apps", "api", "dist", "schema-migrations.json"),
+  join(apiResources, "schema-migrations.json"),
+);
+
 const driverSource = join(repositoryRoot, "node_modules", sqliteDriver);
 const driverTarget = join(apiResources, "server", "node_modules", sqliteDriver);
 await mkdir(join(driverTarget, "prebuilds"), { recursive: true });
