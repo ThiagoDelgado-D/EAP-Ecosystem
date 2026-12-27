@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { readBackupEnvelope } from "./backup-envelope.js";
-import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 import {
   BACKUP_FILES,
   BACKUP_NAME_PREFIX,
   IN_PROGRESS_SUFFIX,
-} from "./backup-writer.js";
+} from "backup-envelope";
+import { readBackupEnvelope } from "./backup-envelope.js";
+import { backupsToKeep, type ListedBackup } from "./backup-retention.js";
 
 const listedBackupAt = (path: string): ListedBackup | undefined => {
   try {
