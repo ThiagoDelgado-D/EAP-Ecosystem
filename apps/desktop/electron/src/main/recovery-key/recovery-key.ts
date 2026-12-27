@@ -5,12 +5,6 @@ import {
   randomBytes,
 } from "node:crypto";
 import { readFileSync } from "node:fs";
-import {
-  entropyToMnemonic,
-  mnemonicToEntropy,
-  validateMnemonic,
-} from "@scure/bip39";
-import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { writePrivateFile } from "../private-files/index.js";
 import type {
   RecoveryKey,
@@ -20,6 +14,10 @@ import {
   RecoveryKeyMismatchError,
   WrappedKeyUnreadableError,
 } from "./common/recovery-key.errors.js";
+import {
+  RECOVERY_KEY_BYTES,
+  recoveryKeyFrom,
+} from "./common/recovery-key-words.js";
 
 export type {
   RecoveryKey,
@@ -29,8 +27,11 @@ export {
   RecoveryKeyMismatchError,
   WrappedKeyUnreadableError,
 } from "./common/recovery-key.errors.js";
+export {
+  readRecoveryKey,
+  recoveryKeyFrom,
+} from "./common/recovery-key-words.js";
 
-const RECOVERY_KEY_BYTES = 16;
 const DATABASE_KEY_PATTERN = /^[0-9a-f]{64}$/;
 const WRAPPED_KEY_FORMAT = 1;
 const KEY_DERIVATION = "hkdf-sha256";
@@ -43,23 +44,8 @@ const SALT_BYTES = 32;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
 
-export const recoveryKeyFrom = (secret: Uint8Array): RecoveryKey => ({
-  words: entropyToMnemonic(secret, wordlist),
-  secret,
-});
-
 export const generateRecoveryKey = (): RecoveryKey =>
   recoveryKeyFrom(new Uint8Array(randomBytes(RECOVERY_KEY_BYTES)));
-
-export const readRecoveryKey = (typed: string): RecoveryKey | undefined => {
-  const words = typed.trim().toLowerCase().replaceAll(/\s+/g, " ");
-  if (!validateMnemonic(words, wordlist)) return undefined;
-
-  const secret = mnemonicToEntropy(words, wordlist);
-  if (secret.length !== RECOVERY_KEY_BYTES) return undefined;
-
-  return { words, secret };
-};
 
 const derive = (
   secret: Uint8Array,
