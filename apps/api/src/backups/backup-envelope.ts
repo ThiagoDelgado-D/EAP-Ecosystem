@@ -1,10 +1,4 @@
-import type { SealedBackupDetails } from "backup-envelope";
-
-export type BackupReason =
-  | { type: "daily" }
-  | { type: "before-migrating"; fromSchema: string; toSchema: string }
-  | { type: "new-recovery-key" }
-  | { type: "by-hand" };
+import type { BackupReason, SealedBackupDetails } from "backup-envelope";
 
 export interface BackupEnvelope {
   format: number;
