@@ -1,3 +1,5 @@
+import { isRecord, isText } from "./field-checks.js";
+
 export type BackupReason =
   | { type: "daily" }
   | { type: "before-migrating"; fromSchema: string; toSchema: string }
@@ -61,12 +63,6 @@ const REASON_TYPES = new Set([
   "new-recovery-key",
   "by-hand",
 ]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isText = (value: unknown): value is string =>
-  typeof value === "string" && value.length > 0;
 
 const isReason = (value: unknown): value is BackupReason => {
   if (!isRecord(value) || !REASON_TYPES.has(value.type as string)) {

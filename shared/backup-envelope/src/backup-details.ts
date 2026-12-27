@@ -1,3 +1,5 @@
+import { isRecord, isText } from "./field-checks.js";
+
 export interface BackupDetails {
   appVersion: string;
   operatingSystem: string;
@@ -20,12 +22,6 @@ export class BackupDetailsUnreadableError extends Error {
     this.name = "BackupDetailsUnreadableError";
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isText = (value: unknown): value is string =>
-  typeof value === "string" && value.length > 0;
 
 const isCount = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
