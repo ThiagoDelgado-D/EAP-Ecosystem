@@ -12,6 +12,10 @@ import {
   type RecoveryKey,
 } from "./recovery-key.js";
 import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
+import {
+  secretFromHex,
+  secretToHex,
+} from "./common/recovery-key-secret-format.js";
 
 export { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 
@@ -27,8 +31,6 @@ interface StoredPendingKey {
   backend: string;
   encryptedSecret: string;
 }
-
-const RECOVERY_KEY_SECRET_PATTERN = /^[0-9a-f]{32}$/;
 
 const readStoredPendingKey = (file: string): StoredPendingKey | undefined => {
   try {
@@ -57,8 +59,9 @@ const readPendingRecoveryKey = async (
     const { secret } = await keystore.decrypt(
       Buffer.from(stored.encryptedSecret, "base64"),
     );
-    if (!RECOVERY_KEY_SECRET_PATTERN.test(secret)) return undefined;
-    return recoveryKeyFrom(new Uint8Array(Buffer.from(secret, "hex")));
+    const pendingSecret = secretFromHex(secret);
+    if (!pendingSecret) return undefined;
+    return recoveryKeyFrom(pendingSecret);
   } catch {
     return undefined;
   }
@@ -69,9 +72,7 @@ const writePendingRecoveryKey = async (
   file: string,
   recoveryKey: RecoveryKey,
 ): Promise<void> => {
-  const encrypted = await keystore.encrypt(
-    Buffer.from(recoveryKey.secret).toString("hex"),
-  );
+  const encrypted = await keystore.encrypt(secretToHex(recoveryKey.secret));
   if (!keystore.protects(encrypted)) throw new RecoveryKeyUnprotectedError();
 
   const stored: StoredPendingKey = {
