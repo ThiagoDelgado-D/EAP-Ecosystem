@@ -3,15 +3,14 @@ import {
   recoveryKeyFiles,
   type RecoveryKeyFiles,
 } from "./adapters/recovery-key-files.js";
+import { nodeRecoveryKeyCrypto } from "./adapters/node-recovery-key-crypto.js";
 import {
   generateRecoveryKey,
-  readWrappedDatabaseKey,
-  recoveryKeyFingerprint,
   recoveryKeyFrom,
-  unwrapDatabaseKey,
   wrapDatabaseKey,
   type RecoveryKey,
 } from "./recovery-key.js";
+import { opensDatabaseKey as opensDatabaseKeyWith } from "./common/opens-database-key.js";
 import { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 import type { RecoveryKeyStorage } from "./common/recovery-key-storage.port.js";
 import {
@@ -57,21 +56,15 @@ const writePendingRecoveryKey = async (
 };
 
 export const opensDatabaseKey = (
-  wrappedKeyFile: string,
+  files: RecoveryKeyFiles,
   recoveryKey: RecoveryKey,
   databaseKey: string,
   profileId: string,
-): boolean => {
-  try {
-    const wrapped = readWrappedDatabaseKey(wrappedKeyFile);
-    return (
-      wrapped.fingerprint === recoveryKeyFingerprint(recoveryKey) &&
-      unwrapDatabaseKey(wrapped, recoveryKey, profileId) === databaseKey
-    );
-  } catch {
-    return false;
-  }
-};
+): boolean =>
+  opensDatabaseKeyWith(
+    { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
+    { recoveryKey, databaseKey, profileId },
+  );
 
 const startNewRecoveryKey = async (
   keystore: Keystore,
@@ -94,10 +87,7 @@ export const prepareRecoveryKey = async (
   const storage = recoveryKeyFiles(files);
   if (storage.hasPendingKey()) {
     const pending = await readPendingRecoveryKey(keystore, storage);
-    if (
-      pending &&
-      opensDatabaseKey(files.wrappedKeyFile, pending, databaseKey, profileId)
-    ) {
+    if (pending && opensDatabaseKey(files, pending, databaseKey, profileId)) {
       return { status: "pending", recoveryKey: pending };
     }
     return startNewRecoveryKey(keystore, storage, databaseKey, profileId);

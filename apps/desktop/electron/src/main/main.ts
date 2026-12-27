@@ -138,12 +138,7 @@ app
         ),
       confirm: () => confirmRecoveryKey(recoveryKeyFiles),
       opens: (recoveryKey, profileId) =>
-        opensDatabaseKey(
-          recoveryKeyFiles.wrappedKeyFile,
-          recoveryKey,
-          databaseKey,
-          profileId,
-        ),
+        opensDatabaseKey(recoveryKeyFiles, recoveryKey, databaseKey, profileId),
       replace: (recoveryKey, profileId) =>
         replaceRecoveryKey(
           recoveryKeyFiles,

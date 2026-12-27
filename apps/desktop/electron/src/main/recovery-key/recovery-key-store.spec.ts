@@ -194,28 +194,13 @@ describe("prepareRecoveryKey", () => {
     );
 
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        pendingKeyOf(state),
-        databaseKey,
-        profileId,
-      ),
+      opensDatabaseKey(files, pendingKeyOf(state), databaseKey, profileId),
     ).toBe(true);
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        generateRecoveryKey(),
-        databaseKey,
-        profileId,
-      ),
+      opensDatabaseKey(files, generateRecoveryKey(), databaseKey, profileId),
     ).toBe(false);
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        pendingKeyOf(state),
-        databaseKey,
-        randomUUID(),
-      ),
+      opensDatabaseKey(files, pendingKeyOf(state), databaseKey, randomUUID()),
     ).toBe(false);
   });
 
@@ -232,16 +217,11 @@ describe("prepareRecoveryKey", () => {
     replaceRecoveryKey(files, databaseKey, profileId, newRecoveryKey);
 
     expect(
-      opensDatabaseKey(
-        files.wrappedKeyFile,
-        newRecoveryKey,
-        databaseKey,
-        profileId,
-      ),
+      opensDatabaseKey(files, newRecoveryKey, databaseKey, profileId),
     ).toBe(true);
     expect(
       opensDatabaseKey(
-        files.wrappedKeyFile,
+        files,
         pendingKeyOf(firstLaunch),
         databaseKey,
         profileId,
