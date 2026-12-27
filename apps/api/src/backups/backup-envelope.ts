@@ -1,8 +1,9 @@
-import type {
-  BackupEnvelope,
-  BackupEnvelopeFacts,
-  BackupReason,
-  SealedBackupDetails,
+import {
+  BACKUP_ENVELOPE_FORMAT,
+  type BackupEnvelope,
+  type BackupEnvelopeFacts,
+  type BackupReason,
+  type SealedBackupDetails,
 } from "backup-envelope";
 
 export class BackupEnvelopeUnreadableError extends Error {
@@ -11,8 +12,6 @@ export class BackupEnvelopeUnreadableError extends Error {
     this.name = "BackupEnvelopeUnreadableError";
   }
 }
-
-export const BACKUP_ENVELOPE_FORMAT = 1;
 
 const CHECKSUM_PATTERN = /^[0-9a-f]{64}$/;
 const REASON_TYPES = new Set([
