@@ -1,7 +1,4 @@
-export interface SenderFrame {
-  readonly parent: unknown;
-  readonly url: string;
-}
+import type { SenderFrame } from "./bridge-channel/index.js";
 
 const originOf = (url: string): string | undefined => {
   try {

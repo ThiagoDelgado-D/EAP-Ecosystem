@@ -3,7 +3,7 @@ import {
   type RecoveryKeyScreenOperation,
 } from "../../screens/recovery-key/contract.js";
 import type { RecoveryKeyScreenHandlers } from "./recovery-key-host.js";
-import type { BridgeRegistry } from "../register-host-bridge.js";
+import type { BridgeRegistry } from "../bridge-channel/index.js";
 import { isFromRecoveryKeyScreen } from "./shell-screen-policy.js";
 
 export class RecoveryKeyScreenSenderRefusedError extends Error {
