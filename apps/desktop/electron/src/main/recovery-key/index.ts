@@ -32,7 +32,10 @@ export {
   WrappedKeyUnreadableError,
 } from "./common/recovery-key.errors.js";
 export { wrappedDatabaseKeyFrom as readWrappedDatabaseKey } from "./common/wrapped-key-format.js";
-export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
+export {
+  LOCAL_PROFILE_FILE,
+  type RecoveryKeyFiles,
+} from "./adapters/recovery-key-files.js";
 export type { UnwrapAppDatabaseKeyError } from "./common/unwrap-app-database-key.js";
 export type { UnwrapDatabaseKeyError } from "./common/unwrap-database-key.js";
 export type {
@@ -102,3 +105,8 @@ export const unwrapAppDatabaseKey = (
     { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
     recoveryKey,
   );
+
+export const recordLocalProfile = (
+  files: RecoveryKeyFiles,
+  profileId: string,
+): void => recoveryKeyFiles(files).writeProfileId(profileId);
