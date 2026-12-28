@@ -13,5 +13,5 @@
     },
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "smoke/**/*.ts", "build.ts"]
+  "include": ["src/**/*.ts", "smoke/**/*.ts", "scripts/**/*.ts", "build.ts"]
 }
