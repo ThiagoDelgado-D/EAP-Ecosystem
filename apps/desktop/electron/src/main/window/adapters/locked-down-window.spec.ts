@@ -67,8 +67,10 @@ vi.mock("electron", () => {
   return { BrowserWindow, shell: { openExternal: electron.openExternal } };
 });
 
-const { openLockedDownWindow } = await import("./window.js");
-const { CONTENT_SECURITY_FLOOR } = await import("./window-policy.js");
+const { openLockedDownWindow } = await import("./locked-down-window.js");
+const { CONTENT_SECURITY_FLOOR } = await import(
+  "../common/content-security-floor.js"
+);
 
 const appOrigin = `http://127.0.0.1:${49_152 + Math.floor(Math.random() * 16_000)}`;
 const savedArticle = "https://example.org/articles/spaced-repetition";

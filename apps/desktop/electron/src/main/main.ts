@@ -42,8 +42,11 @@ import { updateSettingsStore } from "./updates/update-settings-store.js";
 import { updatesInPlaceWork } from "./updates/update-support.js";
 import { updatesHost } from "./updates/updates-host.js";
 import { deriveShellSecrets, loadDatabaseKey } from "./database-key/index.js";
-import { openLockedDownWindow } from "./window.js";
-import { placeRefreshCookie, WINDOW_PARTITION } from "./window-session.js";
+import {
+  openLockedDownWindow,
+  placeRefreshCookie,
+  WINDOW_PARTITION,
+} from "./window/index.js";
 
 const passwordStore = preferredPasswordStore(
   process.platform,
@@ -156,9 +159,8 @@ app
     const windowSession = session.fromPartition(WINDOW_PARTITION);
     const placeSession = (refreshToken: string) =>
       placeRefreshCookie(
-        windowSession.cookies,
-        runningApi.origin,
-        refreshToken,
+        { cookies: windowSession.cookies },
+        { appOrigin: runningApi.origin, refreshToken },
       );
     if (launchAnswer.type === "session") {
       await placeSession(launchAnswer.refreshToken);

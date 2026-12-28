@@ -1,16 +1,18 @@
-import type { CookiesSetDetails } from "electron";
 import { REFRESH_COOKIE } from "desktop-channel";
+import type { CookieJar } from "./cookie-jar.port.js";
 
-export const WINDOW_PARTITION = "cauce-window";
+export interface PlaceRefreshCookieDependencies {
+  cookies: CookieJar;
+}
 
-export interface CookieJar {
-  set(details: CookiesSetDetails): Promise<void>;
+export interface RefreshCookieInput {
+  appOrigin: string;
+  refreshToken: string;
 }
 
 export const placeRefreshCookie = (
-  cookies: CookieJar,
-  appOrigin: string,
-  refreshToken: string,
+  { cookies }: PlaceRefreshCookieDependencies,
+  { appOrigin, refreshToken }: RefreshCookieInput,
 ): Promise<void> =>
   cookies.set({
     url: `${appOrigin}${REFRESH_COOKIE.path}`,

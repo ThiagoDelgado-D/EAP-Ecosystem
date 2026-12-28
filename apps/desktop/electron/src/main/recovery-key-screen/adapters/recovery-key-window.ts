@@ -9,7 +9,7 @@ import {
   SHELL_SCREEN_POLICY,
   shellScreenFile,
 } from "./shell-screen-protocol.js";
-import { lockedDownPreferences } from "../../window.js";
+import { lockedDownPreferences } from "../../window/index.js";
 
 const SHELL_SCREEN_PARTITION = "shell-screens";
 
