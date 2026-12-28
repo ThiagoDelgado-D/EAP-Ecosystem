@@ -9,8 +9,8 @@ import {
   isAppUrl,
   isForeignLoopback,
   isPermissionGranted,
-  withContentSecurityFloor,
 } from "../../window-policy.js";
+import { withContentSecurityFloor } from "../common/content-security-floor.js";
 
 export const lockedDownPreferences: WebPreferences = {
   sandbox: true,
