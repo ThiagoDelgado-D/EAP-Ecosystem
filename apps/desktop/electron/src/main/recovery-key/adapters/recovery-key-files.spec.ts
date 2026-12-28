@@ -17,6 +17,7 @@ import { recoveryKeyFrom } from "../common/recovery-key-words.js";
 import { wrapDatabaseKey } from "../common/wrap-database-key.js";
 import { nodeRecoveryKeyCrypto } from "./node-recovery-key-crypto.js";
 import {
+  LOCAL_PROFILE_FILE,
   recoveryKeyFiles,
   type RecoveryKeyFiles,
 } from "./recovery-key-files.js";
@@ -110,5 +111,43 @@ describe("the wrapped key file", () => {
 
   it("reads nothing from a missing file", () => {
     expect(recoveryKeyFiles(files).readWrappedKey()).toBeUndefined();
+  });
+});
+
+describe("the local profile file", () => {
+  let dataFolder: string;
+  let files: RecoveryKeyFiles;
+
+  beforeEach(() => {
+    dataFolder = mkdtempSync(join(tmpdir(), "cauce-recovery-"));
+    files = {
+      wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
+      pendingKeyFile: join(dataFolder, "pending-recovery-key.json"),
+    };
+  });
+
+  afterEach(() => {
+    rmSync(dataFolder, { recursive: true, force: true });
+  });
+
+  it("reads back the profile written next to the wrapped key", () => {
+    const profileOfThisComputer = randomUUID();
+
+    recoveryKeyFiles(files).writeProfileId(profileOfThisComputer);
+
+    expect(recoveryKeyFiles(files).readProfileId()).toBe(profileOfThisComputer);
+    expect(
+      JSON.parse(readFileSync(join(dataFolder, LOCAL_PROFILE_FILE), "utf8")),
+    ).toEqual({ profileId: profileOfThisComputer });
+  });
+
+  it("reads no profile from a missing file", () => {
+    expect(recoveryKeyFiles(files).readProfileId()).toBeUndefined();
+  });
+
+  it("reads no profile from a file that doesn't name one", () => {
+    writeFileSync(join(dataFolder, LOCAL_PROFILE_FILE), '{"profile": 7}');
+
+    expect(recoveryKeyFiles(files).readProfileId()).toBeUndefined();
   });
 });

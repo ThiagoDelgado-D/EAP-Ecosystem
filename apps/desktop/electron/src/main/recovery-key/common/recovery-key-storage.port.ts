@@ -13,4 +13,6 @@ export interface RecoveryKeyStorage {
   readPendingKey(): StoredPendingKey | undefined;
   writePendingKey(stored: StoredPendingKey): void;
   removePendingKey(): void;
+  readProfileId(): string | undefined;
+  writeProfileId(profileId: string): void;
 }
