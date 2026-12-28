@@ -21,5 +21,6 @@ export const replaceRecoveryKey = (
   storage.writeWrappedKey(
     wrapDatabaseKey({ crypto }, { databaseKey, recoveryKey, profileId }),
   );
+  storage.writeProfileId(profileId);
   storage.removePendingKey();
 };

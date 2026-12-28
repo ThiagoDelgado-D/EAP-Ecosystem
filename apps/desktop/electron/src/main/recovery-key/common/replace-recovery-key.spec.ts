@@ -56,4 +56,20 @@ describe("replaceRecoveryKey", () => {
 
     expect(storage.hasPendingKey()).toBe(false);
   });
+
+  it("should record the profile the new wrapped key belongs to", () => {
+    const storage = new FakeRecoveryKeyStorage();
+    const profileOfThisComputer = randomUUID();
+
+    replaceRecoveryKey(
+      { storage, crypto },
+      {
+        databaseKey: randomBytes(32).toString("hex"),
+        profileId: profileOfThisComputer,
+        recoveryKey: newRecoveryKey(),
+      },
+    );
+
+    expect(storage.readProfileId()).toBe(profileOfThisComputer);
+  });
 });
