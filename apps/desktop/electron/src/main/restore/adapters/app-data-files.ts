@@ -7,9 +7,10 @@ import {
   rmdirSync,
   rmSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { BACKUP_FILES } from "backup-envelope";
 import { databaseFiles } from "../../private-files/index.js";
+import { LOCAL_PROFILE_FILE } from "../../recovery-key/index.js";
 import type { AppDataFolder } from "../common/app-data-folder.port.js";
 
 export interface AppDataLocation {
@@ -83,6 +84,7 @@ export const appDataFiles = ({
         ...databaseFiles(databasePath),
         keyFile,
         wrappedKeyFile,
+        join(dirname(wrappedKeyFile), LOCAL_PROFILE_FILE),
       ].filter((file) => existsSync(file));
       if (current.length === 0) return true;
 

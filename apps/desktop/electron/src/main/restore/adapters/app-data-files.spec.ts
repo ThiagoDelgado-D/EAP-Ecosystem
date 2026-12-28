@@ -55,6 +55,7 @@ describe("appDataFiles", () => {
       "cauce.db-shm": randomBytes(8).toString("hex"),
       "database-key.json": randomBytes(8).toString("hex"),
       "wrapped-database-key.json": randomBytes(8).toString("hex"),
+      "local-profile.json": randomBytes(8).toString("hex"),
     };
     for (const [name, contents] of Object.entries(current)) {
       writeFileSync(join(location.dataFolder, name), contents);
