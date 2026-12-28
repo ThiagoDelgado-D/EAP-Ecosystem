@@ -22,3 +22,12 @@ export class RecoveryKeyUnprotectedError extends Error {
     this.name = "RecoveryKeyUnprotectedError";
   }
 }
+
+export class LocalProfileUnknownError extends Error {
+  constructor() {
+    super(
+      "Cauce couldn't tell which profile its recovery key protects on this computer.",
+    );
+    this.name = "LocalProfileUnknownError";
+  }
+}

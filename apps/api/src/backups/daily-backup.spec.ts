@@ -26,6 +26,7 @@ const atHour = (day: Date, hour: number, daysLater = 0): Date =>
 describe("DailyBackup", () => {
   let dataFolder: string;
   let localFolder: string;
+  let cloudFolder: string;
   let databaseKey: string;
   let learner: LearnerDatabase;
   let places: BackupPlaces;
@@ -47,6 +48,7 @@ describe("DailyBackup", () => {
   beforeEach(async () => {
     dataFolder = mkdtempSync(join(tmpdir(), "cauce-data-"));
     localFolder = mkdtempSync(join(tmpdir(), "cauce-local-backups-"));
+    cloudFolder = mkdtempSync(join(tmpdir(), "cauce-cloud-backups-"));
     databaseKey = aDatabaseKey();
     learner = await openLearnerDatabase(dataFolder, databaseKey);
     places = generateBackupPlaces({
@@ -59,7 +61,7 @@ describe("DailyBackup", () => {
   afterEach(async () => {
     jest.useRealTimers();
     await learner.dataSource.destroy();
-    for (const folder of [dataFolder, localFolder]) {
+    for (const folder of [dataFolder, localFolder, cloudFolder]) {
       rmSync(folder, { recursive: true, force: true });
     }
   });
@@ -84,6 +86,40 @@ describe("DailyBackup", () => {
 
     expect(run).toBeUndefined();
     expect(backupsInLocalFolder()).toHaveLength(1);
+  });
+
+  it("backs up again when the second folder doesn't hold today's backup yet", async () => {
+    placeBackupIn(
+      localFolder,
+      backupTakenOn(thisMorning, { type: "daily" }, learner.learner.learnerId),
+    );
+    places = { ...places, secondFolder: cloudFolder };
+    const laterToday = atHour(thisMorning, LATE_EVENING);
+
+    await dailyBackupAt(laterToday).backUpIfDue();
+
+    expect(
+      listBackups(cloudFolder, learner.learner.learnerId).map(
+        (backup) => backup.envelope.takenAt,
+      ),
+    ).toEqual([laterToday.toISOString()]);
+  });
+
+  it("doesn't wait on a second folder it can't reach", async () => {
+    placeBackupIn(
+      localFolder,
+      backupTakenOn(thisMorning, { type: "daily" }, learner.learner.learnerId),
+    );
+    places = {
+      ...places,
+      secondFolder: join(tmpdir(), "cauce-unplugged-drive", "backups"),
+    };
+
+    const run = await dailyBackupAt(
+      atHour(thisMorning, LATE_EVENING),
+    ).backUpIfDue();
+
+    expect(run).toBeUndefined();
   });
 
   it("backs up on a new calendar day even if the last backup is a few hours old", async () => {

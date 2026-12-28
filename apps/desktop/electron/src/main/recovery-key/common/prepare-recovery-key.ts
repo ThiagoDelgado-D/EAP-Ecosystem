@@ -64,7 +64,7 @@ const startNewRecoveryKey = async (
   return { status: "pending", recoveryKey };
 };
 
-export const prepareRecoveryKey = async (
+const recoveryKeyStateFor = async (
   dependencies: PrepareRecoveryKeyDependencies,
   input: PrepareRecoveryKeyInput,
 ): Promise<RecoveryKeyState | RecoveryKeyUnprotectedError> => {
@@ -87,4 +87,18 @@ export const prepareRecoveryKey = async (
   if (storage.hasWrappedKey()) return { status: "confirmed" };
 
   return startNewRecoveryKey(dependencies, input);
+};
+
+export const prepareRecoveryKey = async (
+  dependencies: PrepareRecoveryKeyDependencies,
+  input: PrepareRecoveryKeyInput,
+): Promise<RecoveryKeyState | RecoveryKeyUnprotectedError> => {
+  const state = await recoveryKeyStateFor(dependencies, input);
+  if (state instanceof RecoveryKeyUnprotectedError) return state;
+
+  const { storage } = dependencies;
+  if (storage.readProfileId() !== input.profileId) {
+    storage.writeProfileId(input.profileId);
+  }
+  return state;
 };

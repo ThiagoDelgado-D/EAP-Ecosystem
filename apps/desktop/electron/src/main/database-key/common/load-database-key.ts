@@ -10,6 +10,7 @@ import {
 } from "./database-key.errors.js";
 import { isDatabaseKey } from "./database-key-format.js";
 import type { DatabaseKeyStorage } from "./database-key-storage.port.js";
+import { storeDatabaseKey } from "./store-database-key.js";
 
 export interface LoadDatabaseKeyDependencies {
   keystore: Keystore;
@@ -32,19 +33,6 @@ const decryptKey = async (
   } catch {
     return undefined;
   }
-};
-
-const storeDatabaseKey = async (
-  { keystore, storage }: LoadDatabaseKeyDependencies,
-  key: string,
-): Promise<void | KeystoreUnavailableError> => {
-  const encrypted = await keystore.encrypt(key);
-  if (!keystore.protects(encrypted)) return new KeystoreUnavailableError();
-
-  storage.writeStoredKey({
-    backend: keystore.backend(),
-    encryptedKey: encrypted,
-  });
 };
 
 const readDatabaseKey = async (

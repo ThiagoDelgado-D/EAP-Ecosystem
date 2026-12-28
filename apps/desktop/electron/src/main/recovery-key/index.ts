@@ -10,6 +10,10 @@ import { prepareRecoveryKey as prepareRecoveryKeyWith } from "./common/prepare-r
 import type { RecoveryKeyUnprotectedError } from "./common/recovery-key.errors.js";
 import { replaceRecoveryKey as replaceRecoveryKeyWith } from "./common/replace-recovery-key.js";
 import {
+  unwrapAppDatabaseKey as unwrapAppDatabaseKeyWith,
+  type UnwrapAppDatabaseKeyError,
+} from "./common/unwrap-app-database-key.js";
+import {
   unwrapDatabaseKey as unwrapDatabaseKeyWith,
   type UnwrapDatabaseKeyError,
 } from "./common/unwrap-database-key.js";
@@ -22,12 +26,17 @@ import { recoveryKeyFrom } from "./common/recovery-key-words.js";
 
 export { readRecoveryKey } from "./common/recovery-key-words.js";
 export {
+  LocalProfileUnknownError,
   RecoveryKeyMismatchError,
   RecoveryKeyUnprotectedError,
   WrappedKeyUnreadableError,
 } from "./common/recovery-key.errors.js";
 export { wrappedDatabaseKeyFrom as readWrappedDatabaseKey } from "./common/wrapped-key-format.js";
-export type { RecoveryKeyFiles } from "./adapters/recovery-key-files.js";
+export {
+  LOCAL_PROFILE_FILE,
+  type RecoveryKeyFiles,
+} from "./adapters/recovery-key-files.js";
+export type { UnwrapAppDatabaseKeyError } from "./common/unwrap-app-database-key.js";
 export type { UnwrapDatabaseKeyError } from "./common/unwrap-database-key.js";
 export type {
   RecoveryKey,
@@ -87,3 +96,14 @@ export const unwrapDatabaseKey = (
     { crypto: nodeRecoveryKeyCrypto },
     { wrapped, recoveryKey, profileId },
   );
+
+export const unwrapAppDatabaseKey = (
+  files: RecoveryKeyFiles,
+  recoveryKey: RecoveryKey,
+): string | UnwrapAppDatabaseKeyError =>
+  unwrapAppDatabaseKeyWith(
+    { storage: recoveryKeyFiles(files), crypto: nodeRecoveryKeyCrypto },
+    recoveryKey,
+  );
+
+export { writeLocalProfile as recordLocalProfile } from "./adapters/recovery-key-files.js";

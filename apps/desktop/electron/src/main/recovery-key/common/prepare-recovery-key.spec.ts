@@ -144,5 +144,38 @@ describe("prepareRecoveryKey", () => {
     expect(state).toEqual(new RecoveryKeyUnprotectedError());
     expect(storage.hasPendingKey()).toBe(false);
     expect(storage.hasWrappedKey()).toBe(false);
+    expect(storage.readProfileId()).toBeUndefined();
+  });
+
+  it("should record the profile its wrapped key belongs to", async () => {
+    const storage = new FakeRecoveryKeyStorage();
+    const profileOfThisComputer = randomUUID();
+
+    await prepareRecoveryKey(
+      {
+        keystore: new FakeKeystore(),
+        storage,
+        crypto: new FakeRecoveryKeyCrypto([newSecret()]),
+      },
+      { databaseKey: newDatabaseKey(), profileId: profileOfThisComputer },
+    );
+
+    expect(storage.readProfileId()).toBe(profileOfThisComputer);
+  });
+
+  it("should record the profile of a recovery key confirmed before it was kept", async () => {
+    const storage = new FakeRecoveryKeyStorage({ format: 1 });
+    const profileOfThisComputer = randomUUID();
+
+    await prepareRecoveryKey(
+      {
+        keystore: new FakeKeystore(),
+        storage,
+        crypto: new FakeRecoveryKeyCrypto(),
+      },
+      { databaseKey: newDatabaseKey(), profileId: profileOfThisComputer },
+    );
+
+    expect(storage.readProfileId()).toBe(profileOfThisComputer);
   });
 });

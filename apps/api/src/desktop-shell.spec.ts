@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { jest } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { LocalProfileAlreadyExistsError } from "@user/application";
 import type { ApiMessage, ShellMessage } from "desktop-channel";
 import {
   BackupPlacesTimeoutError,
@@ -43,6 +44,7 @@ class FakeShellPort implements ShellPort {
 const shellBackups = () => ({
   backUpAfterNewRecoveryKey: jest.fn(() => Promise.resolve()),
   useSecondFolder: jest.fn<(folder: string) => void>(),
+  backUpIfDue: jest.fn(() => Promise.resolve()),
 });
 
 const unusedLocalAccess: LocalAccess = {
@@ -130,6 +132,85 @@ describe("connectToShell", () => {
     shell.send({ type: "second-backup-folder", folder: chosenCloudFolder });
 
     expect(backups.useSecondFolder).toHaveBeenCalledWith(chosenCloudFolder);
+  });
+
+  it("should back up right after the shell hands over a second folder", () => {
+    const chosenExternalDrive = join(tmpdir(), "media", "usb", "Cauce");
+    const backups = shellBackups();
+    connectToShell(app, shell, unusedLocalAccess, backups);
+
+    shell.send({ type: "second-backup-folder", folder: chosenExternalDrive });
+
+    expect(backups.backUpIfDue).toHaveBeenCalledTimes(1);
+    expect(backups.useSecondFolder.mock.invocationCallOrder[0]).toBeLessThan(
+      backups.backUpIfDue.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("should back up right after it answers the shell with a new profile's session", async () => {
+    const backups = shellBackups();
+    connectToShell(
+      app,
+      shell,
+      {
+        ...unusedLocalAccess,
+        createProfile: () =>
+          Promise.resolve({
+            refreshToken: randomBytes(32).toString("hex"),
+            profileId: randomUUID(),
+          }),
+      },
+      backups,
+    );
+    const answering = shell.nextMessage();
+
+    shell.send({ type: "create-profile", profile: { firstName: "Begoña" } });
+    await answering;
+
+    expect(backups.backUpIfDue).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not back up when the shell's new profile is refused", async () => {
+    const backups = shellBackups();
+    connectToShell(
+      app,
+      shell,
+      {
+        ...unusedLocalAccess,
+        createProfile: () =>
+          Promise.resolve(new LocalProfileAlreadyExistsError()),
+      },
+      backups,
+    );
+    const answering = shell.nextMessage();
+
+    shell.send({ type: "create-profile", profile: { firstName: "Joaquín" } });
+    await answering;
+
+    expect(backups.backUpIfDue).not.toHaveBeenCalled();
+  });
+
+  it("should not back up when it only opens the existing profile's session", async () => {
+    const backups = shellBackups();
+    connectToShell(
+      app,
+      shell,
+      {
+        ...unusedLocalAccess,
+        openSession: () =>
+          Promise.resolve({
+            refreshToken: randomBytes(32).toString("hex"),
+            profileId: randomUUID(),
+          }),
+      },
+      backups,
+    );
+    const answering = shell.nextMessage();
+
+    shell.send({ type: "session-request" });
+    await answering;
+
+    expect(backups.backUpIfDue).not.toHaveBeenCalled();
   });
 
   it("should do nothing when the API runs without a shell", () => {
