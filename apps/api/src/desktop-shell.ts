@@ -116,9 +116,15 @@ export const connectToShell = (
       return;
     }
     if (isLocalAccessRequest(data)) {
-      void answerLocalAccess(data, access).then((answer) =>
-        shell.postMessage(answer),
-      );
+      void answerLocalAccess(data, access).then((answer) => {
+        shell.postMessage(answer);
+        if (data.type !== "create-profile" || answer.type !== "session") return;
+        backups
+          .backUpIfDue()
+          .catch((error: unknown) =>
+            logger.error("The backup of the new profile failed", error),
+          );
+      });
     }
   });
 
