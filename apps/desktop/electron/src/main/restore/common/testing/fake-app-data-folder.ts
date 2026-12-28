@@ -1,6 +1,7 @@
 import type { AppDataFolder } from "../app-data-folder.port.js";
 
-export type AppDataFolderStep = "staged" | "set aside" | "placed" | "discarded";
+export type AppDataFolderStep =
+  "staged" | "set aside" | "placed" | "brought back" | "discarded";
 
 export interface AppDataFolderFailures {
   staging?: boolean;
@@ -32,6 +33,11 @@ export class FakeAppDataFolder implements AppDataFolder {
   placeStagedBackup(): boolean {
     if (this.failures.placing) return false;
     this.steps.push("placed");
+    return true;
+  }
+
+  bringBackCurrentData(): boolean {
+    this.steps.push("brought back");
     return true;
   }
 
