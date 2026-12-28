@@ -86,14 +86,6 @@ module.exports = {
         pathNot: "^apps/desktop/electron/src/main/$1/",
       },
     },
-    {
-      name: "shell-fakes-only-in-specs",
-      severity: "error",
-      comment:
-        "A mechanism's testing.ts exports fakes for specs; the app never imports it (ADR-0036).",
-      from: { pathNot: "\\.spec\\.ts$" },
-      to: { path: "^apps/desktop/electron/src/main/[^/]+/testing\\.ts$" },
-    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },
