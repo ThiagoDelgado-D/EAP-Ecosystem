@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { SHELL_SCREEN_SCHEME } from "../../screens/recovery-key/contract.js";
-import type { SenderFrame } from "../bridge-channel/index.js";
+import { SHELL_SCREEN_SCHEME } from "../../../screens/recovery-key/contract.js";
+import type { SenderFrame } from "../../bridge-channel/index.js";
 
 export const SHELL_SCREEN_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";

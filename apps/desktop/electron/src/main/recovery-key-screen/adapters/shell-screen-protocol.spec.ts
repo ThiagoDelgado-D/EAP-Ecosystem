@@ -4,7 +4,7 @@ import {
   isFromRecoveryKeyScreen,
   SHELL_SCREEN_POLICY,
   shellScreenFile,
-} from "./shell-screen-policy.js";
+} from "./shell-screen-protocol.js";
 
 const screensFolder = join("opt", "cauce", "screens");
 
