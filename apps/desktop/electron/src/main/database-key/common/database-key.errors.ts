@@ -39,6 +39,22 @@ export class KeystoreTimeoutError extends Error {
   }
 }
 
+export class RecoveryKeyRejectedError extends Error {
+  constructor() {
+    super("These words don't open Cauce's database. Check them and try again.");
+    this.name = "RecoveryKeyRejectedError";
+  }
+}
+
+export class UnlockUnavailableError extends Error {
+  constructor() {
+    super(
+      "Cauce can't unlock its database with the recovery key on this computer, because the copy of its key that the words protect is missing.",
+    );
+    this.name = "UnlockUnavailableError";
+  }
+}
+
 export type DatabaseKeyError =
   | KeystoreUnavailableError
   | KeystoreChangedError
