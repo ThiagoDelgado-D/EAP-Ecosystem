@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { FakeKeystore } from "../../keystore/testing.js";
+import { FakeKeystore } from "../../keystore/index.js";
 import { opensDatabaseKey } from "./opens-database-key.js";
 import { prepareRecoveryKey } from "./prepare-recovery-key.js";
 import { RecoveryKeyUnprotectedError } from "./recovery-key.errors.js";

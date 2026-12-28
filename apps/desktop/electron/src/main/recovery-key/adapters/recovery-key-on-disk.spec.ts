@@ -20,7 +20,7 @@ import {
   type RecoveryKeyFiles,
   type RecoveryKeyState,
 } from "../index.js";
-import { FakeKeystore } from "../../keystore/testing.js";
+import { FakeKeystore } from "../../keystore/index.js";
 
 const pendingKeyOf = (
   state: RecoveryKeyState | RecoveryKeyUnprotectedError,

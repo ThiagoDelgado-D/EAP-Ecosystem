@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { FakeKeystore } from "../../keystore/testing.js";
+import { FakeKeystore } from "../../keystore/index.js";
 import { KeystoreUnavailableError } from "./database-key.errors.js";
 import { storeDatabaseKey } from "./store-database-key.js";
 import { FakeDatabaseKeyStorage } from "./testing/fake-database-key-storage.js";

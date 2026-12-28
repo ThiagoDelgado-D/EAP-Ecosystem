@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DatabaseKeyLocation } from "../../database-key/index.js";
-import { FakeKeystore } from "../../keystore/testing.js";
+import { FakeKeystore } from "../../keystore/index.js";
 import { databaseKeyStore } from "./database-key-store.js";
 
 describe("databaseKeyStore", () => {
