@@ -1,4 +1,4 @@
-import type { BridgeEvent, BridgeRegistry } from "../bridge-channel/index.js";
+import type { BridgeEvent, BridgeRegistry } from "../bridge-registry.port.js";
 
 type Listener = Parameters<BridgeRegistry["handle"]>[1];
 

@@ -6,7 +6,7 @@ import {
   RecoveryKeyScreenSenderRefusedError,
   registerRecoveryKeyScreen,
 } from "./register-recovery-key-screen.js";
-import { FakeBridgeRegistry } from "../testing/fake-bridge-registry.js";
+import { FakeBridgeRegistry } from "../bridge-channel/testing.js";
 
 const fromRecoveryKeyScreen: BridgeEvent = {
   senderFrame: { parent: null, url: "cauce-shell://recovery-key/index.html" },

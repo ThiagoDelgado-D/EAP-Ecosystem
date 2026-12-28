@@ -6,7 +6,7 @@ import {
   BridgeSenderRefusedError,
   registerHostBridge,
 } from "./register-host-bridge.js";
-import { FakeBridgeRegistry } from "./testing/fake-bridge-registry.js";
+import { FakeBridgeRegistry } from "./bridge-channel/testing.js";
 
 const appOrigin = "http://127.0.0.1:51234";
 const fromAppWindow: BridgeEvent = {
