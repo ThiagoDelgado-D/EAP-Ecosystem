@@ -64,8 +64,11 @@ module.exports = {
       name: "shell-common-code-borrows-only-types",
       severity: "error",
       comment:
-        "A mechanism's common/ folder takes only types from another mechanism's door, since a door also exports adapters; a type import loads nothing when the shell runs (ADR-0036).",
-      from: { path: "^apps/desktop/electron/src/main/([^/]+)/common/" },
+        "A mechanism's common/ folder takes only types from another mechanism's door, since a door also exports adapters; a type import loads nothing when the shell runs (ADR-0036). Its specs are test code and may take another mechanism's fakes from its door (ADR-0036, 2026-12-28 revision).",
+      from: {
+        path: "^apps/desktop/electron/src/main/([^/]+)/common/",
+        pathNot: "\\.spec\\.ts$",
+      },
       to: {
         path: "^apps/desktop/electron/src/main/[^/]+/index\\.ts$",
         pathNot: "^apps/desktop/electron/src/main/$1/",
