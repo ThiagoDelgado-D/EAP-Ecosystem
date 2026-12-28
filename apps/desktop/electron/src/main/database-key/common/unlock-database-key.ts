@@ -1,10 +1,11 @@
 import type { Keystore } from "../../keystore/index.js";
 import type { RecoveryKey } from "../../recovery-key/index.js";
 import type { AppKeyUnwrapper } from "./app-key-unwrapper.port.js";
-import type {
-  KeystoreUnavailableError,
-  RecoveryKeyRejectedError,
-  UnlockUnavailableError,
+import {
+  KeystoreNotSavedError,
+  type KeystoreUnavailableError,
+  type RecoveryKeyRejectedError,
+  type UnlockUnavailableError,
 } from "./database-key.errors.js";
 import type { DatabaseKeyStorage } from "./database-key-storage.port.js";
 import { storeDatabaseKey } from "./store-database-key.js";
@@ -16,7 +17,10 @@ export interface UnlockDatabaseKeyDependencies {
 }
 
 export type UnlockDatabaseKeyError =
-  RecoveryKeyRejectedError | UnlockUnavailableError | KeystoreUnavailableError;
+  | RecoveryKeyRejectedError
+  | UnlockUnavailableError
+  | KeystoreUnavailableError
+  | KeystoreNotSavedError;
 
 export const unlockDatabaseKey = async (
   { unwrapper, keystore, storage }: UnlockDatabaseKeyDependencies,
@@ -27,6 +31,7 @@ export const unlockDatabaseKey = async (
 
   const stored = await storeDatabaseKey({ keystore, storage }, databaseKey);
   if (stored instanceof Error) return stored;
+  if (!(await keystore.waitUntilSaved())) return new KeystoreNotSavedError();
 
   return databaseKey;
 };
