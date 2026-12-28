@@ -30,6 +30,14 @@ interface LocalProfileFile {
 const profileFileNextTo = (wrappedKeyFile: string): string =>
   join(dirname(wrappedKeyFile), LOCAL_PROFILE_FILE);
 
+export const writeLocalProfile = (
+  wrappedKeyFile: string,
+  profileId: string,
+): void => {
+  const stored: LocalProfileFile = { profileId };
+  writePrivateFile(profileFileNextTo(wrappedKeyFile), JSON.stringify(stored));
+};
+
 const isLocalProfileFile = (value: unknown): value is LocalProfileFile =>
   typeof value === "object" &&
   value !== null &&
@@ -72,8 +80,5 @@ export const recoveryKeyFiles = ({
     const stored = readJsonFile(profileFileNextTo(wrappedKeyFile));
     return isLocalProfileFile(stored) ? stored.profileId : undefined;
   },
-  writeProfileId: (profileId) => {
-    const stored: LocalProfileFile = { profileId };
-    writePrivateFile(profileFileNextTo(wrappedKeyFile), JSON.stringify(stored));
-  },
+  writeProfileId: (profileId) => writeLocalProfile(wrappedKeyFile, profileId),
 });

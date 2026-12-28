@@ -10,7 +10,10 @@ import {
 import { basename, dirname, join } from "node:path";
 import { BACKUP_FILES } from "backup-envelope";
 import { databaseFiles } from "../../private-files/index.js";
-import { LOCAL_PROFILE_FILE } from "../../recovery-key/index.js";
+import {
+  LOCAL_PROFILE_FILE,
+  recordLocalProfile,
+} from "../../recovery-key/index.js";
 import type { AppDataFolder } from "../common/app-data-folder.port.js";
 
 export interface AppDataLocation {
@@ -105,13 +108,14 @@ export const appDataFiles = ({
       return true;
     },
 
-    placeStagedBackup: () => {
+    placeStagedBackup: (profileId) => {
       const placed: MovedFile[] = [];
       try {
         for (const { at, to } of staged) {
           renameSync(at, to);
           placed.push({ from: at, to });
         }
+        recordLocalProfile(wrappedKeyFile, profileId);
         return true;
       } catch {
         moveBack(placed);

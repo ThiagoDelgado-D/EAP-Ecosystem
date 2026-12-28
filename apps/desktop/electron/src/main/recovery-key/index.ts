@@ -106,7 +106,4 @@ export const unwrapAppDatabaseKey = (
     recoveryKey,
   );
 
-export const recordLocalProfile = (
-  files: RecoveryKeyFiles,
-  profileId: string,
-): void => recoveryKeyFiles(files).writeProfileId(profileId);
+export { writeLocalProfile as recordLocalProfile } from "./adapters/recovery-key-files.js";

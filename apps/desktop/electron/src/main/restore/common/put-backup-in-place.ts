@@ -35,6 +35,7 @@ export type PutBackupInPlaceError =
 const placeBackup = (
   dataFolder: AppDataFolder,
   backup: string,
+  profileId: string,
   now: Date,
 ): boolean => {
   if (!dataFolder.stageBackup(backup)) {
@@ -45,7 +46,7 @@ const placeBackup = (
     dataFolder.discardStagedBackup();
     return false;
   }
-  if (!dataFolder.placeStagedBackup()) {
+  if (!dataFolder.placeStagedBackup(profileId)) {
     dataFolder.bringBackCurrentData();
     dataFolder.discardStagedBackup();
     return false;
@@ -74,7 +75,9 @@ export const putBackupInPlace = async (
     return new BackupUnusableError();
   }
 
-  if (!placeBackup(dataFolder, backup, now)) return new BackupNotPlacedError();
+  if (!placeBackup(dataFolder, backup, recovered.envelope.profileId, now)) {
+    return new BackupNotPlacedError();
+  }
 
   const kept = await keyStore.keep(recovered.databaseKey);
   if (!kept) return new BackupKeyNotKeptError();
