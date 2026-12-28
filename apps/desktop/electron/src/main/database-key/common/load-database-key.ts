@@ -87,13 +87,23 @@ const createDatabaseKey = async (
   return key;
 };
 
+const readOrStartOver = async (
+  dependencies: LoadDatabaseKeyDependencies,
+): Promise<string | DatabaseKeyError> => {
+  const key = await readDatabaseKey(dependencies);
+  if (!(key instanceof DatabaseKeyUnreadableError)) return key;
+  if (dependencies.storage.hasDatabase()) return key;
+
+  return createDatabaseKey(dependencies);
+};
+
 export const loadDatabaseKey = async (
   dependencies: LoadDatabaseKeyDependencies,
 ): Promise<string | DatabaseKeyError> => {
   const { keystore, storage } = dependencies;
   if (!(await isProtected(keystore))) return new KeystoreUnavailableError();
 
-  if (storage.hasStoredKey()) return readDatabaseKey(dependencies);
+  if (storage.hasStoredKey()) return readOrStartOver(dependencies);
 
   if (storage.hasDatabase()) return new DatabaseKeyMissingError();
 

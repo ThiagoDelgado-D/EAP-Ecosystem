@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FakeKeystore } from "../../keystore/testing.js";
 import {
   DatabaseKeyMissingError,
+  DatabaseKeyUnreadableError,
   KeystoreChangedError,
   KeystoreNotSavedError,
 } from "./database-key.errors.js";
@@ -75,6 +76,39 @@ describe("loadDatabaseKey", () => {
     });
 
     expect(key).toBe(earlierKey);
+    expect(storage.writes).toBe(0);
+  });
+
+  it("should start over with a new key when an abrupt close lost the keystore's key before any database", async () => {
+    const newKey = generatedDatabaseKey();
+    const storage = new FakeDatabaseKeyStorage({
+      backend: "gnome_libsecret",
+      encryptedKey: randomBytes(48),
+    });
+
+    const key = await loadDatabaseKey({
+      keystore: new FakeKeystore(),
+      storage,
+      crypto: new FakeDatabaseKeyCrypto(newKey),
+    });
+
+    expect(key).toBe(newKey);
+    expect(storage.writes).toBe(1);
+  });
+
+  it("should not replace an unreadable key once a database depends on it", async () => {
+    const storage = new FakeDatabaseKeyStorage(
+      { backend: "kwallet6", encryptedKey: randomBytes(32) },
+      true,
+    );
+
+    const outcome = await loadDatabaseKey({
+      keystore: new FakeKeystore({ backend: "kwallet6" }),
+      storage,
+      crypto: new FakeDatabaseKeyCrypto(generatedDatabaseKey()),
+    });
+
+    expect(outcome).toBeInstanceOf(DatabaseKeyUnreadableError);
     expect(storage.writes).toBe(0);
   });
 
