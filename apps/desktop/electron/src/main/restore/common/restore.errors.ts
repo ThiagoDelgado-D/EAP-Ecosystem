@@ -24,3 +24,21 @@ export class BackupFromNewerVersionError extends Error {
     this.name = "BackupFromNewerVersionError";
   }
 }
+
+export class RestoreUnavailableError extends Error {
+  constructor() {
+    super(
+      "This installation of Cauce can't restore backups because a file it needs is missing. Reinstall Cauce, then try again.",
+    );
+    this.name = "RestoreUnavailableError";
+  }
+}
+
+export class BackupKeyNotKeptError extends Error {
+  constructor() {
+    super(
+      "The backup is in place, but this computer couldn't keep its key. Cauce will ask for your recovery key the next time it starts.",
+    );
+    this.name = "BackupKeyNotKeptError";
+  }
+}
