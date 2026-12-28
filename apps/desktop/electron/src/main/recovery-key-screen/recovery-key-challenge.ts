@@ -1,23 +1,32 @@
-import { randomInt } from "node:crypto";
 import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
   RecoveryKeyScreenMode,
 } from "../../screens/recovery-key/contract.js";
 import type { RecoveryKey } from "../recovery-key/index.js";
+import type { RandomPosition } from "./common/random-position.port.js";
 
 export const WORDS_TO_TYPE_BACK = 3;
 
 export const RECOVERY_KEY_WORDS = 12;
 
+export interface ChallengeForDependencies {
+  randomPosition: RandomPosition;
+}
+
+export interface ChallengeForInput {
+  recoveryKey: RecoveryKey;
+  mode: Exclude<RecoveryKeyScreenMode, "test">;
+}
+
 export const challengeFor = (
-  recoveryKey: RecoveryKey,
-  mode: Exclude<RecoveryKeyScreenMode, "test">,
+  { randomPosition }: ChallengeForDependencies,
+  { recoveryKey, mode }: ChallengeForInput,
 ): RecoveryKeyChallenge => {
   const words = recoveryKey.words.split(" ");
   const positions = new Set<number>();
   while (positions.size < WORDS_TO_TYPE_BACK) {
-    positions.add(randomInt(1, words.length + 1));
+    positions.add(randomPosition.among(words.length));
   }
   return { mode, words, positions: [...positions].sort((a, b) => a - b) };
 };
