@@ -11,6 +11,7 @@ import {
   type RecoveryKeyHost,
   type RecoveryKeyWindow,
 } from "./recovery-key-host.js";
+import { FakeRandomPosition } from "./common/testing/fake-random-position.js";
 
 class FakeRecoveryKeyWindow implements RecoveryKeyWindow {
   focused = 0;
@@ -67,6 +68,7 @@ describe("recoveryKeyHost", () => {
         windows.push(window);
         return window;
       },
+      randomPosition: new FakeRandomPosition([4, 11, 4, 7]),
     });
   });
 

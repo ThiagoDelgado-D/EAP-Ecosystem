@@ -15,7 +15,7 @@ import {
   RECOVERY_KEY_WORDS,
   testChallenge,
 } from "./common/recovery-key-challenge.js";
-import { nodeRandomPosition } from "./adapters/node-random-position.js";
+import type { RandomPosition } from "./common/random-position.port.js";
 
 export interface RecoveryKeyWindow {
   focus(): void;
@@ -30,6 +30,7 @@ export interface RecoveryKeyHostDependencies {
   replace(recoveryKey: RecoveryKey, profileId: string): void;
   announceNewRecoveryKey(): void;
   openWindow(): RecoveryKeyWindow;
+  randomPosition: RandomPosition;
 }
 
 export interface RecoveryKeyScreenHandlers {
@@ -148,7 +149,7 @@ export const recoveryKeyHost = (
         return Promise.resolve(state ? "confirmed" : "closed");
       }
       const challenge = challengeFor(
-        { randomPosition: nodeRandomPosition },
+        { randomPosition: dependencies.randomPosition },
         { recoveryKey: state.recoveryKey, mode: "show" },
       );
       return open({
@@ -185,7 +186,7 @@ export const recoveryKeyHost = (
       if (!replacedProfileId) return Promise.resolve("closed");
       const newRecoveryKey = generateRecoveryKey();
       const challenge = challengeFor(
-        { randomPosition: nodeRandomPosition },
+        { randomPosition: dependencies.randomPosition },
         { recoveryKey: newRecoveryKey, mode: "replace" },
       );
       return open({
