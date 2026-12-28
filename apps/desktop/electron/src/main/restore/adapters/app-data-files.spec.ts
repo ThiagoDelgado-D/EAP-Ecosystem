@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -25,6 +25,7 @@ describe("appDataFiles", () => {
   let location: AppDataLocation;
   let backupDatabase: Buffer;
   let backupWrappedKey: string;
+  let profileOfTheBackup: string;
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "cauce-restore-"));
@@ -39,6 +40,7 @@ describe("appDataFiles", () => {
     backup = join(root, "cauce-backup-chosen");
     mkdirSync(backup);
     backupDatabase = randomBytes(4096);
+    profileOfTheBackup = randomUUID();
     backupWrappedKey = JSON.stringify({ salt: randomBytes(8).toString("hex") });
     writeFileSync(join(backup, BACKUP_FILES.database), backupDatabase);
     writeFileSync(join(backup, BACKUP_FILES.wrappedKey), backupWrappedKey);
@@ -55,6 +57,7 @@ describe("appDataFiles", () => {
       "cauce.db-shm": randomBytes(8).toString("hex"),
       "database-key.json": randomBytes(8).toString("hex"),
       "wrapped-database-key.json": randomBytes(8).toString("hex"),
+      "local-profile.json": randomBytes(8).toString("hex"),
     };
     for (const [name, contents] of Object.entries(current)) {
       writeFileSync(join(location.dataFolder, name), contents);
@@ -73,13 +76,18 @@ describe("appDataFiles", () => {
 
     expect(dataFolder.stageBackup(backup)).toBe(true);
     expect(dataFolder.setAsideCurrentData(new Date())).toBe(true);
-    expect(dataFolder.placeStagedBackup()).toBe(true);
+    expect(dataFolder.placeStagedBackup(profileOfTheBackup)).toBe(true);
 
     expect(readFileSync(location.databasePath)).toEqual(backupDatabase);
     expect(readFileSync(location.wrappedKeyFile, "utf8")).toBe(
       backupWrappedKey,
     );
     expect(existsSync(location.keyFile)).toBe(false);
+    expect(
+      JSON.parse(
+        readFileSync(join(location.dataFolder, "local-profile.json"), "utf8"),
+      ),
+    ).toEqual({ profileId: profileOfTheBackup });
     const [aside] = setAsideFolders();
     for (const [name, contents] of Object.entries(current)) {
       expect(readFileSync(join(location.dataFolder, aside, name), "utf8")).toBe(
@@ -98,7 +106,7 @@ describe("appDataFiles", () => {
 
     dataFolder.stageBackup(backup);
     expect(dataFolder.setAsideCurrentData(new Date())).toBe(true);
-    dataFolder.placeStagedBackup();
+    dataFolder.placeStagedBackup(profileOfTheBackup);
 
     expect(setAsideFolders()).toEqual([]);
     expect(readFileSync(location.databasePath)).toEqual(backupDatabase);
@@ -111,7 +119,7 @@ describe("appDataFiles", () => {
 
       dataFolder.stageBackup(backup);
       dataFolder.setAsideCurrentData(new Date());
-      dataFolder.placeStagedBackup();
+      dataFolder.placeStagedBackup(profileOfTheBackup);
 
       expect(statSync(location.databasePath).mode & 0o777).toBe(0o600);
       expect(statSync(location.wrappedKeyFile).mode & 0o777).toBe(0o600);

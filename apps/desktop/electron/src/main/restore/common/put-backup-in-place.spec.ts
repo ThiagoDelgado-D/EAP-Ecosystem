@@ -92,6 +92,7 @@ describe("putBackupInPlace", () => {
     expect(result).toBeUndefined();
     expect(dataFolder.steps).toEqual(["staged", "set aside", "placed"]);
     expect(dataFolder.stagedFrom).toBe(backup);
+    expect(dataFolder.recordedProfile).toBe(recovered.envelope.profileId);
     expect(keyStore.kept).toEqual([recovered.databaseKey]);
   });
 

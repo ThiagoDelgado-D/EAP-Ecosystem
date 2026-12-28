@@ -8,6 +8,7 @@ export class FakeRecoveryKeyStorage implements RecoveryKeyStorage {
   constructor(
     private wrapped: unknown = undefined,
     private pending: StoredPendingKey | undefined = undefined,
+    private profileId: string | undefined = undefined,
   ) {}
 
   hasWrappedKey(): boolean {
@@ -36,5 +37,13 @@ export class FakeRecoveryKeyStorage implements RecoveryKeyStorage {
 
   removePendingKey(): void {
     this.pending = undefined;
+  }
+
+  readProfileId(): string | undefined {
+    return this.profileId;
+  }
+
+  writeProfileId(profileId: string): void {
+    this.profileId = profileId;
   }
 }
