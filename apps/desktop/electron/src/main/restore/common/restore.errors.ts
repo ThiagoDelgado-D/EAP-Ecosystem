@@ -42,3 +42,12 @@ export class BackupKeyNotKeptError extends Error {
     this.name = "BackupKeyNotKeptError";
   }
 }
+
+export class BackupNotPlacedError extends Error {
+  constructor() {
+    super(
+      "Cauce couldn't put this backup in place, and nothing on this computer changed. Try again.",
+    );
+    this.name = "BackupNotPlacedError";
+  }
+}
