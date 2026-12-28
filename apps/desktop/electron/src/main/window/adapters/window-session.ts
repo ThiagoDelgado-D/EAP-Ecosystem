@@ -3,10 +3,18 @@ import type { CookieJar } from "../common/cookie-jar.port.js";
 
 export const WINDOW_PARTITION = "cauce-window";
 
+export interface PlaceRefreshCookieDependencies {
+  cookies: CookieJar;
+}
+
+export interface RefreshCookieInput {
+  appOrigin: string;
+  refreshToken: string;
+}
+
 export const placeRefreshCookie = (
-  cookies: CookieJar,
-  appOrigin: string,
-  refreshToken: string,
+  { cookies }: PlaceRefreshCookieDependencies,
+  { appOrigin, refreshToken }: RefreshCookieInput,
 ): Promise<void> =>
   cookies.set({
     url: `${appOrigin}${REFRESH_COOKIE.path}`,

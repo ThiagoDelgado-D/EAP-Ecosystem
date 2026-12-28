@@ -27,7 +27,10 @@ describe("placeRefreshCookie", () => {
     const jar = recordingJar();
     const launchRefreshToken = randomBytes(32).toString("hex");
 
-    await placeRefreshCookie(jar, appOrigin, launchRefreshToken);
+    await placeRefreshCookie(
+      { cookies: jar },
+      { appOrigin, refreshToken: launchRefreshToken },
+    );
 
     expect(jar.placed).toEqual([
       expect.objectContaining({
@@ -42,7 +45,10 @@ describe("placeRefreshCookie", () => {
   it("should keep the cookie away from the page's scripts and other sites", async () => {
     const jar = recordingJar();
 
-    await placeRefreshCookie(jar, appOrigin, randomBytes(32).toString("hex"));
+    await placeRefreshCookie(
+      { cookies: jar },
+      { appOrigin, refreshToken: randomBytes(32).toString("hex") },
+    );
 
     expect(jar.placed[0]).toMatchObject({ httpOnly: true, sameSite: "strict" });
   });
@@ -50,7 +56,10 @@ describe("placeRefreshCookie", () => {
   it("should end the cookie with the window instead of giving it an expiry", async () => {
     const jar = recordingJar();
 
-    await placeRefreshCookie(jar, appOrigin, randomBytes(32).toString("hex"));
+    await placeRefreshCookie(
+      { cookies: jar },
+      { appOrigin, refreshToken: randomBytes(32).toString("hex") },
+    );
 
     expect(jar.placed[0].expirationDate).toBeUndefined();
   });

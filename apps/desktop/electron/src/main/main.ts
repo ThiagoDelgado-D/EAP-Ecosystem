@@ -159,9 +159,8 @@ app
     const windowSession = session.fromPartition(WINDOW_PARTITION);
     const placeSession = (refreshToken: string) =>
       placeRefreshCookie(
-        windowSession.cookies,
-        runningApi.origin,
-        refreshToken,
+        { cookies: windowSession.cookies },
+        { appOrigin: runningApi.origin, refreshToken },
       );
     if (launchAnswer.type === "session") {
       await placeSession(launchAnswer.refreshToken);
