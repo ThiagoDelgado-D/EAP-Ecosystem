@@ -10,7 +10,7 @@ import {
   isForeignLoopback,
   isPermissionGranted,
   withContentSecurityFloor,
-} from "./window-policy.js";
+} from "../../window-policy.js";
 
 export const lockedDownPreferences: WebPreferences = {
   sandbox: true,
