@@ -1,4 +1,4 @@
-import type { SenderFrame } from "./bridge-channel/index.js";
+import type { SenderFrame } from "../common/bridge-registry.port.js";
 
 const originOf = (url: string): string | undefined => {
   try {

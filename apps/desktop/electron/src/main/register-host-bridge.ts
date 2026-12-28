@@ -1,6 +1,8 @@
 import { HOST_OPERATIONS, type HostOperation } from "desktop-channel";
-import type { BridgeRegistry } from "./bridge-channel/index.js";
-import { isFromAppWindow } from "./bridge-sender.js";
+import {
+  isFromAppWindow,
+  type BridgeRegistry,
+} from "./bridge-channel/index.js";
 import type { BridgeHandlers } from "./host-bridge.js";
 
 export class BridgeSenderRefusedError extends Error {
