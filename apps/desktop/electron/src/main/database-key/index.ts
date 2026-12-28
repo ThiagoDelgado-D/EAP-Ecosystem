@@ -28,6 +28,7 @@ export {
   DatabaseKeyMissingError,
   DatabaseKeyUnreadableError,
   KeystoreChangedError,
+  KeystoreNotSavedError,
   KeystoreTimeoutError,
   KeystoreUnavailableError,
   RecoveryKeyRejectedError,

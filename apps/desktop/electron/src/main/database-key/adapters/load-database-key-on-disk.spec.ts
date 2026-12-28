@@ -126,6 +126,7 @@ describe("loadDatabaseKey", () => {
 
   it("should refuse a stored key that the keystore didn't really protect", async () => {
     await loadDatabaseKey(new FakeKeystore(), location);
+    writeFileSync(location.databasePath, "");
 
     await expect(
       loadDatabaseKey(new FakeKeystore({ protecting: false }), location),
@@ -134,6 +135,7 @@ describe("loadDatabaseKey", () => {
 
   it("should fail when the keystore can't decrypt the key", async () => {
     await loadDatabaseKey(new FakeKeystore(), location);
+    writeFileSync(location.databasePath, "");
     writeFileSync(
       location.keyFile,
       JSON.stringify({ ...storedKeyFile(), encryptedKey: Buffer.from("tampered").toString("base64") }),
@@ -142,6 +144,20 @@ describe("loadDatabaseKey", () => {
     await expect(loadDatabaseKey(new FakeKeystore(), location)).resolves.toBeInstanceOf(
       DatabaseKeyUnreadableError,
     );
+  });
+
+  it("should start over when the first launch's key can't be read and no database exists yet", async () => {
+    const firstKey = await loadDatabaseKey(new FakeKeystore(), location);
+    writeFileSync(
+      location.keyFile,
+      JSON.stringify({ ...storedKeyFile(), encryptedKey: Buffer.from("lost").toString("base64") }),
+    );
+
+    const secondKey = await loadDatabaseKey(new FakeKeystore(), location);
+
+    expect(secondKey).toMatch(/^[0-9a-f]{64}$/);
+    expect(secondKey).not.toBe(firstKey);
+    await expect(loadDatabaseKey(new FakeKeystore(), location)).resolves.toBe(secondKey);
   });
 
   it("should give up on a keystore that never answers, such as an unanswered unlock prompt", async () => {
@@ -158,6 +174,7 @@ describe("loadDatabaseKey", () => {
 
   it("should fail when the key file is damaged", async () => {
     writeFileSync(location.keyFile, "{ not json");
+    writeFileSync(location.databasePath, "");
 
     await expect(loadDatabaseKey(new FakeKeystore(), location)).resolves.toBeInstanceOf(
       DatabaseKeyUnreadableError,

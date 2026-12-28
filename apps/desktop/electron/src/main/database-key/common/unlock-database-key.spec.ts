@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FakeKeystore } from "../../keystore/testing.js";
 import type { RecoveryKey } from "../../recovery-key/index.js";
 import {
+  KeystoreNotSavedError,
   KeystoreUnavailableError,
   RecoveryKeyRejectedError,
   UnlockUnavailableError,
@@ -96,5 +97,23 @@ describe("unlockDatabaseKey", () => {
 
     expect(unlocked).toBeInstanceOf(KeystoreUnavailableError);
     expect(storage.writes).toBe(0);
+  });
+
+  it("should not open the database before the keystore saved its own key again", async () => {
+    const recoveryKey = aRecoveryKey();
+
+    const unlocked = await unlockDatabaseKey(
+      {
+        unwrapper: new FakeAppKeyUnwrapper({
+          databaseKey: theAppsDatabaseKey(),
+          recoveryKey,
+        }),
+        keystore: new FakeKeystore({ saving: false }),
+        storage: new FakeDatabaseKeyStorage(undefined, true),
+      },
+      recoveryKey,
+    );
+
+    expect(unlocked).toBeInstanceOf(KeystoreNotSavedError);
   });
 });

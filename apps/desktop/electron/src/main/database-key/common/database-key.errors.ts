@@ -39,6 +39,15 @@ export class KeystoreTimeoutError extends Error {
   }
 }
 
+export class KeystoreNotSavedError extends Error {
+  constructor() {
+    super(
+      "The keystore didn't save the key that protects Cauce's database key. Open Cauce again.",
+    );
+    this.name = "KeystoreNotSavedError";
+  }
+}
+
 export class RecoveryKeyRejectedError extends Error {
   constructor() {
     super("These words don't open Cauce's database. Check them and try again.");
@@ -60,4 +69,5 @@ export type DatabaseKeyError =
   | KeystoreChangedError
   | DatabaseKeyUnreadableError
   | DatabaseKeyMissingError
-  | KeystoreTimeoutError;
+  | KeystoreTimeoutError
+  | KeystoreNotSavedError;

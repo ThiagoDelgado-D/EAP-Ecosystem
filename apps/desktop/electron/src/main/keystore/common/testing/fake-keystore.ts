@@ -6,6 +6,7 @@ export interface FakeKeystoreState {
   protecting: boolean;
   generation: number;
   rotated: boolean;
+  saving: boolean;
 }
 
 export class FakeKeystore implements Keystore {
@@ -18,6 +19,7 @@ export class FakeKeystore implements Keystore {
       protecting: true,
       generation: 1,
       rotated: false,
+      saving: true,
       ...state,
     };
   }
@@ -48,5 +50,9 @@ export class FakeKeystore implements Keystore {
 
   protects(): boolean {
     return this.state.protecting;
+  }
+
+  waitUntilSaved(): Promise<boolean> {
+    return Promise.resolve(this.state.saving);
   }
 }
