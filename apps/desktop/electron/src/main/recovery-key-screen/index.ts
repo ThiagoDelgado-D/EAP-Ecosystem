@@ -1,3 +1,4 @@
+import { generateRecoveryKey, readRecoveryKey } from "../recovery-key/index.js";
 import { nodeRandomPosition } from "./adapters/node-random-position.js";
 import {
   recoveryKeyHost as recoveryKeyHostWith,
@@ -14,7 +15,10 @@ export {
 export { registerRecoveryKeyScreen } from "./adapters/register-recovery-key-screen.js";
 
 export const recoveryKeyHost = (
-  dependencies: Omit<RecoveryKeyHostDependencies, "randomPosition">,
+  dependencies: Omit<
+    RecoveryKeyHostDependencies,
+    "randomPosition" | "generateRecoveryKey" | "readRecoveryKey"
+  >,
 ): RecoveryKeyHost =>
   recoveryKeyHostWith({
     prepare: dependencies.prepare,
@@ -24,4 +28,6 @@ export const recoveryKeyHost = (
     announceNewRecoveryKey: dependencies.announceNewRecoveryKey,
     openWindow: dependencies.openWindow,
     randomPosition: nodeRandomPosition,
+    generateRecoveryKey,
+    readRecoveryKey,
   });

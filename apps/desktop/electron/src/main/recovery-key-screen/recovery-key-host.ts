@@ -3,12 +3,7 @@ import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
 } from "../../screens/recovery-key/contract.js";
-import {
-  generateRecoveryKey,
-  readRecoveryKey,
-  type RecoveryKey,
-  type RecoveryKeyState,
-} from "../recovery-key/index.js";
+import type { RecoveryKey, RecoveryKeyState } from "../recovery-key/index.js";
 import {
   challengeFor,
   checkChallenge,
@@ -31,6 +26,8 @@ export interface RecoveryKeyHostDependencies {
   announceNewRecoveryKey(): void;
   openWindow(): RecoveryKeyWindow;
   randomPosition: RandomPosition;
+  generateRecoveryKey(): RecoveryKey;
+  readRecoveryKey(typed: string): RecoveryKey | undefined;
 }
 
 export interface RecoveryKeyScreenHandlers {
@@ -78,7 +75,10 @@ type ShowingPlan = Pick<Showing, "challenge" | "check" | "onConfirmed">;
 
 const NOT_OPENED: RecoveryKeyCheck = { confirmed: false, wrongPositions: [] };
 
-const typedRecoveryKey = (typedWords: unknown): RecoveryKey | undefined => {
+const typedRecoveryKey = (
+  readRecoveryKey: RecoveryKeyHostDependencies["readRecoveryKey"],
+  typedWords: unknown,
+): RecoveryKey | undefined => {
   if (!Array.isArray(typedWords)) return undefined;
   if (typedWords.length !== RECOVERY_KEY_WORDS) return undefined;
   if (!typedWords.every((word) => typeof word === "string")) return undefined;
@@ -170,7 +170,10 @@ export const recoveryKeyHost = (
       return open({
         challenge: testChallenge(),
         check: (typedWords) => {
-          const typed = typedRecoveryKey(typedWords);
+          const typed = typedRecoveryKey(
+            dependencies.readRecoveryKey,
+            typedWords,
+          );
           if (!typed || !dependencies.opens(typed, testedProfileId)) {
             return NOT_OPENED;
           }
@@ -184,7 +187,7 @@ export const recoveryKeyHost = (
       if (current) return current;
       const replacedProfileId = profileId;
       if (!replacedProfileId) return Promise.resolve("closed");
-      const newRecoveryKey = generateRecoveryKey();
+      const newRecoveryKey = dependencies.generateRecoveryKey();
       const challenge = challengeFor(
         { randomPosition: dependencies.randomPosition },
         { recoveryKey: newRecoveryKey, mode: "replace" },
