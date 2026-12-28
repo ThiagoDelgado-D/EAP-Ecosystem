@@ -4,6 +4,7 @@ import {
   DatabaseKeyMissingError,
   DatabaseKeyUnreadableError,
   KeystoreChangedError,
+  KeystoreNotSavedError,
   KeystoreUnavailableError,
   type DatabaseKeyError,
 } from "./database-key.errors.js";
@@ -76,10 +77,13 @@ const readDatabaseKey = async (
 
 const createDatabaseKey = async (
   dependencies: LoadDatabaseKeyDependencies,
-): Promise<string | KeystoreUnavailableError> => {
+): Promise<string | KeystoreUnavailableError | KeystoreNotSavedError> => {
   const key = dependencies.crypto.generateKey();
   const stored = await storeDatabaseKey(dependencies, key);
   if (stored instanceof KeystoreUnavailableError) return stored;
+  if (!(await dependencies.keystore.waitUntilSaved())) {
+    return new KeystoreNotSavedError();
+  }
   return key;
 };
 
