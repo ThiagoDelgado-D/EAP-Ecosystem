@@ -4,4 +4,4 @@ export {
   registerShellScreenScheme,
   shellScreenSession,
 } from "./adapters/recovery-key-window.js";
-export { registerRecoveryKeyScreen } from "./register-recovery-key-screen.js";
+export { registerRecoveryKeyScreen } from "./adapters/register-recovery-key-screen.js";
