@@ -980,14 +980,16 @@ const run = async (scenario: Scenario): Promise<string[]> => {
   const sandbox = join(runRoot, scenario.sandbox);
   const userData = join(sandbox, "user-data");
   mkdirSync(userData, { recursive: true });
-  scenario.prepare?.(userData);
   const removeEvenIfStillClosing = {
     force: true,
     maxRetries: 20,
     retryDelay: 250,
   };
-  rmSync(join(userData, "cauce.db-wal"), removeEvenIfStillClosing);
-  rmSync(join(userData, "cauce.db-shm"), removeEvenIfStillClosing);
+  if (scenario.prepare) {
+    scenario.prepare(userData);
+    rmSync(join(userData, "cauce.db-wal"), removeEvenIfStillClosing);
+    rmSync(join(userData, "cauce.db-shm"), removeEvenIfStillClosing);
+  }
 
   const port = await freePort();
   const child = launch(scenario, sandbox, port);
