@@ -13,6 +13,7 @@ export class FakeAppDataFolder implements AppDataFolder {
   readonly steps: AppDataFolderStep[] = [];
   stagedFrom: string | undefined;
   setAsideAt: Date | undefined;
+  recordedProfile: string | undefined;
 
   constructor(private readonly failures: AppDataFolderFailures = {}) {}
 
@@ -30,8 +31,9 @@ export class FakeAppDataFolder implements AppDataFolder {
     return true;
   }
 
-  placeStagedBackup(): boolean {
+  placeStagedBackup(profileId: string): boolean {
     if (this.failures.placing) return false;
+    this.recordedProfile = profileId;
     this.steps.push("placed");
     return true;
   }
