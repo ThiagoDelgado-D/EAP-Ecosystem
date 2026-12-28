@@ -9,7 +9,7 @@ import {
   isAppUrl,
   isForeignLoopback,
   isPermissionGranted,
-} from "../../window-policy.js";
+} from "./window-policy.js";
 import { withContentSecurityFloor } from "../common/content-security-floor.js";
 
 export const lockedDownPreferences: WebPreferences = {
