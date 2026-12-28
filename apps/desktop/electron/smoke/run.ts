@@ -34,6 +34,7 @@ interface Scenario {
   probeWindow?: boolean;
   probeSession?: boolean;
   waitSeconds?: number;
+  closeAbruptly?: boolean;
 }
 
 interface Outcome {
@@ -78,6 +79,21 @@ const scenarios: Scenario[] = [
     keyring: "unlocked",
     expect: { starts: true },
     probeSession: true,
+  },
+  {
+    name: "a first launch closed abruptly opens the window",
+    platforms: everywhere,
+    sandbox: "abrupt-close",
+    keyring: "unlocked",
+    expect: { starts: true },
+    closeAbruptly: true,
+  },
+  {
+    name: "the next launch after an abrupt close opens the same database",
+    platforms: everywhere,
+    sandbox: "abrupt-close",
+    keyring: "unlocked",
+    expect: { starts: true },
   },
   {
     name: "a database without its key is refused",
@@ -1025,7 +1041,8 @@ const run = async (scenario: Scenario): Promise<string[]> => {
       failures.push(...(await probeWindow(port, userData)));
     if (outcome.started && scenario.probeSession)
       failures.push(...(await probeSession(port, userData)));
-    if (outcome.started) await closeWindow(child, port);
+    if (outcome.started && !scenario.closeAbruptly)
+      await closeWindow(child, port);
     if (failures.length > 0)
       console.error(outcome.log.split("\n").slice(-30).join("\n"));
     return failures;
