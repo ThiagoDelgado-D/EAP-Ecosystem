@@ -115,6 +115,11 @@ describe("putting a backup on disk in place", () => {
     expect(
       readFileSync(join(places.dataFolder, aside, "cauce.db"), "utf8"),
     ).toBe(currentDatabase);
+    expect(
+      JSON.parse(
+        readFileSync(join(places.dataFolder, "local-profile.json"), "utf8"),
+      ),
+    ).toEqual({ profileId });
     const { encryptedKey } = JSON.parse(readFileSync(places.keyFile, "utf8"));
     await expect(
       keystore.decrypt(new Uint8Array(Buffer.from(encryptedKey, "base64"))),

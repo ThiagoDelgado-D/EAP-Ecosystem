@@ -83,6 +83,11 @@ describe("appDataFiles", () => {
       backupWrappedKey,
     );
     expect(existsSync(location.keyFile)).toBe(false);
+    expect(
+      JSON.parse(
+        readFileSync(join(location.dataFolder, "local-profile.json"), "utf8"),
+      ),
+    ).toEqual({ profileId: profileOfTheBackup });
     const [aside] = setAsideFolders();
     for (const [name, contents] of Object.entries(current)) {
       expect(readFileSync(join(location.dataFolder, aside, name), "utf8")).toBe(
