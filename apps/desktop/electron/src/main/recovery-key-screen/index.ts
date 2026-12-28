@@ -4,9 +4,9 @@ import {
   recoveryKeyHost as recoveryKeyHostWith,
   type RecoveryKeyHost,
   type RecoveryKeyHostDependencies,
-} from "./recovery-key-host.js";
+} from "./common/recovery-key-host.js";
 
-export type { RecoveryKeyHost } from "./recovery-key-host.js";
+export type { RecoveryKeyHost } from "./common/recovery-key-host.js";
 export {
   openRecoveryKeyWindow,
   registerShellScreenScheme,

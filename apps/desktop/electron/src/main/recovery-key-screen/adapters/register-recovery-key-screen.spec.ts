@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RECOVERY_KEY_SCREEN_OPERATIONS } from "../../../screens/recovery-key/contract.js";
-import type { RecoveryKeyScreenHandlers } from "../recovery-key-host.js";
+import type { RecoveryKeyScreenHandlers } from "../common/recovery-key-host.js";
 import type { BridgeEvent } from "../../bridge-channel/index.js";
 import {
   RecoveryKeyScreenSenderRefusedError,

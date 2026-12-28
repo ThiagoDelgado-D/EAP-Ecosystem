@@ -2,16 +2,19 @@ import type { RecoveryKeyOutcome, RecoveryKeyStatus } from "desktop-channel";
 import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
-} from "../../screens/recovery-key/contract.js";
-import type { RecoveryKey, RecoveryKeyState } from "../recovery-key/index.js";
+} from "../../../screens/recovery-key/contract.js";
+import type {
+  RecoveryKey,
+  RecoveryKeyState,
+} from "../../recovery-key/index.js";
 import {
   challengeFor,
   checkChallenge,
   RECOVERY_KEY_WORDS,
   testChallenge,
-} from "./common/recovery-key-challenge.js";
-import type { RandomPosition } from "./common/random-position.port.js";
-import type { RecoveryKeyWindow } from "./common/recovery-key-window.port.js";
+} from "./recovery-key-challenge.js";
+import type { RandomPosition } from "./random-position.port.js";
+import type { RecoveryKeyWindow } from "./recovery-key-window.port.js";
 
 export interface RecoveryKeyHostDependencies {
   prepare(profileId: string): Promise<RecoveryKeyState>;
