@@ -2,9 +2,9 @@ import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
   RecoveryKeyScreenMode,
-} from "../../screens/recovery-key/contract.js";
-import type { RecoveryKey } from "../recovery-key/index.js";
-import type { RandomPosition } from "./common/random-position.port.js";
+} from "../../../screens/recovery-key/contract.js";
+import type { RecoveryKey } from "../../recovery-key/index.js";
+import type { RandomPosition } from "./random-position.port.js";
 
 export const WORDS_TO_TYPE_BACK = 3;
 

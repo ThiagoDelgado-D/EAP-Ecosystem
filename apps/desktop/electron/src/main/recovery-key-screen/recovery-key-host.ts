@@ -14,7 +14,7 @@ import {
   checkChallenge,
   RECOVERY_KEY_WORDS,
   testChallenge,
-} from "./recovery-key-challenge.js";
+} from "./common/recovery-key-challenge.js";
 import { nodeRandomPosition } from "./adapters/node-random-position.js";
 
 export interface RecoveryKeyWindow {

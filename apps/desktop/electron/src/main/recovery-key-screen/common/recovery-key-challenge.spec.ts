@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { RecoveryKey } from "../recovery-key/index.js";
+import type { RecoveryKey } from "../../recovery-key/index.js";
 import {
   challengeFor,
   checkChallenge,
   testChallenge,
   WORDS_TO_TYPE_BACK,
 } from "./recovery-key-challenge.js";
-import { FakeRandomPosition } from "./common/testing/fake-random-position.js";
+import { FakeRandomPosition } from "./testing/fake-random-position.js";
 
 const aRecoveryKey = (): RecoveryKey => ({
   words:
