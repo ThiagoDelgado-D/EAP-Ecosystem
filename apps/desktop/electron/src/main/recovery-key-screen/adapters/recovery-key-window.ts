@@ -3,13 +3,13 @@ import { BrowserWindow, protocol, session, type Session } from "electron";
 import {
   RECOVERY_KEY_SCREEN_URL,
   SHELL_SCREEN_SCHEME,
-} from "../../screens/recovery-key/contract.js";
-import type { RecoveryKeyWindow } from "./recovery-key-host.js";
+} from "../../../screens/recovery-key/contract.js";
+import type { RecoveryKeyWindow } from "../recovery-key-host.js";
 import {
   SHELL_SCREEN_POLICY,
   shellScreenFile,
-} from "./adapters/shell-screen-protocol.js";
-import { lockedDownPreferences } from "../window.js";
+} from "./shell-screen-protocol.js";
+import { lockedDownPreferences } from "../../window.js";
 
 const SHELL_SCREEN_PARTITION = "shell-screens";
 
