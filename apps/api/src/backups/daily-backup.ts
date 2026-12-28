@@ -43,9 +43,14 @@ export class DailyBackup
   }
 
   private backedUpToday(): boolean {
-    const [local] = this.backups.lastBackups();
-    if (local.state === "missing" || local.lastBackupAt === null) return false;
-    return dayOf(new Date(local.lastBackupAt)) === dayOf(this.now());
+    return this.backups
+      .lastBackups()
+      .every(
+        (folder) =>
+          folder.state === "missing" ||
+          (folder.lastBackupAt !== null &&
+            dayOf(new Date(folder.lastBackupAt)) === dayOf(this.now())),
+      );
   }
 
   private checkNow(): void {
