@@ -11,12 +11,7 @@ import {
   testChallenge,
 } from "./common/recovery-key-challenge.js";
 import type { RandomPosition } from "./common/random-position.port.js";
-
-export interface RecoveryKeyWindow {
-  focus(): void;
-  close(): void;
-  onClosed(listener: () => void): void;
-}
+import type { RecoveryKeyWindow } from "./common/recovery-key-window.port.js";
 
 export interface RecoveryKeyHostDependencies {
   prepare(profileId: string): Promise<RecoveryKeyState>;

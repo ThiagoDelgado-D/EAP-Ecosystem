@@ -5,8 +5,8 @@ import {
   recoveryKeyHost,
   RecoveryKeyNotShownError,
   type RecoveryKeyHost,
-  type RecoveryKeyWindow,
 } from "./recovery-key-host.js";
+import type { RecoveryKeyWindow } from "./common/recovery-key-window.port.js";
 import { FakeRandomPosition } from "./common/testing/fake-random-position.js";
 import { FakeRecoveryKeys } from "./common/testing/fake-recovery-keys.js";
 
