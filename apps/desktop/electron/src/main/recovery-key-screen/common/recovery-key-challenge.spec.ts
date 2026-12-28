@@ -1,36 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { generateRecoveryKey } from "../recovery-key/index.js";
+import type { RecoveryKey } from "../../recovery-key/index.js";
 import {
   challengeFor,
   checkChallenge,
   testChallenge,
   WORDS_TO_TYPE_BACK,
 } from "./recovery-key-challenge.js";
+import { FakeRandomPosition } from "./testing/fake-random-position.js";
+
+const aRecoveryKey = (): RecoveryKey => ({
+  words:
+    "letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
+  secret: crypto.getRandomValues(new Uint8Array(16)),
+});
 
 describe("challengeFor", () => {
   it("should ask for three different positions among the 12 words, in order", () => {
-    const challenge = challengeFor(generateRecoveryKey(), "show");
+    const randomPosition = new FakeRandomPosition([9, 2, 9, 5]);
+
+    const challenge = challengeFor(
+      { randomPosition },
+      { recoveryKey: aRecoveryKey(), mode: "show" },
+    );
 
     expect(challenge.words).toHaveLength(12);
-    expect(new Set(challenge.positions).size).toBe(WORDS_TO_TYPE_BACK);
-    expect(
-      challenge.positions.every((position) => position >= 1 && position <= 12),
-    ).toBe(true);
-    expect(challenge.positions).toEqual(
-      [...challenge.positions].sort((a, b) => a - b),
-    );
+    expect(challenge.positions).toHaveLength(WORDS_TO_TYPE_BACK);
+    expect(challenge.positions).toEqual([2, 5, 9]);
   });
 
-  it("should vary the positions it asks for", () => {
-    const recoveryKey = generateRecoveryKey();
+  it("should show the words of the key it was given, in the mode it was asked for", () => {
+    const recoveryKey = aRecoveryKey();
 
-    const askedPositions = new Set(
-      Array.from({ length: 40 }, () =>
-        challengeFor(recoveryKey, "replace").positions.join(),
-      ),
+    const challenge = challengeFor(
+      { randomPosition: new FakeRandomPosition([12, 1, 7]) },
+      { recoveryKey, mode: "replace" },
     );
 
-    expect(askedPositions.size).toBeGreaterThan(1);
+    expect(challenge).toEqual({
+      mode: "replace",
+      words: recoveryKey.words.split(" "),
+      positions: [1, 7, 12],
+    });
   });
 });
 

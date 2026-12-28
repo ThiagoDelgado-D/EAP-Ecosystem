@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFromAppWindow } from "./bridge-sender.js";
+import { isFromAppWindow } from "./app-window-sender.js";
 
 const appOrigin = `http://127.0.0.1:${49_152 + Math.floor(Math.random() * 16_000)}`;
 

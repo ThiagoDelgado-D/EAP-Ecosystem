@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RECOVERY_KEY_SCREEN_OPERATIONS } from "../../screens/recovery-key/contract.js";
-import type { RecoveryKeyScreenHandlers } from "./recovery-key-host.js";
-import type { BridgeEvent } from "../register-host-bridge.js";
+import { RECOVERY_KEY_SCREEN_OPERATIONS } from "../../../screens/recovery-key/contract.js";
+import type { RecoveryKeyScreenHandlers } from "../common/recovery-key-host.js";
+import type { BridgeEvent } from "../../bridge-channel/index.js";
 import {
   RecoveryKeyScreenSenderRefusedError,
   registerRecoveryKeyScreen,
 } from "./register-recovery-key-screen.js";
-import { FakeBridgeRegistry } from "../testing/fake-bridge-registry.js";
+import { FakeBridgeRegistry } from "../../bridge-channel/testing.js";
 
 const fromRecoveryKeyScreen: BridgeEvent = {
   senderFrame: { parent: null, url: "cauce-shell://recovery-key/index.html" },

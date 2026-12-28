@@ -1,17 +1,9 @@
 import { HOST_OPERATIONS, type HostOperation } from "desktop-channel";
-import { isFromAppWindow, type SenderFrame } from "./bridge-sender.js";
+import {
+  isFromAppWindow,
+  type BridgeRegistry,
+} from "./bridge-channel/index.js";
 import type { BridgeHandlers } from "./host-bridge.js";
-
-export interface BridgeEvent {
-  readonly senderFrame: SenderFrame | null;
-}
-
-export interface BridgeRegistry {
-  handle(
-    channel: string,
-    listener: (event: BridgeEvent, ...args: unknown[]) => Promise<unknown>,
-  ): void;
-}
 
 export class BridgeSenderRefusedError extends Error {
   constructor(operation: HostOperation) {

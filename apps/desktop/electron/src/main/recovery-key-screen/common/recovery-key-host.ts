@@ -2,25 +2,19 @@ import type { RecoveryKeyOutcome, RecoveryKeyStatus } from "desktop-channel";
 import type {
   RecoveryKeyChallenge,
   RecoveryKeyCheck,
-} from "../../screens/recovery-key/contract.js";
-import {
-  generateRecoveryKey,
-  readRecoveryKey,
-  type RecoveryKey,
-  type RecoveryKeyState,
-} from "../recovery-key/index.js";
+} from "../../../screens/recovery-key/contract.js";
+import type {
+  RecoveryKey,
+  RecoveryKeyState,
+} from "../../recovery-key/index.js";
 import {
   challengeFor,
   checkChallenge,
   RECOVERY_KEY_WORDS,
   testChallenge,
 } from "./recovery-key-challenge.js";
-
-export interface RecoveryKeyWindow {
-  focus(): void;
-  close(): void;
-  onClosed(listener: () => void): void;
-}
+import type { RandomPosition } from "./random-position.port.js";
+import type { RecoveryKeyWindow } from "./recovery-key-window.port.js";
 
 export interface RecoveryKeyHostDependencies {
   prepare(profileId: string): Promise<RecoveryKeyState>;
@@ -29,6 +23,9 @@ export interface RecoveryKeyHostDependencies {
   replace(recoveryKey: RecoveryKey, profileId: string): void;
   announceNewRecoveryKey(): void;
   openWindow(): RecoveryKeyWindow;
+  randomPosition: RandomPosition;
+  generateRecoveryKey(): RecoveryKey;
+  readRecoveryKey(typed: string): RecoveryKey | undefined;
 }
 
 export interface RecoveryKeyScreenHandlers {
@@ -76,7 +73,10 @@ type ShowingPlan = Pick<Showing, "challenge" | "check" | "onConfirmed">;
 
 const NOT_OPENED: RecoveryKeyCheck = { confirmed: false, wrongPositions: [] };
 
-const typedRecoveryKey = (typedWords: unknown): RecoveryKey | undefined => {
+const typedRecoveryKey = (
+  readRecoveryKey: RecoveryKeyHostDependencies["readRecoveryKey"],
+  typedWords: unknown,
+): RecoveryKey | undefined => {
   if (!Array.isArray(typedWords)) return undefined;
   if (typedWords.length !== RECOVERY_KEY_WORDS) return undefined;
   if (!typedWords.every((word) => typeof word === "string")) return undefined;
@@ -146,7 +146,10 @@ export const recoveryKeyHost = (
       if (state?.status !== "pending") {
         return Promise.resolve(state ? "confirmed" : "closed");
       }
-      const challenge = challengeFor(state.recoveryKey, "show");
+      const challenge = challengeFor(
+        { randomPosition: dependencies.randomPosition },
+        { recoveryKey: state.recoveryKey, mode: "show" },
+      );
       return open({
         challenge,
         check: (typedWords) => checkChallenge(challenge, typedWords),
@@ -165,7 +168,10 @@ export const recoveryKeyHost = (
       return open({
         challenge: testChallenge(),
         check: (typedWords) => {
-          const typed = typedRecoveryKey(typedWords);
+          const typed = typedRecoveryKey(
+            dependencies.readRecoveryKey,
+            typedWords,
+          );
           if (!typed || !dependencies.opens(typed, testedProfileId)) {
             return NOT_OPENED;
           }
@@ -179,8 +185,11 @@ export const recoveryKeyHost = (
       if (current) return current;
       const replacedProfileId = profileId;
       if (!replacedProfileId) return Promise.resolve("closed");
-      const newRecoveryKey = generateRecoveryKey();
-      const challenge = challengeFor(newRecoveryKey, "replace");
+      const newRecoveryKey = dependencies.generateRecoveryKey();
+      const challenge = challengeFor(
+        { randomPosition: dependencies.randomPosition },
+        { recoveryKey: newRecoveryKey, mode: "replace" },
+      );
       return open({
         challenge,
         check: (typedWords) => checkChallenge(challenge, typedWords),

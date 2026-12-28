@@ -1,10 +1,10 @@
 import {
   RECOVERY_KEY_SCREEN_OPERATIONS,
   type RecoveryKeyScreenOperation,
-} from "../../screens/recovery-key/contract.js";
-import type { RecoveryKeyScreenHandlers } from "./recovery-key-host.js";
-import type { BridgeRegistry } from "../register-host-bridge.js";
-import { isFromRecoveryKeyScreen } from "./shell-screen-policy.js";
+} from "../../../screens/recovery-key/contract.js";
+import type { RecoveryKeyScreenHandlers } from "../common/recovery-key-host.js";
+import type { BridgeRegistry } from "../../bridge-channel/index.js";
+import { isFromRecoveryKeyScreen } from "./shell-screen-protocol.js";
 
 export class RecoveryKeyScreenSenderRefusedError extends Error {
   constructor(operation: RecoveryKeyScreenOperation) {

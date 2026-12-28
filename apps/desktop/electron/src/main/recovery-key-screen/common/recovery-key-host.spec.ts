@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import {
-  generateRecoveryKey,
-  type RecoveryKey,
-  type RecoveryKeyState,
-} from "../recovery-key/index.js";
+import type {
+  RecoveryKey,
+  RecoveryKeyState,
+} from "../../recovery-key/index.js";
 import {
   RecoveryKeyCantWaitError,
   recoveryKeyHost,
   RecoveryKeyNotShownError,
   type RecoveryKeyHost,
-  type RecoveryKeyWindow,
 } from "./recovery-key-host.js";
+import type { RecoveryKeyWindow } from "./recovery-key-window.port.js";
+import { FakeRandomPosition } from "./testing/fake-random-position.js";
+import { FakeRecoveryKeys } from "./testing/fake-recovery-keys.js";
 
 class FakeRecoveryKeyWindow implements RecoveryKeyWindow {
   focused = 0;
@@ -45,10 +46,12 @@ describe("recoveryKeyHost", () => {
   let workingKey: RecoveryKey;
   let replace: Mock<(recoveryKey: RecoveryKey, profileId: string) => void>;
   let announceNewRecoveryKey: Mock<() => void>;
+  let keys: FakeRecoveryKeys;
   let host: RecoveryKeyHost;
 
   beforeEach(() => {
-    recoveryKey = generateRecoveryKey();
+    keys = new FakeRecoveryKeys();
+    recoveryKey = keys.generate();
     prepared = { status: "pending", recoveryKey };
     windows = [];
     confirm = vi.fn<() => void>();
@@ -67,6 +70,9 @@ describe("recoveryKeyHost", () => {
         windows.push(window);
         return window;
       },
+      randomPosition: new FakeRandomPosition([4, 11, 4, 7]),
+      generateRecoveryKey: () => keys.generate(),
+      readRecoveryKey: (typed) => keys.read(typed),
     });
   });
 
@@ -224,15 +230,13 @@ describe("recoveryKeyHost", () => {
     it("should refuse another key's words without naming a word", async () => {
       void host.test();
 
-      const check = await host.screen.confirm(
-        generateRecoveryKey().words.split(" "),
-      );
+      const check = await host.screen.confirm(keys.generate().words.split(" "));
 
       expect(check).toEqual({ confirmed: false, wrongPositions: [] });
       expect(windows[0].closed).toBe(false);
     });
 
-    it("should refuse words whose checksum doesn't match", async () => {
+    it("should refuse words that don't read as a recovery key", async () => {
       void host.test();
       const [, ...rest] = recoveryKey.words.split(" ");
 
