@@ -43,6 +43,7 @@ class FakeShellPort implements ShellPort {
 const shellBackups = () => ({
   backUpAfterNewRecoveryKey: jest.fn(() => Promise.resolve()),
   useSecondFolder: jest.fn<(folder: string) => void>(),
+  backUpIfDue: jest.fn(() => Promise.resolve()),
 });
 
 const unusedLocalAccess: LocalAccess = {
@@ -130,6 +131,19 @@ describe("connectToShell", () => {
     shell.send({ type: "second-backup-folder", folder: chosenCloudFolder });
 
     expect(backups.useSecondFolder).toHaveBeenCalledWith(chosenCloudFolder);
+  });
+
+  it("should back up right after the shell hands over a second folder", () => {
+    const chosenExternalDrive = join(tmpdir(), "media", "usb", "Cauce");
+    const backups = shellBackups();
+    connectToShell(app, shell, unusedLocalAccess, backups);
+
+    shell.send({ type: "second-backup-folder", folder: chosenExternalDrive });
+
+    expect(backups.backUpIfDue).toHaveBeenCalledTimes(1);
+    expect(backups.useSecondFolder.mock.invocationCallOrder[0]).toBeLessThan(
+      backups.backUpIfDue.mock.invocationCallOrder[0],
+    );
   });
 
   it("should do nothing when the API runs without a shell", () => {
