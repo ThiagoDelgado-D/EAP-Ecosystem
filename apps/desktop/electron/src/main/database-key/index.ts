@@ -10,8 +10,13 @@ import {
   type DatabaseKeyLocation,
 } from "./adapters/stored-key-file.js";
 import { deriveShellSecrets as deriveShellSecretsWith } from "./common/derive-shell-secrets.js";
-import type { DatabaseKeyError } from "./common/database-key.errors.js";
+import type {
+  DatabaseKeyError,
+  KeystoreTimeoutError,
+  KeystoreUnavailableError,
+} from "./common/database-key.errors.js";
 import { loadDatabaseKey as loadDatabaseKeyWith } from "./common/load-database-key.js";
+import { storeDatabaseKey as storeDatabaseKeyWith } from "./common/store-database-key.js";
 
 export {
   DatabaseKeyMissingError,
@@ -41,3 +46,17 @@ export const loadDatabaseKey = (
 
 export const deriveShellSecrets = (databaseKey: string): ShellSecrets =>
   deriveShellSecretsWith({ crypto: nodeDatabaseKeyCrypto }, databaseKey);
+
+export const storeDatabaseKey = (
+  keystore: Keystore,
+  location: DatabaseKeyLocation,
+  databaseKey: string,
+  timeoutMs = KEYSTORE_TIMEOUT_MS,
+): Promise<void | KeystoreUnavailableError | KeystoreTimeoutError> =>
+  withinKeystoreDeadline(
+    storeDatabaseKeyWith(
+      { keystore, storage: storedKeyFile(location) },
+      databaseKey,
+    ),
+    timeoutMs,
+  );
