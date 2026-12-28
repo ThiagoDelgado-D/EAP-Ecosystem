@@ -7,6 +7,7 @@ import type {
   ShellSecrets,
 } from "desktop-channel";
 import { BackupService } from "./backups/backup-service.js";
+import { DailyBackup } from "./backups/daily-backup.js";
 import {
   answerLocalAccess,
   isLocalAccessRequest,
@@ -73,6 +74,7 @@ const requestFromShell = <Answer extends ShellMessage["type"]>(
 export interface ShellBackups {
   backUpAfterNewRecoveryKey(): Promise<unknown>;
   useSecondFolder(folder: string): void;
+  backUpIfDue(): Promise<unknown>;
 }
 
 const logger = new Logger("DesktopShell");
@@ -81,6 +83,7 @@ const shellBackupsIn = (app: INestApplication): ShellBackups => ({
   backUpAfterNewRecoveryKey: () =>
     app.get(BackupService).backUp({ type: "new-recovery-key" }),
   useSecondFolder: (folder) => app.get(BackupService).useSecondFolder(folder),
+  backUpIfDue: () => app.get(DailyBackup).backUpIfDue(),
 });
 
 export const connectToShell = (
@@ -105,12 +108,23 @@ export const connectToShell = (
     }
     if (data.type === "second-backup-folder") {
       backups.useSecondFolder(data.folder);
+      backups
+        .backUpIfDue()
+        .catch((error: unknown) =>
+          logger.error("The backup into the second folder failed", error),
+        );
       return;
     }
     if (isLocalAccessRequest(data)) {
-      void answerLocalAccess(data, access).then((answer) =>
-        shell.postMessage(answer),
-      );
+      void answerLocalAccess(data, access).then((answer) => {
+        shell.postMessage(answer);
+        if (data.type !== "create-profile" || answer.type !== "session") return;
+        backups
+          .backUpIfDue()
+          .catch((error: unknown) =>
+            logger.error("The backup of the new profile failed", error),
+          );
+      });
     }
   });
 
