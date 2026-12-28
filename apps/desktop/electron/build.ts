@@ -1,5 +1,6 @@
 import { cp } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
+import { bundledFakes } from "./scripts/bundled-fakes.ts";
 
 const commonJsGlobalsInsideEsm = [
   'import { createRequire } from "node:module";',
@@ -17,6 +18,17 @@ const shared: BuildOptions = {
   logLevel: "warning",
 };
 
+const mainProcess = build({
+  ...shared,
+  entryPoints: ["src/main/main.ts"],
+  outfile: "dist/main/main.js",
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  banner: { js: commonJsGlobalsInsideEsm },
+  metafile: true,
+});
+
 await Promise.all([
   cp(
     "src/screens/recovery-key/index.html",
@@ -26,15 +38,7 @@ await Promise.all([
     "src/screens/recovery-key/recovery-key.css",
     "dist/screens/recovery-key/recovery-key.css",
   ),
-  build({
-    ...shared,
-    entryPoints: ["src/main/main.ts"],
-    outfile: "dist/main/main.js",
-    platform: "node",
-    format: "esm",
-    target: "node22",
-    banner: { js: commonJsGlobalsInsideEsm },
-  }),
+  mainProcess,
   build({
     ...shared,
     entryPoints: ["src/preload/preload.ts"],
@@ -60,3 +64,10 @@ await Promise.all([
     target: "chrome140",
   }),
 ]);
+
+const fakes = bundledFakes((await mainProcess).metafile);
+if (fakes.length > 0) {
+  throw new Error(
+    `The main process carries fakes that only specs may use: ${fakes.join(", ")}`,
+  );
+}

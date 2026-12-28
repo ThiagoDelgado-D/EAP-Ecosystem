@@ -12,7 +12,7 @@ import {
   loadDatabaseKey,
   type DatabaseKeyLocation,
 } from "../index.js";
-import { FakeKeystore } from "../../keystore/testing.js";
+import { FakeKeystore } from "../../keystore/index.js";
 
 describe("loadDatabaseKey", () => {
   let dataFolder: string;

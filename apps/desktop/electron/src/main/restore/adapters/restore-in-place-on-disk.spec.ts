@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BACKUP_FILES, backupName, buildBackupEnvelope } from "backup-envelope";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeKeystore } from "../../keystore/testing.js";
+import { FakeKeystore } from "../../keystore/index.js";
 import {
   generateRecoveryKey,
   replaceRecoveryKey,

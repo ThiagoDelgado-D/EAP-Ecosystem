@@ -210,6 +210,40 @@ Reading and putting back a copy changes for other reasons than where copies are 
 - **Restoring inside `backups`:** one folder with two reasons to change.
 - **Restoring inside `recovery-key`:** reading envelopes and details is not about the recovery key.
 
+## Revision 2026-12-28 — A mechanism has one door, and the build keeps fakes out
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Moving the bridge channel (#584) added a fifth `testing.ts` next to an `index.ts`. The workspace packages behind the API export their fakes and factories from the same `index.ts` as the rest of their code, and a mechanism with two doors reads differently from every package a contributor already knows.
+
+### What the original decision assumed
+
+That a door of its own for fakes was the way to keep them out of the app, since the boundary check could then refuse any import of a `testing.ts` from a module that isn't a spec.
+
+### Why it changed
+
+The second door keeps fakes out by where they are imported from, not by what the learner installs. What matters is that no fake runs in the shell the learner installs, and the shell's build already knows exactly which files end up in the main process. Checking the build keeps that rule however a fake is reached, and lets a mechanism keep the one door the packages have.
+
+### New decision
+
+- A mechanism has one door, `index.ts`. It exports what the composition root and other mechanisms may use and, after them, the fakes of its ports. The fakes still live in `common/testing/`, and only specs use them.
+- The shell's build fails when the main process's bundle carries code from any `common/testing/` folder. The boundary check no longer refuses imports of a `testing.ts`, since there is none.
+- A mechanism's root holds only `index.ts`, `common/` and `adapters/`.
+
+### Consequences of the revision
+
+- Specs import a mechanism's fakes from the same door as its flows, as the packages' specs do.
+- Whether a fake reaches the app is checked on what ships, and only when the build runs: a fake imported by app code fails `yarn build`, not the boundary check.
+- The five mechanisms moved so far drop their `testing.ts`.
+
+### Alternatives rejected in this revision
+
+- **Keeping `testing.ts`:** a second door the packages don't have, guarded by a rule about import paths rather than about what ships.
+- **A `testing/` folder with its own `index.ts`:** the same second door under another name.
+- **Fakes in `index.ts` with no check:** nothing would stop a fake from reaching the shell the learner installs.
+
 ## References
 
 - [ADR-0002: Layered Architecture per Bounded Context](0002-layered-architecture-per-bounded-context.md)
