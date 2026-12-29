@@ -287,4 +287,33 @@ describe("hostBridgeHandlers", () => {
     expect(creation).toEqual({ created: false, reason: "unavailable" });
     expect(state.launchState).toEqual({ step: "profile-needed" });
   });
+
+  it("should restore a backup through the shell while no profile exists", async () => {
+    restoreFromBackup.mockResolvedValue({ restored: true });
+
+    const outcome = await handlers.restoreFromBackup();
+
+    expect(restoreFromBackup).toHaveBeenCalledOnce();
+    expect(outcome).toEqual({ restored: true });
+  });
+
+  it("should pass on the learner leaving the restore screen", async () => {
+    restoreFromBackup.mockResolvedValue({
+      restored: false,
+      reason: "cancelled",
+    });
+
+    const outcome = await handlers.restoreFromBackup();
+
+    expect(outcome).toEqual({ restored: false, reason: "cancelled" });
+  });
+
+  it("should refuse restoring a backup once the profile exists", async () => {
+    state.launchState = { step: "ready" };
+
+    const outcome = await handlers.restoreFromBackup();
+
+    expect(outcome).toEqual({ restored: false, reason: "profile-exists" });
+    expect(restoreFromBackup).not.toHaveBeenCalled();
+  });
 });
