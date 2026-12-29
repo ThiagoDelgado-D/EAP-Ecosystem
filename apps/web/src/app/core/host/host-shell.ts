@@ -9,6 +9,7 @@ import type {
   RecoveryKeyStatus,
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  SuggestedBackups,
   UpdateStatus,
 } from 'desktop-channel';
 
@@ -22,6 +23,7 @@ export abstract class HostShell implements HostBridge {
   abstract replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
   abstract chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
   abstract restoreFromBackup(): Promise<BackupRestoreOutcome>;
+  abstract findSuggestedBackups(): Promise<SuggestedBackups>;
   abstract getUpdateStatus(): Promise<UpdateStatus>;
   abstract checkForUpdates(): Promise<UpdateStatus>;
   abstract setUpdateChecks(enabled: boolean): Promise<UpdateStatus>;

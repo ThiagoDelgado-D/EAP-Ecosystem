@@ -104,4 +104,5 @@ export const hostBridgeHandlers = (
     }
     return restoreFromBackup();
   },
+  findSuggestedBackups: () => Promise.resolve({ found: false }),
 });

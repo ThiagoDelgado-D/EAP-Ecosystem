@@ -9,6 +9,7 @@ import {
   type RecoveryKeyStatus,
   type RestartToUpdateOutcome,
   type SecondBackupFolderChoice,
+  type SuggestedBackups,
   type UpdateStatus,
 } from "desktop-channel";
 
@@ -38,6 +39,8 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
     ) as Promise<SecondBackupFolderChoice>,
   restoreFromBackup: () =>
     invoke(HOST_OPERATIONS.restoreFromBackup) as Promise<BackupRestoreOutcome>,
+  findSuggestedBackups: () =>
+    invoke(HOST_OPERATIONS.findSuggestedBackups) as Promise<SuggestedBackups>,
   getUpdateStatus: () =>
     invoke(HOST_OPERATIONS.getUpdateStatus) as Promise<UpdateStatus>,
   checkForUpdates: () =>

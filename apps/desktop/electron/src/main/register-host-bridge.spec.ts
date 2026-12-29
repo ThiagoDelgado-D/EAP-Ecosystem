@@ -40,6 +40,7 @@ describe("registerHostBridge", () => {
         restored: false,
         reason: "cancelled",
       }),
+      findSuggestedBackups: vi.fn().mockResolvedValue({ found: false }),
       getUpdateStatus: vi.fn().mockResolvedValue({ state: "idle" }),
       checkForUpdates: vi.fn().mockResolvedValue({ state: "up-to-date" }),
       setUpdateChecks: vi.fn().mockResolvedValue({ state: "off" }),
