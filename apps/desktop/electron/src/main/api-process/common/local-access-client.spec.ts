@@ -1,12 +1,11 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiMessage, ShellMessage } from "desktop-channel";
-import {
-  LocalAccessTimeoutError,
-  localAccessClient,
-  type LocalAccessClient,
-} from "./local-access.js";
+import { LocalAccessTimeoutError } from "./api-process.errors.js";
+import type { LocalAccessClient } from "./api-process.types.js";
+import { localAccessClient } from "./local-access-client.js";
+import { FakeTimer } from "./testing/fake-timer.js";
 
 class FakeApiChannel extends EventEmitter {
   readonly received: ShellMessage[] = [];
@@ -29,12 +28,19 @@ const refreshToken = () => randomBytes(32).toString("hex");
 
 describe("localAccessClient", () => {
   let api: FakeApiChannel;
+  let timer: FakeTimer;
   let client: LocalAccessClient;
 
   beforeEach(() => {
     api = new FakeApiChannel();
-    client = localAccessClient(api, SHORT_WAIT_MS);
+    timer = new FakeTimer();
+    client = localAccessClient({ api, timer }, SHORT_WAIT_MS);
   });
+
+  const letTheWaitRunOut = async () => {
+    await vi.waitFor(() => expect(timer.pending()).toBe(1));
+    timer.advance(SHORT_WAIT_MS);
+  };
 
   it("should ask the API for a session and resolve with its refresh token", async () => {
     const issuedToken = refreshToken();
@@ -104,15 +110,18 @@ describe("localAccessClient", () => {
     expect(requested).toEqual({ type: "no-profile" });
   });
 
-  it("should give up when the API doesn't answer in time and stop listening", async () => {
+  it("should give back an error when the API doesn't answer in time, and stop listening", async () => {
     const answer = client.requestSession();
+    await letTheWaitRunOut();
 
-    await expect(answer).rejects.toBeInstanceOf(LocalAccessTimeoutError);
+    await expect(answer).resolves.toBeInstanceOf(LocalAccessTimeoutError);
     expect(api.listenerCount("message")).toBe(0);
   });
 
   it("should still serve the next request after one timed out", async () => {
-    await client.requestSession().catch(() => undefined);
+    const timedOut = client.requestSession();
+    await letTheWaitRunOut();
+    await timedOut;
     api.willReply({ type: "no-profile" });
 
     const answer = await client.requestSession();

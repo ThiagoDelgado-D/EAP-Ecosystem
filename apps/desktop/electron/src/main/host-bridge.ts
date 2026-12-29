@@ -7,7 +7,7 @@ import type {
   ProfileCreation,
   SecondBackupFolderChoice,
 } from "desktop-channel";
-import type { LocalAccessClient } from "./local-access.js";
+import type { LocalAccessClient } from "./api-process/index.js";
 import type { RecoveryKeyHost } from "./recovery-key-screen/index.js";
 import type { UpdatesHost } from "./updates/updates-host.js";
 
@@ -72,12 +72,8 @@ export const hostBridgeHandlers = (
     const profile = profileNameFrom(value);
     if (!profile) return { created: false, reason: "invalid-name" };
 
-    let answer: LocalAccessAnswer;
-    try {
-      answer = await localAccess.createProfile(profile);
-    } catch {
-      return UNAVAILABLE;
-    }
+    const answer = await localAccess.createProfile(profile);
+    if (answer instanceof Error) return UNAVAILABLE;
     if (answer.type === "profile-refused") {
       return { created: false, reason: answer.reason };
     }

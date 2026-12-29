@@ -11,13 +11,13 @@ import {
 import {
   announceNewRecoveryKey,
   handSecondBackupFolder,
+  localAccessClient,
   startApi,
   stopApi,
   type RunningApi,
-} from "./api-process.js";
+} from "./api-process/index.js";
 import { prepareBackupPlaces } from "./backup-places.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
-import { localAccessClient } from "./local-access.js";
 import { electronKeystore, preferredPasswordStore } from "./keystore/index.js";
 import { prepareOwnerOnlyDatabase } from "./private-files/index.js";
 import {
@@ -192,10 +192,12 @@ app
       deriveShellSecrets(databaseKey),
       backupPlaces,
     );
+    if (runningApi instanceof Error) throw runningApi;
     api = runningApi;
     runningApi.process.once("exit", () => app.quit());
     const localAccess = localAccessClient(runningApi.process);
     const launchAnswer = await localAccess.requestSession();
+    if (launchAnswer instanceof Error) throw launchAnswer;
     const launchState = launchStateFrom(launchAnswer);
     let appWindow: BrowserWindow | undefined;
     const recoveryKey = recoveryKeyHost({
