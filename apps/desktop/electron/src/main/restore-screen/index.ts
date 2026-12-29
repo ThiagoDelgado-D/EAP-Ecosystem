@@ -35,11 +35,16 @@ export interface RestoreScreenShell {
   screens: Session;
 }
 
-export const openRestoreScreen = async (
+export interface RestoreScreenSession {
+  readonly ended: Promise<RestoreScreenEnd>;
+  close(): void;
+}
+
+export const openRestoreScreen = (
   { registry, preload, screens }: RestoreScreenShell,
   { keystore, location, recoveryKeyFiles, restore }: RestoreScreenPlaces,
   input: RestoreScreenHostInput,
-): Promise<RestoreScreenEnd> => {
+): RestoreScreenSession => {
   const window = openRestoreWindow(preload, screens);
   const host = restoreScreenHost(
     {
@@ -55,7 +60,10 @@ export const openRestoreScreen = async (
   registerRestoreScreen(registry, host.screen);
   window.once("closed", () => void host.screen.quit());
 
-  const ending = await host.ended;
-  if (!window.isDestroyed()) window.close();
-  return ending;
+  return {
+    ended: host.ended,
+    close: () => {
+      if (!window.isDestroyed()) window.close();
+    },
+  };
 };
