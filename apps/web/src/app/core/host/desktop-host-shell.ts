@@ -9,6 +9,7 @@ import type {
   RecoveryKeyStatus,
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  SuggestedBackups,
   UpdateStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
@@ -52,6 +53,10 @@ export class DesktopHostShell extends HostShell {
 
   restoreFromBackup(): Promise<BackupRestoreOutcome> {
     return this.bridge.restoreFromBackup();
+  }
+
+  findSuggestedBackups(): Promise<SuggestedBackups> {
+    return this.bridge.findSuggestedBackups();
   }
 
   getUpdateStatus(): Promise<UpdateStatus> {

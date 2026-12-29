@@ -7,6 +7,7 @@ import type {
   RecoveryKeyStatus,
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  SuggestedBackups,
   UpdateStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
@@ -55,6 +56,10 @@ export class BrowserHostShell extends HostShell {
 
   restoreFromBackup(): Promise<BackupRestoreOutcome> {
     return Promise.resolve({ restored: false, reason: 'unavailable' });
+  }
+
+  findSuggestedBackups(): Promise<SuggestedBackups> {
+    return Promise.resolve({ found: false });
   }
 
   getUpdateStatus(): Promise<UpdateStatus> {

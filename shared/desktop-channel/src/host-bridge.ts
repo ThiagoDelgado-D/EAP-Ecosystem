@@ -25,6 +25,10 @@ export type BackupRestoreOutcome =
   | { restored: true }
   | { restored: false; reason: "profile-exists" | "cancelled" | "unavailable" };
 
+export type SuggestedBackups =
+  | { found: true; folderName: string; count: number; newestTakenAt: string }
+  | { found: false };
+
 export type UpdateStatus =
   | { state: "unsupported" }
   | { state: "off" }
@@ -50,6 +54,7 @@ export interface HostBridge {
   replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
   chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
   restoreFromBackup(): Promise<BackupRestoreOutcome>;
+  findSuggestedBackups(): Promise<SuggestedBackups>;
   getUpdateStatus(): Promise<UpdateStatus>;
   checkForUpdates(): Promise<UpdateStatus>;
   setUpdateChecks(enabled: boolean): Promise<UpdateStatus>;
@@ -70,6 +75,7 @@ export const HOST_OPERATIONS = {
   replaceRecoveryKey: "host:replace-recovery-key",
   chooseSecondBackupFolder: "host:choose-second-backup-folder",
   restoreFromBackup: "host:restore-from-backup",
+  findSuggestedBackups: "host:find-suggested-backups",
   getUpdateStatus: "host:get-update-status",
   checkForUpdates: "host:check-for-updates",
   setUpdateChecks: "host:set-update-checks",

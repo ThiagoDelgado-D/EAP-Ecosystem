@@ -44,6 +44,10 @@ export type {
   ReadableBackupCopy,
   UnreadableBackupCopy,
 } from "./common/list-backup-copies.js";
+export {
+  backupsFoundAmong,
+  type BackupsFound,
+} from "./common/backups-found.js";
 export type { PutBackupInPlaceError } from "./common/put-backup-in-place.js";
 export type {
   RecoverBackupKeyError,
@@ -116,6 +120,11 @@ export {
   FakeAppDataFolder,
   type AppDataFolderFailures,
 } from "./common/testing/fake-app-data-folder.js";
+export {
+  copyTaken,
+  hoursAgo,
+  unreadableCopy,
+} from "./common/testing/backup-copies.js";
 export { FakeBackupChecksum } from "./common/testing/fake-backup-checksum.js";
 export { FakeKnownSchemaMigrations } from "./common/testing/fake-known-schema-migrations.js";
 export { FakeRecoveredKeyStore } from "./common/testing/fake-recovered-key-store.js";

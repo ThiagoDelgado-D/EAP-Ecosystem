@@ -8,6 +8,7 @@ import type {
   RecoveryKeyStatus,
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
+  SuggestedBackups,
   UpdateStatus,
 } from "desktop-channel";
 import {
@@ -70,6 +71,7 @@ describe("hostBridgeHandlers", () => {
   };
   let chooseSecondBackupFolder: Mock<() => Promise<SecondBackupFolderChoice>>;
   let restoreFromBackup: Mock<() => Promise<BackupRestoreOutcome>>;
+  let findSuggestedBackups: Mock<() => SuggestedBackups>;
   let updates: {
     status: Mock<() => UpdateStatus>;
     check: Mock<() => Promise<UpdateStatus>>;
@@ -99,6 +101,7 @@ describe("hostBridgeHandlers", () => {
     recoveryKey.prepare.mockResolvedValue(undefined);
     chooseSecondBackupFolder = vi.fn<() => Promise<SecondBackupFolderChoice>>();
     restoreFromBackup = vi.fn<() => Promise<BackupRestoreOutcome>>();
+    findSuggestedBackups = vi.fn<() => SuggestedBackups>();
     updates = {
       status: vi.fn<() => UpdateStatus>(() => ({ state: "idle" })),
       check: vi.fn<() => Promise<UpdateStatus>>(),
@@ -112,6 +115,7 @@ describe("hostBridgeHandlers", () => {
       recoveryKey,
       chooseSecondBackupFolder,
       restoreFromBackup,
+      findSuggestedBackups,
       updates,
       packagedOnWindows,
     );
@@ -315,5 +319,28 @@ describe("hostBridgeHandlers", () => {
 
     expect(outcome).toEqual({ restored: false, reason: "profile-exists" });
     expect(restoreFromBackup).not.toHaveBeenCalled();
+  });
+
+  it("should tell the backups the suggested cloud folder holds while no profile exists", async () => {
+    const inOneDrive: SuggestedBackups = {
+      found: true,
+      folderName: "OneDrive",
+      count: 3,
+      newestTakenAt: new Date().toISOString(),
+    };
+    findSuggestedBackups.mockReturnValue(inOneDrive);
+
+    const found = await handlers.findSuggestedBackups();
+
+    expect(found).toEqual(inOneDrive);
+  });
+
+  it("should not look for backups once the profile exists", async () => {
+    state.launchState = { step: "ready" };
+
+    const found = await handlers.findSuggestedBackups();
+
+    expect(found).toEqual({ found: false });
+    expect(findSuggestedBackups).not.toHaveBeenCalled();
   });
 });
