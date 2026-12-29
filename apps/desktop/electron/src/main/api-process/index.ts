@@ -1,18 +1,18 @@
 import type { BackupPlaces, ShellSecrets } from "desktop-channel";
 import { systemTimer } from "./adapters/system-timer.js";
 import { utilityProcessLauncher } from "./adapters/utility-process-launcher.js";
+import { announceNewRecoveryKey as announceNewRecoveryKeyWith } from "./common/announce-new-recovery-key.js";
+import type { ApiChannel } from "./common/api-channel.port.js";
 import type { ApiStartError } from "./common/api-process.errors.js";
+import type { ApiProcess } from "./common/api-process.port.js";
 import type { ApiLaunch, RunningApi } from "./common/api-process.types.js";
 import {
   API_START_TIMEOUT_MS,
   startApi as startApiWith,
 } from "./common/start-api.js";
+import { stopApi as stopApiWith } from "./common/stop-api.js";
 
-export {
-  announceNewRecoveryKey,
-  handSecondBackupFolder,
-  stopApi,
-} from "./adapters/utility-api-process.js";
+export { handSecondBackupFolder } from "./adapters/utility-api-process.js";
 export type { RunningApi } from "./common/api-process.types.js";
 export { API_START_TIMEOUT_MS } from "./common/start-api.js";
 export { localAccessClient, type LocalAccessClient } from "../local-access.js";
@@ -33,6 +33,11 @@ export const startApi = (
       startTimeoutMs,
     },
   );
+
+export const stopApi = (api: ApiProcess): Promise<void> => stopApiWith({ api });
+
+export const announceNewRecoveryKey = (api: ApiChannel): void =>
+  announceNewRecoveryKeyWith({ api });
 
 export { FakeApiProcess } from "./common/testing/fake-api-process.js";
 export { FakeApiProcessLauncher } from "./common/testing/fake-api-process-launcher.js";
