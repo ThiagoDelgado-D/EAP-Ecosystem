@@ -57,6 +57,14 @@ await Promise.all([
   }),
   build({
     ...shared,
+    entryPoints: ["src/preload/restore-preload.ts"],
+    outfile: "dist/preload/restore-preload.cjs",
+    platform: "browser",
+    format: "cjs",
+    target: "chrome140",
+  }),
+  build({
+    ...shared,
     entryPoints: ["src/screens/recovery-key/recovery-key.ts"],
     outfile: "dist/screens/recovery-key/recovery-key.js",
     platform: "browser",
