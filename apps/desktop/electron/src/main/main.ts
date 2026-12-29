@@ -23,9 +23,11 @@ import {
   openRecoveryKeyWindow,
   recoveryKeyHost,
   registerRecoveryKeyScreen,
+} from "./recovery-key-screen/index.js";
+import {
   registerShellScreenScheme,
   shellScreenSession,
-} from "./recovery-key-screen/index.js";
+} from "./shell-screens/index.js";
 import { registerHostBridge } from "./register-host-bridge.js";
 import { secondBackupFolderDialogs } from "./second-backup-folder-dialogs.js";
 import { describeSystem } from "./system-description.js";
