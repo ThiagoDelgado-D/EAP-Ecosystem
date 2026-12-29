@@ -1,6 +1,6 @@
 import type { RestoreScreen } from "../contract/restore-screen.js";
 import type { RestoreScreenStart } from "../values/start.js";
-import { copiesStep } from "./copies-step.js";
+import { copiesStep, WAY_BACK } from "./copies-step.js";
 import { detailsStep } from "./details-step.js";
 import { element } from "./dom.js";
 import { unlockStep } from "./unlock-step.js";
@@ -57,7 +57,7 @@ const start = async (): Promise<void> => {
         copies.enter({
           suggestedFolder: begin.suggestedFolder,
           noCopyOnThisComputer,
-          cameFromUnlock: true,
+          wayBack: noCopyOnThisComputer ? WAY_BACK.QUIT : WAY_BACK.TO_UNLOCK,
         });
       },
     });
@@ -65,7 +65,7 @@ const start = async (): Promise<void> => {
     copies.enter({
       suggestedFolder: begin.suggestedFolder,
       noCopyOnThisComputer: false,
-      cameFromUnlock: false,
+      wayBack: WAY_BACK.CLOSE,
     });
   }
   goTo(firstStepOf(begin));

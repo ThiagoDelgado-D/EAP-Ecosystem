@@ -9,10 +9,18 @@ import { element } from "./dom.js";
 
 export type ChosenCopy = Extract<BackupCopyRow, { readable: true }>;
 
+export const WAY_BACK = {
+  TO_UNLOCK: "to-unlock",
+  QUIT: "quit",
+  CLOSE: "close",
+} as const;
+
+export type WayBack = (typeof WAY_BACK)[keyof typeof WAY_BACK];
+
 export interface CopiesStepEntry {
   suggestedFolder: string | null;
   noCopyOnThisComputer: boolean;
-  cameFromUnlock: boolean;
+  wayBack: WayBack;
 }
 
 export interface CopiesStepEvents {
@@ -83,7 +91,7 @@ export const copiesStep = (
   let chosen: string | null = null;
   let showingOlder = false;
   let listedRows: readonly BackupCopyRow[] = [];
-  let backGoesToUnlock = false;
+  let wayBack: WayBack = WAY_BACK.QUIT;
 
   const rowOf = (row: BackupCopyRow): HTMLLIElement => {
     const item = document.createElement("li");
@@ -170,7 +178,7 @@ export const copiesStep = (
   });
 
   back.addEventListener("click", () => {
-    if (backGoesToUnlock) {
+    if (wayBack === WAY_BACK.TO_UNLOCK) {
       events.backToUnlock();
       return;
     }
@@ -183,10 +191,11 @@ export const copiesStep = (
   });
 
   return {
-    enter: ({ suggestedFolder, noCopyOnThisComputer, cameFromUnlock }) => {
+    enter: (entry) => {
+      const { suggestedFolder, noCopyOnThisComputer } = entry;
       element("copies-no-key").hidden = !noCopyOnThisComputer;
-      backGoesToUnlock = cameFromUnlock && !noCopyOnThisComputer;
-      back.textContent = backGoesToUnlock ? "Back" : "Quit";
+      wayBack = entry.wayBack;
+      back.textContent = wayBack === WAY_BACK.QUIT ? "Quit" : "Back";
       showNoFolder();
       if (suggestedFolder === null) return;
       void screen
