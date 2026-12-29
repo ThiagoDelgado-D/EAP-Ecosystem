@@ -72,12 +72,8 @@ export const hostBridgeHandlers = (
     const profile = profileNameFrom(value);
     if (!profile) return { created: false, reason: "invalid-name" };
 
-    let answer: LocalAccessAnswer;
-    try {
-      answer = await localAccess.createProfile(profile);
-    } catch {
-      return UNAVAILABLE;
-    }
+    const answer = await localAccess.createProfile(profile);
+    if (answer instanceof Error) return UNAVAILABLE;
     if (answer.type === "profile-refused") {
       return { created: false, reason: answer.reason };
     }

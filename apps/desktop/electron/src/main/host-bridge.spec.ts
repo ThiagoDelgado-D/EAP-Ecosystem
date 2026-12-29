@@ -16,7 +16,11 @@ import {
   type BridgeHandlers,
   type HostBridgeState,
 } from "./host-bridge.js";
-import type { LocalAccessClient } from "./api-process/index.js";
+import {
+  LOCAL_ACCESS_TIMEOUT_MS,
+  LocalAccessTimeoutError,
+  type LocalAccessClient,
+} from "./api-process/index.js";
 
 const sessionAnswer = (): LocalAccessAnswer => ({
   type: "session",
@@ -270,7 +274,9 @@ describe("hostBridgeHandlers", () => {
   });
 
   it("should say creating the profile is unavailable when the API doesn't answer", async () => {
-    localAccess.createProfile.mockRejectedValue(new Error("timed out"));
+    localAccess.createProfile.mockResolvedValue(
+      new LocalAccessTimeoutError(LOCAL_ACCESS_TIMEOUT_MS),
+    );
 
     const creation = await handlers.createProfile({ firstName: "Agustín" });
 

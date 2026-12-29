@@ -197,6 +197,7 @@ app
     runningApi.process.once("exit", () => app.quit());
     const localAccess = localAccessClient(runningApi.process);
     const launchAnswer = await localAccess.requestSession();
+    if (launchAnswer instanceof Error) throw launchAnswer;
     const launchState = launchStateFrom(launchAnswer);
     let appWindow: BrowserWindow | undefined;
     const recoveryKey = recoveryKeyHost({

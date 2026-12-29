@@ -29,8 +29,8 @@ export interface LocalAccessDependencies {
 const waitForAnswer = (
   { api, timer }: LocalAccessDependencies,
   timeoutMs: number,
-): Promise<LocalAccessAnswer> =>
-  new Promise((resolve, reject) => {
+): Promise<LocalAccessAnswer | LocalAccessTimeoutError> =>
+  new Promise((resolve) => {
     const onMessage = (message: ApiMessage): void => {
       if (!isLocalAccessAnswer(message)) return;
       stopWaiting();
@@ -38,7 +38,7 @@ const waitForAnswer = (
     };
     const cancelDeadline = timer.after(timeoutMs, () => {
       stopWaiting();
-      reject(new LocalAccessTimeoutError(timeoutMs));
+      resolve(new LocalAccessTimeoutError(timeoutMs));
     });
     const stopWaiting = (): void => {
       cancelDeadline();
@@ -52,7 +52,7 @@ const ask = (
   dependencies: LocalAccessDependencies,
   request: ShellMessage,
   timeoutMs: number,
-): Promise<LocalAccessAnswer> => {
+): Promise<LocalAccessAnswer | LocalAccessTimeoutError> => {
   const answer = waitForAnswer(dependencies, timeoutMs);
   dependencies.api.postMessage(request);
   return answer;
@@ -63,7 +63,9 @@ export const localAccessClient = (
   timeoutMs: number,
 ): LocalAccessClient => {
   let previousRequest: Promise<unknown> = Promise.resolve();
-  const oneAtATime = (request: ShellMessage): Promise<LocalAccessAnswer> => {
+  const oneAtATime = (
+    request: ShellMessage,
+  ): Promise<LocalAccessAnswer | LocalAccessTimeoutError> => {
     const asking = previousRequest.then(() =>
       ask(dependencies, request, timeoutMs),
     );

@@ -110,16 +110,16 @@ describe("localAccessClient", () => {
     expect(requested).toEqual({ type: "no-profile" });
   });
 
-  it("should give up when the API doesn't answer in time and stop listening", async () => {
+  it("should give back an error when the API doesn't answer in time, and stop listening", async () => {
     const answer = client.requestSession();
     await letTheWaitRunOut();
 
-    await expect(answer).rejects.toBeInstanceOf(LocalAccessTimeoutError);
+    await expect(answer).resolves.toBeInstanceOf(LocalAccessTimeoutError);
     expect(api.listenerCount("message")).toBe(0);
   });
 
   it("should still serve the next request after one timed out", async () => {
-    const timedOut = client.requestSession().catch(() => undefined);
+    const timedOut = client.requestSession();
     await letTheWaitRunOut();
     await timedOut;
     api.willReply({ type: "no-profile" });

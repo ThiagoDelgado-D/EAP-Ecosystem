@@ -1,4 +1,5 @@
 import type { LocalAccessAnswer, LocalProfileName } from "desktop-channel";
+import type { LocalAccessTimeoutError } from "./api-process.errors.js";
 import type { ApiProcess } from "./api-process.port.js";
 
 export interface ApiLaunch {
@@ -16,6 +17,8 @@ export interface RunningApi {
 }
 
 export interface LocalAccessClient {
-  requestSession(): Promise<LocalAccessAnswer>;
-  createProfile(profile: LocalProfileName): Promise<LocalAccessAnswer>;
+  requestSession(): Promise<LocalAccessAnswer | LocalAccessTimeoutError>;
+  createProfile(
+    profile: LocalProfileName,
+  ): Promise<LocalAccessAnswer | LocalAccessTimeoutError>;
 }

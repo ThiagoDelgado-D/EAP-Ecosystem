@@ -26,6 +26,8 @@ export type {
   RunningApi,
 } from "./common/api-process.types.js";
 export { API_START_TIMEOUT_MS } from "./common/start-api.js";
+export { LocalAccessTimeoutError } from "./common/api-process.errors.js";
+export { LOCAL_ACCESS_TIMEOUT_MS } from "./common/local-access-client.js";
 
 export const startApi = (
   launch: ApiLaunch,
