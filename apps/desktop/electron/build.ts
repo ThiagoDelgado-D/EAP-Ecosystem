@@ -38,6 +38,11 @@ await Promise.all([
     "src/screens/recovery-key/recovery-key.css",
     "dist/screens/recovery-key/recovery-key.css",
   ),
+  cp("src/screens/restore/page/index.html", "dist/screens/restore/index.html"),
+  cp(
+    "src/screens/restore/page/restore.css",
+    "dist/screens/restore/restore.css",
+  ),
   mainProcess,
   build({
     ...shared,
@@ -67,6 +72,14 @@ await Promise.all([
     ...shared,
     entryPoints: ["src/screens/recovery-key/recovery-key.ts"],
     outfile: "dist/screens/recovery-key/recovery-key.js",
+    platform: "browser",
+    format: "esm",
+    target: "chrome140",
+  }),
+  build({
+    ...shared,
+    entryPoints: ["src/screens/restore/page/restore.ts"],
+    outfile: "dist/screens/restore/restore.js",
     platform: "browser",
     format: "esm",
     target: "chrome140",

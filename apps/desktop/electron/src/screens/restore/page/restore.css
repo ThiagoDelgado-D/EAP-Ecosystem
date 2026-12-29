@@ -1,0 +1,92 @@
+:root {
+  --bg: #f4f1e9;
+  --surface: #fdfbf6;
+  --surface-2: #f7f3ea;
+  --ink: #1a1915;
+  --ink-2: #45423a;
+  --muted: #6c6657;
+  --line: #e0dacd;
+  --line-strong: #cec6b3;
+  --accent: #2c6a51;
+  --danger: #b8502c;
+  --danger-soft: #f6e0d6;
+  --warning-soft: #f2e7cf;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12130f;
+    --surface: #1a1c17;
+    --surface-2: #21241d;
+    --ink: #f2efe6;
+    --ink-2: #e4e0d3;
+    --muted: #9d9787;
+    --line: #2c2f27;
+    --line-strong: #3d4137;
+    --accent: #7ec9a3;
+    --danger: #e88a63;
+    --danger-soft: #38211a;
+    --warning-soft: #33291a;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-2);
+  font:
+    15px/1.5 "IBM Plex Sans",
+    system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 28px 20px 32px;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+section[hidden] {
+  display: none;
+}
+
+h1 {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font:
+    600 1.5rem/1.2 "Fraunces",
+    Georgia,
+    serif;
+}
+
+h1:focus {
+  outline: none;
+}
+
+header p:not(.eyebrow) {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font:
+    500 0.72rem/1 "JetBrains Mono",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
