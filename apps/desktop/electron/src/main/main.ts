@@ -43,6 +43,7 @@ import {
   shellScreenSession,
 } from "./shell-screens/index.js";
 import { registerHostBridge } from "./register-host-bridge.js";
+import { listBackupCopies, RestoreUnavailableError } from "./restore/index.js";
 import { secondBackupFolderDialogs } from "./second-backup-folder-dialogs.js";
 import { describeSystem } from "./system-description.js";
 import {
@@ -50,6 +51,7 @@ import {
   secondBackupFolderChooser,
   suggestedCloudFolder,
 } from "./second-backup-folder.js";
+import { suggestedBackupsFinder } from "./suggested-backups.js";
 import { appFiles } from "./app-files.js";
 import { electronUpdateSource } from "./updates/electron-update-source.js";
 import { confirmRestartDialog } from "./updates/restart-dialog.js";
@@ -122,6 +124,15 @@ const restoreScreenPlaces = {
   recoveryKeyFiles,
   restore: restorePlaces,
 };
+
+const findSuggestedBackups = suggestedBackupsFinder({
+  suggestedFolder: () => suggestedCloudFolder(process.env, homedir()),
+  copiesIn: (folder) => {
+    const copies = listBackupCopies(files.schemaMigrations, folder);
+    if (copies instanceof RestoreUnavailableError) return undefined;
+    return copies;
+  },
+});
 
 const backupSettingsFile = join(dataFolder, "backup-settings.json");
 const updateSettingsFile = join(dataFolder, "update-settings.json");
@@ -308,6 +319,7 @@ app
         recoveryKey,
         chooseSecondBackupFolder,
         restoreFromBackup,
+        findSuggestedBackups,
         appUpdates,
         {
           inPlaceUpdates,

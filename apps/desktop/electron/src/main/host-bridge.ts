@@ -7,6 +7,7 @@ import type {
   LocalProfileName,
   ProfileCreation,
   SecondBackupFolderChoice,
+  SuggestedBackups,
 } from "desktop-channel";
 import type { LocalAccessClient } from "./api-process/index.js";
 import type { RecoveryKeyHost } from "./recovery-key-screen/index.js";
@@ -62,6 +63,7 @@ export const hostBridgeHandlers = (
   >,
   chooseSecondBackupFolder: () => Promise<SecondBackupFolderChoice>,
   restoreFromBackup: () => Promise<BackupRestoreOutcome>,
+  findSuggestedBackups: () => SuggestedBackups,
   updates: Pick<UpdatesHost, "status" | "check" | "setChecks" | "restart">,
   facts: HostFacts,
 ): BridgeHandlers => ({
@@ -104,5 +106,10 @@ export const hostBridgeHandlers = (
     }
     return restoreFromBackup();
   },
-  findSuggestedBackups: () => Promise.resolve({ found: false }),
+  findSuggestedBackups: () => {
+    if (state.launchState.step === "ready") {
+      return Promise.resolve({ found: false });
+    }
+    return Promise.resolve(findSuggestedBackups());
+  },
 });

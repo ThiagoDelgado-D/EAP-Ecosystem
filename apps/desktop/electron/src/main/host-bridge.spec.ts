@@ -112,6 +112,7 @@ describe("hostBridgeHandlers", () => {
       recoveryKey,
       chooseSecondBackupFolder,
       restoreFromBackup,
+      () => ({ found: false }),
       updates,
       packagedOnWindows,
     );
