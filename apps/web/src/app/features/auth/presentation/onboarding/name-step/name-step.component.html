@@ -101,4 +101,15 @@
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   </button>
+
+  @if (firstLaunch()) {
+    <button
+      type="button"
+      (click)="restoreInstead.emit()"
+      [disabled]="loading()"
+      class="link-underline mx-auto text-[0.76rem] font-semibold text-ink-dim hover:text-ink-strong disabled:opacity-40"
+    >
+      Restore a backup instead
+    </button>
+  }
 </div>

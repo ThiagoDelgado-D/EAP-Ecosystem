@@ -20,6 +20,7 @@ export class NameStepComponent {
   readonly loading = input(false);
   readonly error = input<string | null>(null);
   readonly nameSubmit = output<LearnerName>();
+  readonly restoreInstead = output<void>();
 
   readonly modules = MODULE_CARDS;
   readonly nameValue = linkedSignal(() => this.initialName());
