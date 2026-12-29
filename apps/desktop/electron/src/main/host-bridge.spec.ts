@@ -16,7 +16,7 @@ import {
   type BridgeHandlers,
   type HostBridgeState,
 } from "./host-bridge.js";
-import type { LocalAccessClient } from "./local-access.js";
+import type { LocalAccessClient } from "./api-process/index.js";
 
 const sessionAnswer = (): LocalAccessAnswer => ({
   type: "session",

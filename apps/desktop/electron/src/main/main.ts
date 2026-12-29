@@ -11,13 +11,13 @@ import {
 import {
   announceNewRecoveryKey,
   handSecondBackupFolder,
+  localAccessClient,
   startApi,
   stopApi,
   type RunningApi,
-} from "./api-process.js";
+} from "./api-process/index.js";
 import { prepareBackupPlaces } from "./backup-places.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
-import { localAccessClient } from "./local-access.js";
 import { electronKeystore, preferredPasswordStore } from "./keystore/index.js";
 import { prepareOwnerOnlyDatabase } from "./private-files/index.js";
 import {

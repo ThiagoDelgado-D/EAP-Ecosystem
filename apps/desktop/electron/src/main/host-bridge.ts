@@ -7,7 +7,7 @@ import type {
   ProfileCreation,
   SecondBackupFolderChoice,
 } from "desktop-channel";
-import type { LocalAccessClient } from "./local-access.js";
+import type { LocalAccessClient } from "./api-process/index.js";
 import type { RecoveryKeyHost } from "./recovery-key-screen/index.js";
 import type { UpdatesHost } from "./updates/updates-host.js";
 
