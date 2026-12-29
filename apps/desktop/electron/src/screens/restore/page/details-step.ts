@@ -1,7 +1,7 @@
 import type { RestoreScreen } from "../contract/restore-screen.js";
 import type { BackupCopyDetails, DetailsOutcome } from "../values/details.js";
 import type { RestoreOutcome } from "../values/restoring.js";
-import type { ChosenCopy } from "./copies-step.js";
+import { WAY_BACK, type ChosenCopy, type WayBack } from "./copies-step.js";
 import { element } from "./dom.js";
 import { wordGrid } from "./word-grid.js";
 
@@ -63,6 +63,7 @@ const computerOf = (details: BackupCopyDetails): string =>
 export const detailsStep = (
   screen: RestoreScreen,
   events: DetailsStepEvents,
+  wayBack: WayBack,
 ): DetailsStep => {
   const grid = wordGrid(element("details-fields"), "details-word");
   const words = element<HTMLFormElement>("details-words");
@@ -170,6 +171,7 @@ export const detailsStep = (
   });
 
   change.addEventListener("click", () => events.changeCopy());
+  quit.textContent = wayBack === WAY_BACK.QUIT ? "Quit" : "Back";
   quit.addEventListener("click", () => void screen.quit());
 
   return {

@@ -39,9 +39,11 @@ const start = async (): Promise<void> => {
   const screen = window.cauceRestore;
   const begin = await screen.getStart();
   let carriedWords: string[] | null = null;
-  const details = detailsStep(screen, {
-    changeCopy: () => goTo("copies"),
-  });
+  const details = detailsStep(
+    screen,
+    { changeCopy: () => goTo("copies") },
+    begin.step === "unlock" ? WAY_BACK.QUIT : WAY_BACK.CLOSE,
+  );
   const copies = copiesStep(screen, {
     backToUnlock: () => goTo("unlock"),
     choose: (copy) => {
