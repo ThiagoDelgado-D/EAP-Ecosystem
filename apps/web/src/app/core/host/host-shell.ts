@@ -1,4 +1,5 @@
 import type {
+  BackupRestoreOutcome,
   HostBridge,
   HostFacts,
   LaunchState,
@@ -20,6 +21,7 @@ export abstract class HostShell implements HostBridge {
   abstract testRecoveryKey(): Promise<RecoveryKeyOutcome>;
   abstract replaceRecoveryKey(): Promise<RecoveryKeyOutcome>;
   abstract chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice>;
+  abstract restoreFromBackup(): Promise<BackupRestoreOutcome>;
   abstract getUpdateStatus(): Promise<UpdateStatus>;
   abstract checkForUpdates(): Promise<UpdateStatus>;
   abstract setUpdateChecks(enabled: boolean): Promise<UpdateStatus>;

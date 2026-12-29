@@ -96,4 +96,6 @@ export const hostBridgeHandlers = (
       ? updates.setChecks(enabled)
       : Promise.resolve(updates.status()),
   restartToUpdate: () => updates.restart(),
+  restoreFromBackup: () =>
+    Promise.resolve({ restored: false, reason: "unavailable" }),
 });
