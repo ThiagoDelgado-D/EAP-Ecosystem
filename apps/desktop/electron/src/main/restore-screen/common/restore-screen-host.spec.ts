@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { RestoreScreenStart } from "../../../screens/restore/values/start.js";
-import type { ReadableBackupCopy } from "../../restore/index.js";
+import { buildBackupEnvelope, type BackupDetails } from "backup-envelope";
+import type {
+  ReadableBackupCopy,
+  RecoveredBackup,
+} from "../../restore/index.js";
+import type { CopyOpening } from "./copy-opener.port.js";
 import {
   RestoreScreenRequestRefusedError,
   restoreScreenHost,
@@ -289,6 +294,150 @@ describe("restoreScreenHost", () => {
       });
 
       await expect(host.screen.pickFolder()).resolves.toBeNull();
+    });
+  });
+
+  describe("openDetails", () => {
+    const folder = "/home/learner/Google Drive/Cauce";
+
+    const detailsMadeOn = (computerName: string | null): BackupDetails => ({
+      appVersion: "1.0.0",
+      operatingSystem: "linux",
+      computerName,
+      resources: 31,
+      focusSessions: 88,
+      learningPaths: 2,
+      lastActivityAt: new Date().toISOString(),
+    });
+
+    const recoveredCopy = (): RecoveredBackup => ({
+      databaseKey,
+      envelope: buildBackupEnvelope({
+        profileId: localProfile,
+        recoveryKeyFingerprint: crypto.randomUUID().replaceAll("-", ""),
+        schemaMigration: `Baseline${Date.now()}`,
+        takenAt: new Date(),
+        reason: { type: "daily" },
+        databaseChecksum: crypto.randomUUID().replaceAll("-", "").repeat(2),
+        details: {
+          cipher: "aes-256-gcm",
+          nonce: crypto.randomUUID(),
+          ciphertext: crypto.randomUUID(),
+          tag: crypto.randomUUID(),
+        },
+      }),
+    });
+
+    const openedOn = (computerName: string | null): CopyOpening => ({
+      opened: true,
+      details: detailsMadeOn(computerName),
+      recovered: recoveredCopy(),
+    });
+
+    const listedHost = async (
+      copies: ReadableBackupCopy[],
+      opener: FakeCopyOpener,
+    ) => {
+      const host = hostWith(restoreStart, {
+        lister: new FakeCopyLister({ [folder]: copies }),
+        opener,
+      });
+      await host.screen.listCopies(folder);
+      return host;
+    };
+
+    it("should open the chosen copy's details and name the other computers its words open", async () => {
+      const chosen = aCopyIn(folder);
+      const fromTheLaptop = aCopyIn(folder);
+      const fromTheDesktop = aCopyIn(folder);
+      const opener = new FakeCopyOpener({
+        [chosen.backup]: openedOn("Mateo's laptop"),
+        [fromTheLaptop.backup]: openedOn("Mateo's laptop"),
+        [fromTheDesktop.backup]: openedOn("Mateo's desktop"),
+      });
+      const host = await listedHost(
+        [chosen, fromTheLaptop, fromTheDesktop],
+        opener,
+      );
+
+      await expect(
+        host.screen.openDetails(chosen.backup, savedWords),
+      ).resolves.toEqual({
+        opened: true,
+        details: detailsMadeOn("Mateo's laptop"),
+        otherComputerNames: ["Mateo's desktop"],
+      });
+    });
+
+    it("should name no other computer for copies the words don't open or that name none", async () => {
+      const chosen = aCopyIn(folder);
+      const unnamed = aCopyIn(folder);
+      const damaged = aCopyIn(folder);
+      const opener = new FakeCopyOpener({
+        [chosen.backup]: openedOn("Sofía's notebook"),
+        [unnamed.backup]: openedOn(null),
+      });
+      const host = await listedHost([chosen, unnamed, damaged], opener);
+
+      await expect(
+        host.screen.openDetails(chosen.backup, savedWords),
+      ).resolves.toEqual(expect.objectContaining({ otherComputerNames: [] }));
+    });
+
+    it("should refuse words that don't read as a recovery key without opening anything", async () => {
+      const chosen = aCopyIn(folder);
+      const opener = new FakeCopyOpener({
+        [chosen.backup]: openedOn("Ana's laptop"),
+      });
+      const host = await listedHost([chosen], opener);
+
+      await expect(
+        host.screen.openDetails(chosen.backup, otherWords),
+      ).resolves.toEqual({
+        opened: false,
+        problem: "words-unreadable",
+      });
+      expect(opener.openedCopies).toEqual([]);
+    });
+
+    it.each(["words-rejected", "copy-damaged"] as const)(
+      "should pass on that the copy is %s",
+      async (problem) => {
+        const chosen = aCopyIn(folder);
+        const opener = new FakeCopyOpener({
+          [chosen.backup]: { opened: false, problem },
+        });
+        const host = await listedHost([chosen], opener);
+
+        await expect(
+          host.screen.openDetails(chosen.backup, savedWords),
+        ).resolves.toEqual({
+          opened: false,
+          problem,
+        });
+      },
+    );
+
+    it.each([
+      ["a copy it never listed", `${folder}/cauce-backup-elsewhere`],
+      ["something that isn't a path", 42],
+    ])("should refuse %s", async (_, copy) => {
+      const host = await listedHost([aCopyIn(folder)], new FakeCopyOpener());
+
+      await expect(
+        host.screen.openDetails(copy, savedWords),
+      ).rejects.toBeInstanceOf(RestoreScreenRequestRefusedError);
+    });
+
+    it("should refuse a copy that was listed as blocked", async () => {
+      const fromNewerCauce = aCopyIn(folder, { schema: "newer" });
+      const opener = new FakeCopyOpener();
+      const host = await listedHost([fromNewerCauce], opener);
+
+      await expect(
+        host.screen.openDetails(fromNewerCauce.backup, savedWords),
+      ).rejects.toBeInstanceOf(RestoreScreenRequestRefusedError);
+      expect(opener.openedCopies).toEqual([]);
     });
   });
 });
