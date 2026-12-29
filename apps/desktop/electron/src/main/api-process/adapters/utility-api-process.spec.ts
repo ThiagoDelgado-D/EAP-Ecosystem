@@ -34,7 +34,6 @@ vi.mock("electron", () => ({ utilityProcess: { fork: electron.fork } }));
 const {
   announceNewRecoveryKey,
   API_START_TIMEOUT_MS,
-  apiEnvironment,
   handSecondBackupFolder,
   startApi,
   stopApi,
@@ -59,52 +58,6 @@ const backupPlaces: BackupPlaces = {
 };
 
 const assignedPort = 49_152 + Math.floor(Math.random() * 16_000);
-
-describe("apiEnvironment", () => {
-  it("should keep the shell's variables, such as the ones Windows needs", () => {
-    const shellEnvironment = { SystemRoot: "C:\\Windows", PATH: "/usr/bin" };
-
-    const environment = apiEnvironment(shellEnvironment, launch);
-
-    expect(environment.SystemRoot).toBe(shellEnvironment.SystemRoot);
-    expect(environment.PATH).toBe(shellEnvironment.PATH);
-  });
-
-  it("should have the API listen on loopback, on a port the system assigns", () => {
-    const environment = apiEnvironment({}, launch);
-
-    expect(environment.HOST).toBe("127.0.0.1");
-    expect(environment.PORT).toBe("0");
-  });
-
-  it("should point the API at the encrypted database and the web client", () => {
-    const environment = apiEnvironment({}, launch);
-
-    expect(environment.DB_TYPE).toBe("sqlite");
-    expect(environment.DB_PATH).toBe(launch.databasePath);
-    expect(environment.WEB_DIST).toBe(launch.webDist);
-  });
-
-  it("should run the API in the desktop deployment", () => {
-    expect(apiEnvironment({}, launch).DEPLOYMENT).toBe("desktop");
-  });
-
-  it.each(["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET"])(
-    "should never pass %s through the environment",
-    (secretVariable) => {
-      const environment = apiEnvironment({ [secretVariable]: databaseKey }, launch);
-
-      expect(environment).not.toHaveProperty(secretVariable);
-    },
-  );
-
-  it("should override a variable the shell already had", () => {
-    const environment = apiEnvironment({ HOST: "0.0.0.0", DB_TYPE: "postgres" }, launch);
-
-    expect(environment.HOST).toBe("127.0.0.1");
-    expect(environment.DB_TYPE).toBe("sqlite");
-  });
-});
 
 describe("startApi", () => {
   let api: FakeApiProcess;

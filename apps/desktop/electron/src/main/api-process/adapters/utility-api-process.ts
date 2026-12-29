@@ -10,6 +10,7 @@ import {
   ApiStartTimeoutError,
   ApiStartupFailedError,
 } from "../common/api-process.errors.js";
+import { apiEnvironment, LOOPBACK_HOST } from "../common/api-environment.js";
 import type { ApiLaunch } from "../common/api-process.types.js";
 
 export interface RunningApi {
@@ -18,27 +19,6 @@ export interface RunningApi {
 }
 
 export const API_START_TIMEOUT_MS = 30_000;
-
-const LOOPBACK_HOST = "127.0.0.1";
-const DESKTOP_DEPLOYMENT = "desktop";
-const SECRET_VARIABLES = ["DB_KEY", "JWT_SECRET", "REFRESH_TOKEN_SECRET"];
-
-export const apiEnvironment = (
-  shellEnvironment: NodeJS.ProcessEnv,
-  launch: ApiLaunch,
-): NodeJS.ProcessEnv => {
-  const environment: NodeJS.ProcessEnv = {
-    ...shellEnvironment,
-    DEPLOYMENT: DESKTOP_DEPLOYMENT,
-    HOST: LOOPBACK_HOST,
-    PORT: "0",
-    DB_TYPE: "sqlite",
-    DB_PATH: launch.databasePath,
-    WEB_DIST: launch.webDist,
-  };
-  SECRET_VARIABLES.forEach((secretVariable) => delete environment[secretVariable]);
-  return environment;
-};
 
 export const startApi = (
   launch: ApiLaunch,

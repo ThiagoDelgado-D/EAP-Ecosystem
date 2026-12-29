@@ -4,3 +4,5 @@ export interface ApiLaunch {
   webDist: string;
   databasePath: string;
 }
+
+export type ProcessVariables = Readonly<Record<string, string | undefined>>;
