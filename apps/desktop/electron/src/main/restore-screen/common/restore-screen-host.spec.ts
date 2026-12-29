@@ -303,6 +303,7 @@ describe("restoreScreenHost", () => {
 
   describe("openDetails", () => {
     const folder = "/home/learner/Google Drive/Cauce";
+    const lastActivityAt = new Date().toISOString();
 
     const detailsMadeOn = (computerName: string | null): BackupDetails => ({
       appVersion: "1.0.0",
@@ -311,7 +312,7 @@ describe("restoreScreenHost", () => {
       resources: 31,
       focusSessions: 88,
       learningPaths: 2,
-      lastActivityAt: new Date().toISOString(),
+      lastActivityAt,
     });
 
     const recoveredCopy = (): RecoveredBackup => ({
