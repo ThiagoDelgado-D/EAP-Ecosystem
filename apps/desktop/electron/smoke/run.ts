@@ -858,6 +858,12 @@ const probeUnlockScreen = async (
 const LAUNCH_STEP =
   "window.cauceHost.getLaunchState().then((state) => state.step)";
 
+const FIND_SUGGESTED_BACKUPS =
+  "window.cauceHost.findSuggestedBackups().then((found) => JSON.stringify(found))";
+
+const LEARNER_BACKUPS_FOUND =
+  "window.cauceHost.findSuggestedBackups().then((found) => found.found && found.folderName === 'backups' && found.count > 0)";
+
 const RESTORE_FROM_BACKUP =
   "window.cauceHost.restoreFromBackup().then((outcome) => JSON.stringify(outcome))";
 
@@ -921,6 +927,11 @@ const probeRestore = async (
     await answerWithin(evaluateApp(LAUNCH_STEP), 10_000),
     "profile-needed",
   );
+  check(
+    "backups found in the suggested cloud folder",
+    await answerWithin(evaluateApp(LEARNER_BACKUPS_FOUND), 10_000),
+    true,
+  );
 
   const leaving = evaluateApp(RESTORE_FROM_BACKUP);
   let evaluate = await evaluateIn(port, restorePage);
@@ -976,6 +987,16 @@ const probeRestore = async (
     "Cauce relaunched on the restored profile",
     await relaunchedOnTheRestoredCopy(port),
     "ready",
+  );
+  check(
+    "backups no longer offered once the restored profile is ready",
+    await answerWithin(
+      evaluateInWindow(port).then((evaluate) =>
+        evaluate(FIND_SUGGESTED_BACKUPS),
+      ),
+      10_000,
+    ),
+    JSON.stringify({ found: false }),
   );
   check(
     "the restored copy's key kept in the keystore",
