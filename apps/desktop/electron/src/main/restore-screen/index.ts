@@ -21,6 +21,7 @@ import {
 } from "./common/restore-screen-host.js";
 
 export type { RestoreScreenEnd } from "./common/restore-screen-host.js";
+export { unlockCauseOf } from "./adapters/unlock-cause.js";
 
 export interface RestoreScreenPlaces {
   keystore: Keystore;
