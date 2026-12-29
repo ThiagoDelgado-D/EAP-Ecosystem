@@ -21,6 +21,7 @@ type Keyring = "unlocked" | "locked" | "none";
 interface Expectation {
   starts: boolean;
   errors?: string[];
+  asksForTheWords?: boolean;
 }
 
 interface Scenario {
@@ -33,6 +34,7 @@ interface Scenario {
   expect: Expectation;
   probeWindow?: boolean;
   probeSession?: boolean;
+  probeUnlockScreen?: boolean;
   waitSeconds?: number;
   closeAbruptly?: boolean;
 }
@@ -40,6 +42,7 @@ interface Scenario {
 interface Outcome {
   started: boolean;
   error?: string;
+  asksForTheWords?: boolean;
   log: string;
 }
 
@@ -96,12 +99,13 @@ const scenarios: Scenario[] = [
     expect: { starts: true },
   },
   {
-    name: "a database without its key is refused",
+    name: "a database without its key asks for the recovery key",
     platforms: everywhere,
     sandbox: "orphan-database",
     keyring: "unlocked",
     prepare: (userData) => writeRandomBytes(join(userData, "cauce.db"), 4096),
-    expect: { starts: false, errors: ["DatabaseKeyMissingError"] },
+    expect: { starts: false, asksForTheWords: true },
+    probeUnlockScreen: true,
   },
   {
     name: "a damaged database shows the API's reason",
@@ -298,6 +302,9 @@ const waitForOutcome = async (
     const error = STARTUP_ERROR.exec(log);
     if (error) return { started: false, error: error[1], log };
     if (await appPage(port)) return { started: true, log };
+    if (await restorePage(port)) {
+      return { started: false, asksForTheWords: true, log };
+    }
     await sleep(500);
   }
   return { started: false, error: "no outcome before the deadline", log };
@@ -316,6 +323,23 @@ const recoveryKeyPage = async (
       (target) =>
         target.type === "page" &&
         target.url.startsWith("cauce-shell://recovery-key/"),
+    );
+  } catch {
+    return undefined;
+  }
+};
+
+const restorePage = async (
+  port: number,
+): Promise<DebuggingTarget | undefined> => {
+  try {
+    const targets = (await (
+      await fetch(`http://127.0.0.1:${port}/json`)
+    ).json()) as DebuggingTarget[];
+    return targets.find(
+      (target) =>
+        target.type === "page" &&
+        target.url.startsWith("cauce-shell://restore/"),
     );
   } catch {
     return undefined;
@@ -745,6 +769,78 @@ const confirmRecoveryKeyInItsWindow = async (
   return failures;
 };
 
+const WORDS_WITH_A_VALID_CHECKSUM = [
+  ...Array<string>(11).fill("abandon"),
+  "about",
+];
+
+const UNLOCK_LEAD = "document.getElementById('unlock-lead').textContent";
+
+const typeAndUnlock = (words: string[]): string =>
+  `new Promise((resolve) => { const inputs = [...document.querySelectorAll('#unlock-fields input')]; ${JSON.stringify(words)}.forEach((word, index) => { inputs[index].value = word; }); document.getElementById('unlock').requestSubmit(); const started = Date.now(); const poll = () => { const error = document.getElementById('unlock-error').textContent; if (!document.getElementById('copies-step').hidden) resolve('copies'); else if (error) resolve(error); else if (Date.now() - started > 10000) resolve('no answer'); else setTimeout(poll, 100); }; poll(); })`;
+
+const probeUnlockScreen = async (
+  child: ChildProcess,
+  port: number,
+  userData: string,
+): Promise<string[]> => {
+  const { failures, check } = collectFailures();
+  const evaluate = await evaluateIn(port, restorePage);
+  check(
+    "why the words are asked for",
+    String(await evaluate(UNLOCK_LEAD)).includes("not the file with its key"),
+    true,
+  );
+  check(
+    "word fields on the unlock screen",
+    await evaluate("document.querySelectorAll('#unlock-fields input').length"),
+    12,
+  );
+  check(
+    "host bridge in the unlock screen",
+    await evaluate("typeof window.cauceHost"),
+    "undefined",
+  );
+  check(
+    "app window while the words are asked for",
+    Boolean(await appPage(port)),
+    false,
+  );
+  const scrambled = [...WORDS_WITH_A_VALID_CHECKSUM].reverse();
+  check(
+    "words out of order",
+    String(await evaluate(typeAndUnlock(scrambled))).includes(
+      "wrong or out of order",
+    ),
+    true,
+  );
+  check(
+    "words with no copy of the key on this computer",
+    await evaluate(typeAndUnlock(WORDS_WITH_A_VALID_CHECKSUM)),
+    "copies",
+  );
+  check(
+    "the note that this computer has no copy of the key",
+    await evaluate("!document.getElementById('copies-no-key').hidden"),
+    true,
+  );
+  check(
+    "a key written by words that open nothing",
+    existsSync(join(userData, "database-key.json")),
+    false,
+  );
+  void evaluate("document.getElementById('copies-back').click(), true");
+  check(
+    "quitting from the restore screen",
+    await Promise.race([
+      exited(child).then(() => "closed"),
+      sleep(20_000).then(() => "still open"),
+    ]),
+    "closed",
+  );
+  return failures;
+};
+
 const REFRESH_STATUS =
   "fetch('/api/v1/auth/refresh', { method: 'POST' }).then((response) => response.status)";
 
@@ -825,7 +921,9 @@ const probeWindow = async (
   );
   check(
     "backups supported by the host",
-    await evaluate("window.cauceHost.getHostFacts().then((facts) => facts.backups)"),
+    await evaluate(
+      "window.cauceHost.getHostFacts().then((facts) => facts.backups)",
+    ),
     true,
   );
   check(
@@ -844,7 +942,9 @@ const probeWindow = async (
   );
   check(
     "no updates in place outside an installed app",
-    await evaluate("window.cauceHost.getUpdateStatus().then((status) => status.state)"),
+    await evaluate(
+      "window.cauceHost.getUpdateStatus().then((status) => status.state)",
+    ),
     "unsupported",
   );
   check(
@@ -1030,6 +1130,16 @@ const run = async (scenario: Scenario): Promise<string[]> => {
         `expected ${scenario.expect.errors?.join(" or ")}, got ${outcome.error}`,
       );
     }
+    if (
+      (scenario.expect.asksForTheWords ?? false) !==
+      (outcome.asksForTheWords ?? false)
+    ) {
+      failures.push(
+        `expected the app ${scenario.expect.asksForTheWords ? "to ask for the recovery key" : "not to ask for the recovery key"}, got ${outcome.error ?? (outcome.started ? "a start" : "the unlock screen")}`,
+      );
+    }
+    if (outcome.asksForTheWords && scenario.probeUnlockScreen)
+      failures.push(...(await probeUnlockScreen(child, port, userData)));
     if (
       !scenario.expect.starts &&
       scenario.keyring !== "unlocked" &&

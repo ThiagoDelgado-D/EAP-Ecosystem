@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cauce · Open your data</title>
+    <link rel="stylesheet" href="restore.css" />
+    <script type="module" src="restore.js"></script>
+  </head>
+  <body>
+    <main>
+      <section id="unlock-step" aria-labelledby="unlock-title" hidden>
+        <header>
+          <p class="eyebrow">Unlock Cauce</p>
+          <h1 id="unlock-title" tabindex="-1">
+            Type your recovery key to open your data
+          </h1>
+          <p id="unlock-lead"></p>
+        </header>
+        <p class="note">You won't need the words again on this computer.</p>
+        <form id="unlock" novalidate>
+          <ol id="unlock-fields" class="word-fields"></ol>
+          <p id="unlock-error" class="error" role="alert"></p>
+          <div class="actions">
+            <button id="restore-instead" type="button" class="button link">
+              Restore from a backup instead
+            </button>
+            <div class="action-group">
+              <button id="unlock-quit" type="button" class="button ghost">
+                Quit
+              </button>
+              <button id="unlock-submit" type="submit" class="button primary">
+                Unlock
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section id="copies-step" aria-labelledby="copies-title" hidden>
+        <header>
+          <p class="eyebrow">Restore from a backup</p>
+          <h1 id="copies-title" tabindex="-1">Choose the copy to restore</h1>
+          <p>
+            Cauce lists the copies it finds in a folder. The newest one you can
+            restore is chosen for you.
+          </p>
+        </header>
+        <p id="copies-no-key" class="warning" hidden>
+          This computer doesn't have the copy of the key your words open.
+          Restore your data from a backup instead.
+        </p>
+        <div class="folder-row">
+          <div class="folder-text">
+            <p id="folder-path" class="folder-path">No folder chosen yet</p>
+            <p id="folder-summary" class="folder-summary"></p>
+          </div>
+          <button id="choose-folder" type="button" class="button ghost">
+            Choose folder
+          </button>
+        </div>
+        <p id="copies-newer" class="warning" hidden>
+          Every copy here was made by a newer Cauce. Update Cauce to restore
+          one.
+        </p>
+        <p id="copies-empty" class="note" hidden>
+          This folder has no Cauce backups. Choose the folder your backups go
+          to.
+        </p>
+        <fieldset id="copies-choice" class="copies" hidden>
+          <legend class="visually-hidden">Copies in this folder</legend>
+          <ul id="own-copies" class="copy-rows"></ul>
+          <button
+            id="show-older"
+            type="button"
+            class="button link"
+            hidden
+          ></button>
+          <details id="other-profiles" hidden>
+            <summary id="other-profiles-summary"></summary>
+            <ul id="other-copies" class="copy-rows"></ul>
+          </details>
+        </fieldset>
+        <p id="copies-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button id="copies-back" type="button" class="button ghost">
+            Quit
+          </button>
+          <button
+            id="copies-continue"
+            type="button"
+            class="button primary"
+            disabled
+          >
+            Continue
+          </button>
+        </div>
+      </section>
+
+      <section id="details-step" aria-labelledby="details-title" hidden>
+        <header>
+          <p class="eyebrow">Restore from a backup</p>
+          <h1 id="details-title" tabindex="-1">Restore this copy?</h1>
+        </header>
+        <div class="folder-row">
+          <div class="folder-text">
+            <p id="chosen-when" class="folder-path"></p>
+            <p id="chosen-detail" class="folder-summary"></p>
+          </div>
+          <button id="change-copy" type="button" class="button ghost">
+            Change
+          </button>
+        </div>
+        <form id="details-words" class="details-words" novalidate>
+          <p>Type your 12 words. They open this copy and show what it holds.</p>
+          <ol id="details-fields" class="word-fields"></ol>
+          <div class="actions">
+            <button id="open-details" type="submit" class="button primary">
+              Show this copy
+            </button>
+          </div>
+        </form>
+        <div id="details-shown" class="details-shown" hidden>
+          <dl class="copy-facts">
+            <dt>Computer</dt>
+            <dd id="fact-computer"></dd>
+            <dt>Made by</dt>
+            <dd id="fact-made-by"></dd>
+            <dt>Holds</dt>
+            <dd id="fact-holds"></dd>
+            <dt>Last activity</dt>
+            <dd id="fact-activity"></dd>
+          </dl>
+          <p id="mixed-computers" class="warning" hidden></p>
+          <p class="note">
+            What's on this computer now is set aside, not deleted.
+          </p>
+        </div>
+        <p id="details-error" class="error" role="alert"></p>
+        <p id="key-not-kept" class="warning" hidden>
+          Cauce opens now. The next time it starts, it asks for your words once.
+        </p>
+        <div class="actions">
+          <button id="details-quit" type="button" class="button ghost">
+            Quit
+          </button>
+          <button id="restore-copy" type="button" class="button primary" hidden>
+            Restore this copy
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
