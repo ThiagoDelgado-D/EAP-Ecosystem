@@ -227,6 +227,127 @@ header p:not(.eyebrow) {
   outline-offset: 2px;
 }
 
+.warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.folder-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.folder-text {
+  min-width: 0;
+}
+
+.folder-path {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font:
+    500 0.85rem "JetBrains Mono",
+    ui-monospace,
+    monospace;
+}
+
+.folder-summary {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.copies {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.copies[hidden] {
+  display: none;
+}
+
+.copy-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copy-row label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.copy-row input:checked + .copy-text {
+  color: var(--ink);
+}
+
+.copy-row label:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.copy-row label:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.copy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.copy-when {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.copy-detail {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+details summary {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+details .copy-rows {
+  margin-top: 8px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (max-width: 520px) {
   .word-fields {
     grid-template-columns: repeat(2, 1fr);

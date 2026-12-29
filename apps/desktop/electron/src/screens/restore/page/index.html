@@ -41,7 +41,60 @@
         <header>
           <p class="eyebrow">Restore from a backup</p>
           <h1 id="copies-title" tabindex="-1">Choose the copy to restore</h1>
+          <p>
+            Cauce lists the copies it finds in a folder. The newest one you can
+            restore is chosen for you.
+          </p>
         </header>
+        <p id="copies-no-key" class="warning" hidden>
+          This computer doesn't have the copy of the key your words open.
+          Restore your data from a backup instead.
+        </p>
+        <div class="folder-row">
+          <div class="folder-text">
+            <p id="folder-path" class="folder-path">No folder chosen yet</p>
+            <p id="folder-summary" class="folder-summary"></p>
+          </div>
+          <button id="choose-folder" type="button" class="button ghost">
+            Choose folder
+          </button>
+        </div>
+        <p id="copies-newer" class="warning" hidden>
+          Every copy here was made by a newer Cauce. Update Cauce to restore
+          one.
+        </p>
+        <p id="copies-empty" class="note" hidden>
+          This folder has no Cauce backups. Choose the folder your backups go
+          to.
+        </p>
+        <fieldset id="copies-choice" class="copies" hidden>
+          <legend class="visually-hidden">Copies in this folder</legend>
+          <ul id="own-copies" class="copy-rows"></ul>
+          <button
+            id="show-older"
+            type="button"
+            class="button link"
+            hidden
+          ></button>
+          <details id="other-profiles" hidden>
+            <summary id="other-profiles-summary"></summary>
+            <ul id="other-copies" class="copy-rows"></ul>
+          </details>
+        </fieldset>
+        <p id="copies-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button id="copies-back" type="button" class="button ghost">
+            Quit
+          </button>
+          <button
+            id="copies-continue"
+            type="button"
+            class="button primary"
+            disabled
+          >
+            Continue
+          </button>
+        </div>
       </section>
 
       <section id="details-step" aria-labelledby="details-title" hidden>
