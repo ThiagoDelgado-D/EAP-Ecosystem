@@ -66,7 +66,6 @@ const hostWith = (
 
 const restoreStart: RestoreScreenStart = {
   step: "restore",
-  noCopyOnThisComputer: false,
   suggestedFolder: null,
 };
 
@@ -103,10 +102,9 @@ describe("restoreScreenHost", () => {
     await expect(hostWith(start).screen.getStart()).resolves.toEqual(start);
   });
 
-  it("should open the screen on restoring when this computer has no copy of the key", async () => {
+  it("should open the screen on restoring when the learner asks for it", async () => {
     const start: RestoreScreenStart = {
       step: "restore",
-      noCopyOnThisComputer: true,
       suggestedFolder: "/home/learner/Dropbox/Cauce",
     };
 

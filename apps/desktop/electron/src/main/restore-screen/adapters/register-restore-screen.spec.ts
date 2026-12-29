@@ -23,7 +23,6 @@ describe("registerRestoreScreen", () => {
     handlers = {
       getStart: vi.fn().mockResolvedValue({
         step: "restore",
-        noCopyOnThisComputer: true,
         suggestedFolder: null,
       }),
       unlock: vi.fn().mockResolvedValue({ unlocked: true }),

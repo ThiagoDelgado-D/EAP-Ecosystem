@@ -64,7 +64,7 @@ const start = async (): Promise<void> => {
   } else {
     copies.enter({
       suggestedFolder: begin.suggestedFolder,
-      noCopyOnThisComputer: begin.noCopyOnThisComputer,
+      noCopyOnThisComputer: false,
       cameFromUnlock: false,
     });
   }
