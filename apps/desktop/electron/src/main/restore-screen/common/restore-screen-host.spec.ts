@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { RestoreScreenStart } from "../../../screens/restore/values/start.js";
 import { restoreScreenHost } from "./restore-screen-host.js";
+import { FakeCopyLister } from "./testing/fake-copy-lister.js";
 import { FakeDatabaseUnlocker } from "./testing/fake-database-unlocker.js";
+import { FakeFolderPicker } from "./testing/fake-folder-picker.js";
 import {
   fakeReadRecoveryKey,
   fakeRecoveryKeyFor,
@@ -17,13 +19,32 @@ const otherWords =
   );
 const databaseKey = crypto.randomUUID().replaceAll("-", "");
 
+const localProfile = crypto.randomUUID();
+
+interface HostParts {
+  unlocker?: FakeDatabaseUnlocker;
+  lister?: FakeCopyLister;
+  folderPicker?: FakeFolderPicker;
+  profileId?: string | null;
+}
+
 const hostWith = (
   start: RestoreScreenStart,
-  unlocker = new FakeDatabaseUnlocker({ unlocked: true, databaseKey }),
+  {
+    unlocker = new FakeDatabaseUnlocker({ unlocked: true, databaseKey }),
+    lister = new FakeCopyLister(),
+    folderPicker = new FakeFolderPicker(null),
+    profileId = localProfile,
+  }: HostParts = {},
 ) =>
   restoreScreenHost(
-    { readRecoveryKey: fakeReadRecoveryKey(savedWords), unlocker },
-    { start },
+    {
+      readRecoveryKey: fakeReadRecoveryKey(savedWords),
+      unlocker,
+      lister,
+      folderPicker,
+    },
+    { start, profileId },
   );
 
 const unlockStart: RestoreScreenStart = {
@@ -78,7 +99,7 @@ describe("restoreScreenHost", () => {
         unlocked: true,
         databaseKey,
       });
-      const host = hostWith(unlockStart, unlocker);
+      const host = hostWith(unlockStart, { unlocker });
 
       await expect(host.screen.unlock(savedWords)).resolves.toEqual({
         unlocked: true,
@@ -99,7 +120,7 @@ describe("restoreScreenHost", () => {
         unlocked: true,
         databaseKey,
       });
-      const host = hostWith(unlockStart, unlocker);
+      const host = hostWith(unlockStart, { unlocker });
 
       await expect(host.screen.unlock(typed)).resolves.toEqual({
         unlocked: false,
@@ -113,10 +134,9 @@ describe("restoreScreenHost", () => {
       "no-copy-on-this-computer",
       "keystore-not-saved",
     ] as const)("should say %s and keep the screen open", async (problem) => {
-      const host = hostWith(
-        unlockStart,
-        new FakeDatabaseUnlocker({ unlocked: false, problem }),
-      );
+      const host = hostWith(unlockStart, {
+        unlocker: new FakeDatabaseUnlocker({ unlocked: false, problem }),
+      });
 
       await expect(host.screen.unlock(savedWords)).resolves.toEqual({
         unlocked: false,
