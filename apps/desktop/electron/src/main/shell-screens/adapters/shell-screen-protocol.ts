@@ -1,15 +1,19 @@
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { SHELL_SCREEN_SCHEME } from "../../../screens/shell-screens.js";
 import type { SenderFrame } from "../../bridge-channel/index.js";
 
 export const SHELL_SCREEN_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-const SCREEN_FILE_TYPES: Record<string, string> = {
-  "/index.html": "text/html; charset=utf-8",
-  "/recovery-key.js": "text/javascript; charset=utf-8",
-  "/recovery-key.css": "text/css; charset=utf-8",
+const CONTENT_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
 };
+
+const SCREEN_FILES = new Map<string, readonly string[]>([
+  ["recovery-key", ["index.html", "recovery-key.js", "recovery-key.css"]],
+]);
 
 const RECOVERY_KEY_SCREEN = "recovery-key";
 
@@ -34,13 +38,15 @@ export const shellScreenFile = (
   if (parsed?.protocol !== `${SHELL_SCREEN_SCHEME}:`) {
     return undefined;
   }
-  if (parsed.host !== RECOVERY_KEY_SCREEN) return undefined;
 
-  const contentType = SCREEN_FILE_TYPES[parsed.pathname];
+  const fileName = parsed.pathname.slice(1);
+  if (!SCREEN_FILES.get(parsed.host)?.includes(fileName)) return undefined;
+
+  const contentType = CONTENT_TYPES[extname(fileName)];
   if (!contentType) return undefined;
 
   return {
-    path: join(screensFolder, RECOVERY_KEY_SCREEN, parsed.pathname.slice(1)),
+    path: join(screensFolder, parsed.host, fileName),
     contentType,
   };
 };
