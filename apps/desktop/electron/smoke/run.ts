@@ -917,7 +917,7 @@ const probeWindow = async (
   check(
     "host bridge operations",
     await evaluate("Object.keys(window.cauceHost).sort().join()"),
-    "checkForUpdates,chooseSecondBackupFolder,createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,getUpdateStatus,replaceRecoveryKey,restartToUpdate,setUpdateChecks,showRecoveryKey,testRecoveryKey",
+    "checkForUpdates,chooseSecondBackupFolder,createProfile,getHostFacts,getLaunchState,getRecoveryKeyStatus,getUpdateStatus,replaceRecoveryKey,restartToUpdate,restoreFromBackup,setUpdateChecks,showRecoveryKey,testRecoveryKey",
   );
   check(
     "backups supported by the host",
