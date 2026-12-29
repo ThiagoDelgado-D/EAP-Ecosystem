@@ -35,6 +35,8 @@ interface Scenario {
   probeWindow?: boolean;
   probeSession?: boolean;
   probeUnlockScreen?: boolean;
+  probeRestore?: boolean;
+  environment?: NodeJS.ProcessEnv;
   waitSeconds?: number;
   closeAbruptly?: boolean;
 }
@@ -82,6 +84,17 @@ const scenarios: Scenario[] = [
     keyring: "unlocked",
     expect: { starts: true },
     probeSession: true,
+  },
+  {
+    name: "a first launch restores a backup from a folder and opens on it",
+    platforms: everywhere,
+    sandbox: "new-computer",
+    keyring: "unlocked",
+    environment: {
+      OneDrive: join(runRoot, "learner", "user-data", "backups"),
+    },
+    expect: { starts: true },
+    probeRestore: true,
   },
   {
     name: "a first launch closed abruptly opens the window",
@@ -207,7 +220,7 @@ const launch = (
     : [electronBinary, electronArgs];
   return spawn(command, args, {
     cwd: shellFolder,
-    env: sandboxEnvironment(sandbox),
+    env: { ...sandboxEnvironment(sandbox), ...scenario.environment },
     detached: isLinux,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -652,6 +665,7 @@ const replaceTheRecoveryKey = async (
     await evaluateApp("window.cauceHost.getRecoveryKeyStatus()"),
     "confirmed",
   );
+  confirmedRecoveryKeyWords = newWords;
   return failures;
 };
 
@@ -837,6 +851,128 @@ const probeUnlockScreen = async (
       sleep(20_000).then(() => "still open"),
     ]),
     "closed",
+  );
+  return failures;
+};
+
+const LAUNCH_STEP =
+  "window.cauceHost.getLaunchState().then((state) => state.step)";
+
+const RESTORE_FROM_BACKUP =
+  "window.cauceHost.restoreFromBackup().then((outcome) => JSON.stringify(outcome))";
+
+const COPIES_SHOWN =
+  "document.getElementById('copies-step')?.hidden === false ? document.querySelectorAll('#own-copies input[type=radio]').length : 0";
+
+const WORD_FIELDS_SHOWN =
+  "document.getElementById('details-step')?.hidden === false ? document.querySelectorAll('#details-fields input').length : 0";
+
+const typeAndOpenDetails = (words: string[]): string =>
+  `new Promise((resolve) => { const inputs = [...document.querySelectorAll('#details-fields input')]; ${JSON.stringify(words)}.forEach((word, index) => { inputs[index].value = word; }); document.getElementById('details-words').requestSubmit(); const started = Date.now(); const poll = () => { const error = document.getElementById('details-error').textContent; if (!document.getElementById('details-shown').hidden) resolve('shown'); else if (error) resolve(error); else if (Date.now() - started > 15000) resolve('no answer'); else setTimeout(poll, 100); }; poll(); })`;
+
+const NO_ANSWER = "no answer";
+
+const answerWithin = (answer: Promise<unknown>, ms: number): Promise<unknown> =>
+  Promise.race([answer, sleep(ms).then(() => NO_ANSWER)]);
+
+const pageShows = async (
+  evaluate: Evaluate,
+  expression: string,
+  ms: number,
+): Promise<unknown> => {
+  const deadline = Date.now() + ms;
+  let shown = await answerWithin(evaluate(expression), 2_000);
+  while (!shown && Date.now() < deadline) {
+    await sleep(100);
+    shown = await answerWithin(evaluate(expression), 2_000);
+  }
+  return shown;
+};
+
+const restoreScreenGone = async (port: number): Promise<boolean> => {
+  for (let attempt = 0; attempt < 40 && (await restorePage(port)); attempt++)
+    await sleep(250);
+  return !(await restorePage(port));
+};
+
+const relaunchedOnTheRestoredCopy = async (port: number): Promise<string> => {
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    const step = await Promise.race([
+      evaluateInWindow(port)
+        .then((evaluate) => evaluate(LAUNCH_STEP))
+        .catch(() => undefined),
+      sleep(5_000).then(() => undefined),
+    ]);
+    if (step === "ready") return "ready";
+    await sleep(1_000);
+  }
+  return "not relaunched";
+};
+
+const probeRestore = async (
+  port: number,
+  userData: string,
+): Promise<string[]> => {
+  const { failures, check } = collectFailures();
+  const evaluateApp = await evaluateInWindow(port);
+  check(
+    "launch state before restoring",
+    await answerWithin(evaluateApp(LAUNCH_STEP), 10_000),
+    "profile-needed",
+  );
+
+  const leaving = evaluateApp(RESTORE_FROM_BACKUP);
+  let evaluate = await evaluateIn(port, restorePage);
+  check(
+    "copies listed from the suggested cloud folder",
+    Number(await pageShows(evaluate, COPIES_SHOWN, 15_000)) > 0,
+    true,
+  );
+  check(
+    "the way back to the profile step",
+    await answerWithin(
+      evaluate("document.getElementById('copies-back').textContent"),
+      10_000,
+    ),
+    "Back",
+  );
+  void evaluate("document.getElementById('copies-back').click(), true");
+  check(
+    "leaving the restore screen",
+    await answerWithin(leaving, 15_000),
+    JSON.stringify({ restored: false, reason: "cancelled" }),
+  );
+  check("restore window after leaving it", await restoreScreenGone(port), true);
+  check(
+    "launch state after leaving",
+    await answerWithin(evaluateApp(LAUNCH_STEP), 10_000),
+    "profile-needed",
+  );
+
+  void evaluateApp(RESTORE_FROM_BACKUP);
+  evaluate = await evaluateIn(port, restorePage);
+  await pageShows(evaluate, COPIES_SHOWN, 15_000);
+  void evaluate("document.getElementById('copies-continue').click(), true");
+  await pageShows(evaluate, WORD_FIELDS_SHOWN, 15_000);
+  check(
+    "the newest copy's details with the learner's words",
+    await answerWithin(
+      evaluate(typeAndOpenDetails(confirmedRecoveryKeyWords)),
+      30_000,
+    ),
+    "shown",
+  );
+  void evaluate("document.getElementById('restore-copy').click(), true");
+  check(
+    "Cauce relaunched on the restored profile",
+    await relaunchedOnTheRestoredCopy(port),
+    "ready",
+  );
+  check(
+    "the restored copy's key kept in the keystore",
+    existsSync(join(userData, "database-key.json")),
+    true,
   );
   return failures;
 };
@@ -1151,6 +1287,8 @@ const run = async (scenario: Scenario): Promise<string[]> => {
       failures.push(...(await probeWindow(port, userData)));
     if (outcome.started && scenario.probeSession)
       failures.push(...(await probeSession(port, userData)));
+    if (outcome.started && scenario.probeRestore)
+      failures.push(...(await probeRestore(port, userData)));
     if (outcome.started && !scenario.closeAbruptly)
       await closeWindow(child, port);
     if (failures.length > 0)
