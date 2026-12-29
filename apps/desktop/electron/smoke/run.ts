@@ -956,6 +956,14 @@ const probeRestore = async (
   void evaluate("document.getElementById('copies-continue').click(), true");
   await pageShows(evaluate, WORD_FIELDS_SHOWN, 15_000);
   check(
+    "the way back from a copy's details",
+    await answerWithin(
+      evaluate("document.getElementById('details-quit').textContent"),
+      10_000,
+    ),
+    "Back",
+  );
+  check(
     "the newest copy's details with the learner's words",
     await answerWithin(
       evaluate(typeAndOpenDetails(confirmedRecoveryKeyWords)),
