@@ -1,6 +1,13 @@
 import { arch, homedir, hostname, release } from "node:os";
 import { join } from "node:path";
-import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
+import {
+  app,
+  dialog,
+  ipcMain,
+  session,
+  type BrowserWindow,
+  type Session,
+} from "electron";
 import {
   announceNewRecoveryKey,
   handSecondBackupFolder,
@@ -17,6 +24,7 @@ import {
   confirmRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
+  readLocalProfile,
   replaceRecoveryKey,
 } from "./recovery-key/index.js";
 import {
@@ -24,6 +32,11 @@ import {
   recoveryKeyHost,
   registerRecoveryKeyScreen,
 } from "./recovery-key-screen/index.js";
+import {
+  openRestoreScreen,
+  unlockCauseOf,
+  type RestoreScreenSession,
+} from "./restore-screen/index.js";
 import {
   registerShellScreenScheme,
   shellScreenSession,
@@ -75,6 +88,12 @@ const recoveryKeyPreload = join(
   "preload",
   "recovery-key-preload.cjs",
 );
+const restorePreload = join(
+  import.meta.dirname,
+  "..",
+  "preload",
+  "restore-preload.cjs",
+);
 const screensFolder = join(import.meta.dirname, "..", "screens");
 const dataFolder = app.getPath("userData");
 
@@ -86,6 +105,14 @@ const databaseKeyLocation = {
 const recoveryKeyFiles = {
   wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
   pendingKeyFile: join(dataFolder, "pending-recovery-key.json"),
+};
+
+const restorePlaces = {
+  dataFolder,
+  databasePath: databaseKeyLocation.databasePath,
+  keyFile: databaseKeyLocation.keyFile,
+  wrappedKeyFile: recoveryKeyFiles.wrappedKeyFile,
+  schemaMigrations: files.schemaMigrations,
 };
 
 const backupSettingsFile = join(dataFolder, "backup-settings.json");
@@ -106,14 +133,52 @@ const showStartupError = (error: unknown): void => {
   dialog.showErrorBox("Cauce couldn't start", message);
 };
 
+interface OpenedDatabase {
+  databaseKey: string;
+  restoreScreen?: RestoreScreenSession;
+}
+
+const openDatabase = async (
+  screens: Session,
+): Promise<OpenedDatabase | undefined> => {
+  const loaded = await loadDatabaseKey(electronKeystore, databaseKeyLocation);
+  if (!(loaded instanceof Error)) return { databaseKey: loaded };
+
+  const cause = unlockCauseOf(loaded);
+  if (!cause) throw loaded;
+
+  const restoreScreen = openRestoreScreen(
+    { registry: ipcMain, preload: restorePreload, screens },
+    {
+      keystore: electronKeystore,
+      location: databaseKeyLocation,
+      recoveryKeyFiles,
+      restore: restorePlaces,
+    },
+    {
+      start: {
+        step: "unlock",
+        cause,
+        suggestedFolder: suggestedCloudFolder(process.env, homedir()) ?? null,
+      },
+      profileId: readLocalProfile(recoveryKeyFiles) ?? null,
+    },
+  );
+  const ending = await restoreScreen.ended;
+  if (ending.type === "quit") return undefined;
+  return { databaseKey: ending.databaseKey, restoreScreen };
+};
+
 app
   .whenReady()
   .then(async () => {
-    const databaseKey = await loadDatabaseKey(
-      electronKeystore,
-      databaseKeyLocation,
-    );
-    if (databaseKey instanceof Error) throw databaseKey;
+    const screens = shellScreenSession(screensFolder);
+    const opened = await openDatabase(screens);
+    if (!opened) {
+      app.quit();
+      return;
+    }
+    const { databaseKey, restoreScreen } = opened;
     prepareOwnerOnlyDatabase(databaseKeyLocation.databasePath);
     const backupPlaces = prepareBackupPlaces({
       dataFolder,
@@ -132,7 +197,6 @@ app
     const localAccess = localAccessClient(runningApi.process);
     const launchAnswer = await localAccess.requestSession();
     const launchState = launchStateFrom(launchAnswer);
-    const screens = shellScreenSession(screensFolder);
     let appWindow: BrowserWindow | undefined;
     const recoveryKey = recoveryKeyHost({
       prepare: async (profileId) => {
@@ -220,6 +284,7 @@ app
       bridgePreload,
       windowSession,
     );
+    restoreScreen?.close();
     appUpdates.start();
   })
   .catch((error: unknown) => {
