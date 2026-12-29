@@ -6,7 +6,7 @@ import type { RecoveryKeyWindow } from "../common/recovery-key-window.port.js";
 import {
   SHELL_SCREEN_POLICY,
   shellScreenFile,
-} from "./shell-screen-protocol.js";
+} from "../../shell-screens/index.js";
 import { lockedDownPreferences } from "../../window/index.js";
 
 const SHELL_SCREEN_PARTITION = "shell-screens";
