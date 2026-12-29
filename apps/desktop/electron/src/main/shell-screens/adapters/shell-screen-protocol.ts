@@ -1,4 +1,5 @@
 import { extname, join } from "node:path";
+import { RECOVERY_KEY_SCREEN } from "../../../screens/recovery-key/contract.js";
 import { SHELL_SCREEN_SCHEME } from "../../../screens/shell-screens.js";
 import type { SenderFrame } from "../../bridge-channel/index.js";
 
@@ -12,10 +13,8 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const SCREEN_FILES = new Map<string, readonly string[]>([
-  ["recovery-key", ["index.html", "recovery-key.js", "recovery-key.css"]],
+  [RECOVERY_KEY_SCREEN, ["index.html", "recovery-key.js", "recovery-key.css"]],
 ]);
-
-const RECOVERY_KEY_SCREEN = "recovery-key";
 
 export interface ShellScreenFile {
   path: string;
@@ -51,13 +50,13 @@ export const shellScreenFile = (
   };
 };
 
-export const isFromRecoveryKeyScreen = (
+export const isFromShellScreen = (
   senderFrame: SenderFrame | null,
+  screen: string,
 ): boolean => {
   if (senderFrame?.parent !== null) return false;
   const parsed = parse(senderFrame.url);
   return (
-    parsed?.protocol === `${SHELL_SCREEN_SCHEME}:` &&
-    parsed.host === RECOVERY_KEY_SCREEN
+    parsed?.protocol === `${SHELL_SCREEN_SCHEME}:` && parsed.host === screen
   );
 };

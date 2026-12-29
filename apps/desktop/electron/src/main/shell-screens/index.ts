@@ -1,5 +1,5 @@
 export {
-  isFromRecoveryKeyScreen,
+  isFromShellScreen,
   SHELL_SCREEN_POLICY,
   shellScreenFile,
 } from "./adapters/shell-screen-protocol.js";

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  isFromRecoveryKeyScreen,
+  isFromShellScreen,
   SHELL_SCREEN_POLICY,
   shellScreenFile,
 } from "./shell-screen-protocol.js";
@@ -44,13 +44,13 @@ describe("shellScreenFile", () => {
   });
 });
 
-describe("isFromRecoveryKeyScreen", () => {
+describe("isFromShellScreen", () => {
   it("should accept the recovery key screen's own page", () => {
     expect(
-      isFromRecoveryKeyScreen({
-        parent: null,
-        url: "cauce-shell://recovery-key/index.html",
-      }),
+      isFromShellScreen(
+        { parent: null, url: "cauce-shell://recovery-key/index.html" },
+        "recovery-key",
+      ),
     ).toBe(true);
   });
 
@@ -69,7 +69,7 @@ describe("isFromRecoveryKeyScreen", () => {
       { parent: null, url: "cauce-shell://restore/index.html" },
     ],
   ])("should refuse %s", (_, senderFrame) => {
-    expect(isFromRecoveryKeyScreen(senderFrame)).toBe(false);
+    expect(isFromShellScreen(senderFrame, "recovery-key")).toBe(false);
   });
 });
 

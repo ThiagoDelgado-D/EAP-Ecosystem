@@ -1,10 +1,11 @@
 import {
+  RECOVERY_KEY_SCREEN,
   RECOVERY_KEY_SCREEN_OPERATIONS,
   type RecoveryKeyScreenOperation,
 } from "../../../screens/recovery-key/contract.js";
 import type { RecoveryKeyScreenHandlers } from "../common/recovery-key-host.js";
 import type { BridgeRegistry } from "../../bridge-channel/index.js";
-import { isFromRecoveryKeyScreen } from "../../shell-screens/index.js";
+import { isFromShellScreen } from "../../shell-screens/index.js";
 
 export class RecoveryKeyScreenSenderRefusedError extends Error {
   constructor(operation: RecoveryKeyScreenOperation) {
@@ -34,7 +35,7 @@ export const registerRecoveryKeyScreen = (
     registry.handle(
       RECOVERY_KEY_SCREEN_OPERATIONS[operation],
       (event, ...args) => {
-        if (!isFromRecoveryKeyScreen(event.senderFrame)) {
+        if (!isFromShellScreen(event.senderFrame, RECOVERY_KEY_SCREEN)) {
           return Promise.reject(
             new RecoveryKeyScreenSenderRefusedError(operation),
           );
