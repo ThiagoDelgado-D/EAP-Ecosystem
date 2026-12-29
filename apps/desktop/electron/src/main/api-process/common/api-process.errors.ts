@@ -18,3 +18,6 @@ export class ApiStartTimeoutError extends Error {
     this.name = "ApiStartTimeoutError";
   }
 }
+
+export type ApiStartError =
+  ApiExitedError | ApiStartupFailedError | ApiStartTimeoutError;

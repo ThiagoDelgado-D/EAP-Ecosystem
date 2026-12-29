@@ -31,13 +31,9 @@ const electron = vi.hoisted(() => ({ fork: vi.fn() }));
 
 vi.mock("electron", () => ({ utilityProcess: { fork: electron.fork } }));
 
-const {
-  announceNewRecoveryKey,
-  API_START_TIMEOUT_MS,
-  handSecondBackupFolder,
-  startApi,
-  stopApi,
-} = await import("./utility-api-process.js");
+const { announceNewRecoveryKey, handSecondBackupFolder, stopApi } =
+  await import("./utility-api-process.js");
+const { API_START_TIMEOUT_MS, startApi } = await import("../index.js");
 
 const launch: ApiLaunch = {
   entry: "/cauce/api/main.js",
@@ -127,31 +123,32 @@ describe("startApi", () => {
     expect(api.received).toEqual([{ type: "backup-places", places: backupPlaces }]);
   });
 
-  it("should reject when the API exits before it listens", async () => {
+  it("should give back an error when the API exits before it listens", async () => {
     const starting = startApi(launch, secrets, backupPlaces);
 
     api.emit("exit", 1);
 
-    await expect(starting).rejects.toBeInstanceOf(ApiExitedError);
+    await expect(starting).resolves.toBeInstanceOf(ApiExitedError);
   });
 
-  it("should reject with the reason the API gives when it can't start, and stop it", async () => {
+  it("should give back the reason the API gives when it can't start, and stop it", async () => {
     const starting = startApi(launch, secrets, backupPlaces);
 
     const failure: ApiMessage = { type: "startup-failed", reason: "a migration failed" };
     api.emit("message", failure);
 
-    await expect(starting).rejects.toThrow(new ApiStartupFailedError(failure.reason).message);
+    await expect(starting).resolves.toEqual(
+      new ApiStartupFailedError(failure.reason),
+    );
     expect(api.killed).toBe(true);
   });
 
   it("should stop waiting for an API that doesn't start in time", async () => {
     const starting = startApi(launch, secrets, backupPlaces);
-    const rejection = expect(starting).rejects.toBeInstanceOf(ApiStartTimeoutError);
 
     vi.advanceTimersByTime(API_START_TIMEOUT_MS);
 
-    await rejection;
+    await expect(starting).resolves.toBeInstanceOf(ApiStartTimeoutError);
     expect(api.killed).toBe(true);
   });
 

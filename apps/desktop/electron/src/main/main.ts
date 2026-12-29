@@ -192,6 +192,7 @@ app
       deriveShellSecrets(databaseKey),
       backupPlaces,
     );
+    if (runningApi instanceof Error) throw runningApi;
     api = runningApi;
     runningApi.process.once("exit", () => app.quit());
     const localAccess = localAccessClient(runningApi.process);
