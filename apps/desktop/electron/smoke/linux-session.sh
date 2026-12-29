@@ -18,11 +18,11 @@ exec dbus-run-session "${bus_config[@]}" -- bash -c '
     gnome-keyring-daemon --start --components=secrets >/dev/null
   fi
   electron=$(readlink -f "$1")
+  sandbox_data="--user-data-dir=$SMOKE_SANDBOX/user-data"
   sandbox_electron_running() {
     for process in /proc/[0-9]*; do
       [[ $(readlink "$process/exe" 2>/dev/null) = "$electron" ]] || continue
-      tr "\0" "\n" <"$process/environ" 2>/dev/null |
-        grep -qx "SMOKE_SANDBOX=$SMOKE_SANDBOX" && return 0
+      grep -qaF -- "$sandbox_data" "$process/cmdline" 2>/dev/null && return 0
     done
     return 1
   }
