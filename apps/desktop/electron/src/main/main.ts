@@ -8,6 +8,7 @@ import {
   type BrowserWindow,
   type Session,
 } from "electron";
+import type { BackupRestoreOutcome } from "desktop-channel";
 import {
   announceNewRecoveryKey,
   handSecondBackupFolder,
@@ -247,6 +248,43 @@ app
       },
       () => suggestedCloudFolder(process.env, homedir()),
     );
+    const relaunch = (): void => {
+      app.relaunch();
+      app.exit(0);
+    };
+    const restoreFromBackup = async (): Promise<BackupRestoreOutcome> => {
+      let apiStopped = false;
+      const restoreScreen = openRestoreScreen(
+        {
+          registry: ipcMain,
+          preload: restorePreload,
+          screens,
+          parent: appWindow,
+          beforePlacing: async () => {
+            if (apiStopped) return;
+            runningApi.process.off("exit", quitWhenTheApiExits);
+            await stopApi(runningApi.process);
+            apiStopped = true;
+          },
+        },
+        restoreScreenPlaces,
+        {
+          start: {
+            step: "restore",
+            suggestedFolder:
+              suggestedCloudFolder(process.env, homedir()) ?? null,
+          },
+          profileId: null,
+        },
+      );
+      const ending = await restoreScreen.ended;
+      restoreScreen.close();
+      if (!apiStopped) return { restored: false, reason: "cancelled" };
+      relaunch();
+      return ending.type === "quit"
+        ? { restored: false, reason: "cancelled" }
+        : { restored: true };
+    };
     const inPlaceUpdates = updatesInPlaceWork(
       app.isPackaged,
       process.platform,
@@ -269,6 +307,7 @@ app
         placeSession,
         recoveryKey,
         chooseSecondBackupFolder,
+        restoreFromBackup,
         appUpdates,
         {
           inPlaceUpdates,

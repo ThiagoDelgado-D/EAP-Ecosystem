@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type {
+  BackupRestoreOutcome,
   HostFacts,
   LocalAccessAnswer,
   RecoveryKeyOutcome,
@@ -68,6 +69,7 @@ describe("hostBridgeHandlers", () => {
     replace: Mock<() => Promise<RecoveryKeyOutcome>>;
   };
   let chooseSecondBackupFolder: Mock<() => Promise<SecondBackupFolderChoice>>;
+  let restoreFromBackup: Mock<() => Promise<BackupRestoreOutcome>>;
   let updates: {
     status: Mock<() => UpdateStatus>;
     check: Mock<() => Promise<UpdateStatus>>;
@@ -96,6 +98,7 @@ describe("hostBridgeHandlers", () => {
     };
     recoveryKey.prepare.mockResolvedValue(undefined);
     chooseSecondBackupFolder = vi.fn<() => Promise<SecondBackupFolderChoice>>();
+    restoreFromBackup = vi.fn<() => Promise<BackupRestoreOutcome>>();
     updates = {
       status: vi.fn<() => UpdateStatus>(() => ({ state: "idle" })),
       check: vi.fn<() => Promise<UpdateStatus>>(),
@@ -108,6 +111,7 @@ describe("hostBridgeHandlers", () => {
       placeSession,
       recoveryKey,
       chooseSecondBackupFolder,
+      restoreFromBackup,
       updates,
       packagedOnWindows,
     );
