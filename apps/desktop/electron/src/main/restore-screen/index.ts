@@ -58,7 +58,8 @@ export const openRestoreScreen = (
     },
     input,
   );
-  registerRestoreScreen(registry, host.screen);
+  const unregister = registerRestoreScreen(registry, host.screen);
+  void host.ended.then(unregister);
   window.once("closed", () => void host.screen.quit());
 
   return {
