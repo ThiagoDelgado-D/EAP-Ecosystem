@@ -33,3 +33,7 @@ export const startApi = (
       startTimeoutMs,
     },
   );
+
+export { FakeApiProcess } from "./common/testing/fake-api-process.js";
+export { FakeApiProcessLauncher } from "./common/testing/fake-api-process-launcher.js";
+export { FakeTimer } from "./common/testing/fake-timer.js";
