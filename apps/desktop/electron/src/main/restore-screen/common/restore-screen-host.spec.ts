@@ -6,6 +6,7 @@ import {
   restoreScreenHost,
 } from "./restore-screen-host.js";
 import { FakeCopyLister } from "./testing/fake-copy-lister.js";
+import { FakeCopyOpener } from "./testing/fake-copy-opener.js";
 import { FakeDatabaseUnlocker } from "./testing/fake-database-unlocker.js";
 import { FakeFolderPicker } from "./testing/fake-folder-picker.js";
 import {
@@ -29,6 +30,7 @@ interface HostParts {
   unlocker?: FakeDatabaseUnlocker;
   lister?: FakeCopyLister;
   folderPicker?: FakeFolderPicker;
+  opener?: FakeCopyOpener;
   profileId?: string | null;
 }
 
@@ -38,6 +40,7 @@ const hostWith = (
     unlocker = new FakeDatabaseUnlocker({ unlocked: true, databaseKey }),
     lister = new FakeCopyLister(),
     folderPicker = new FakeFolderPicker(null),
+    opener = new FakeCopyOpener(),
     profileId = localProfile,
   }: HostParts = {},
 ) =>
@@ -47,6 +50,7 @@ const hostWith = (
       unlocker,
       lister,
       folderPicker,
+      opener,
     },
     { start, profileId },
   );
