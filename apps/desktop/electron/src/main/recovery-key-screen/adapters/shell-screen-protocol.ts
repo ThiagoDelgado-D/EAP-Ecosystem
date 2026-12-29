@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { SHELL_SCREEN_SCHEME } from "../../../screens/recovery-key/contract.js";
+import { SHELL_SCREEN_SCHEME } from "../../../screens/shell-screens.js";
 import type { SenderFrame } from "../../bridge-channel/index.js";
 
 export const SHELL_SCREEN_POLICY =

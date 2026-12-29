@@ -1,9 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { BrowserWindow, protocol, session, type Session } from "electron";
-import {
-  RECOVERY_KEY_SCREEN_URL,
-  SHELL_SCREEN_SCHEME,
-} from "../../../screens/recovery-key/contract.js";
+import { RECOVERY_KEY_SCREEN_URL } from "../../../screens/recovery-key/contract.js";
+import { SHELL_SCREEN_SCHEME } from "../../../screens/shell-screens.js";
 import type { RecoveryKeyWindow } from "../common/recovery-key-window.port.js";
 import {
   SHELL_SCREEN_POLICY,
