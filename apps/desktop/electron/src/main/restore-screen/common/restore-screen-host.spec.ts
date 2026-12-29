@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { RestoreScreenStart } from "../../../screens/restore/values/start.js";
-import { restoreScreenHost } from "./restore-screen-host.js";
+import type { ReadableBackupCopy } from "../../restore/index.js";
+import {
+  RestoreScreenRequestRefusedError,
+  restoreScreenHost,
+} from "./restore-screen-host.js";
 import { FakeCopyLister } from "./testing/fake-copy-lister.js";
 import { FakeDatabaseUnlocker } from "./testing/fake-database-unlocker.js";
 import { FakeFolderPicker } from "./testing/fake-folder-picker.js";
@@ -46,6 +50,25 @@ const hostWith = (
     },
     { start, profileId },
   );
+
+const restoreStart: RestoreScreenStart = {
+  step: "restore",
+  noCopyOnThisComputer: false,
+  suggestedFolder: null,
+};
+
+const aCopyIn = (
+  folder: string,
+  overrides: Partial<ReadableBackupCopy> = {},
+): ReadableBackupCopy => ({
+  backup: `${folder}/cauce-backup-${crypto.randomUUID()}`,
+  readable: true,
+  profileId: localProfile,
+  takenAt: new Date().toISOString(),
+  reason: { type: "daily" },
+  schema: "known",
+  ...overrides,
+});
 
 const unlockStart: RestoreScreenStart = {
   step: "unlock",
@@ -145,6 +168,123 @@ describe("restoreScreenHost", () => {
       await expect(
         Promise.race([host.ended, afterPendingWork()]),
       ).resolves.toBe("still waiting");
+    });
+  });
+
+  describe("listCopies", () => {
+    const folder = "/home/learner/OneDrive/Cauce";
+
+    it("should list each copy with what blocks it, if anything", async () => {
+      const usable = aCopyIn(folder);
+      const fromNewerCauce = aCopyIn(folder, { schema: "newer" });
+      const ofUnknownVersion = aCopyIn(folder, { schema: "unknown" });
+      const ofAnotherProfile = aCopyIn(folder, {
+        profileId: crypto.randomUUID(),
+      });
+      const damaged = {
+        backup: `${folder}/cauce-backup-damaged`,
+        readable: false as const,
+      };
+      const lister = new FakeCopyLister({
+        [folder]: [
+          usable,
+          fromNewerCauce,
+          ofUnknownVersion,
+          ofAnotherProfile,
+          damaged,
+        ],
+      });
+
+      const listing = await hostWith(restoreStart, {
+        lister,
+      }).screen.listCopies(folder);
+
+      expect(listing).toEqual({
+        listed: true,
+        folder,
+        copies: [
+          {
+            copy: usable.backup,
+            readable: true,
+            profileId: usable.profileId,
+            takenAt: usable.takenAt,
+            reason: "daily",
+            blockedBy: null,
+          },
+          expect.objectContaining({
+            copy: fromNewerCauce.backup,
+            blockedBy: "made-by-newer-cauce",
+          }),
+          expect.objectContaining({
+            copy: ofUnknownVersion.backup,
+            blockedBy: "unknown-version",
+          }),
+          expect.objectContaining({
+            copy: ofAnotherProfile.backup,
+            blockedBy: "another-profile",
+          }),
+          { copy: damaged.backup, readable: false },
+        ],
+      });
+    });
+
+    it("should block no profile when this computer has none yet", async () => {
+      const copyOfAnyProfile = aCopyIn(folder, {
+        profileId: crypto.randomUUID(),
+      });
+      const lister = new FakeCopyLister({ [folder]: [copyOfAnyProfile] });
+
+      const listing = await hostWith(restoreStart, {
+        lister,
+        profileId: null,
+      }).screen.listCopies(folder);
+
+      expect(listing).toEqual(
+        expect.objectContaining({
+          copies: [expect.objectContaining({ blockedBy: null })],
+        }),
+      );
+    });
+
+    it("should say restoring isn't available when this Cauce can't tell versions apart", async () => {
+      const lister = new FakeCopyLister({}, false);
+
+      await expect(
+        hostWith(restoreStart, { lister }).screen.listCopies(folder),
+      ).resolves.toEqual({ listed: false, problem: "restore-unavailable" });
+    });
+
+    it("should refuse a folder that isn't text", async () => {
+      await expect(
+        hostWith(restoreStart).screen.listCopies(["/"]),
+      ).rejects.toBeInstanceOf(RestoreScreenRequestRefusedError);
+    });
+  });
+
+  describe("pickFolder", () => {
+    it("should list the copies in the folder the learner picks", async () => {
+      const picked = "/media/learner/USB/Cauce";
+      const copy = aCopyIn(picked);
+      const host = hostWith(restoreStart, {
+        lister: new FakeCopyLister({ [picked]: [copy] }),
+        folderPicker: new FakeFolderPicker(picked),
+      });
+
+      await expect(host.screen.pickFolder()).resolves.toEqual(
+        expect.objectContaining({
+          listed: true,
+          folder: picked,
+          copies: [expect.objectContaining({ copy: copy.backup })],
+        }),
+      );
+    });
+
+    it("should list nothing when the learner closes the dialog", async () => {
+      const host = hostWith(restoreStart, {
+        folderPicker: new FakeFolderPicker(null),
+      });
+
+      await expect(host.screen.pickFolder()).resolves.toBeNull();
     });
   });
 });
