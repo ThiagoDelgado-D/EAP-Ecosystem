@@ -445,4 +445,136 @@ describe("restoreScreenHost", () => {
       expect(opener.openedCopies).toEqual([]);
     });
   });
+
+  describe("restore", () => {
+    const folder = "/media/learner/Backup drive/Cauce";
+    const copyDatabaseKey = crypto.randomUUID().replaceAll("-", "");
+
+    const recoveredFrom = (): RecoveredBackup => ({
+      databaseKey: copyDatabaseKey,
+      envelope: buildBackupEnvelope({
+        profileId: localProfile,
+        recoveryKeyFingerprint: crypto.randomUUID().replaceAll("-", ""),
+        schemaMigration: `Baseline${Date.now()}`,
+        takenAt: new Date(),
+        reason: { type: "before-migrating", fromSchema: "A1", toSchema: "B2" },
+        databaseChecksum: crypto.randomUUID().replaceAll("-", "").repeat(2),
+        details: {
+          cipher: "aes-256-gcm",
+          nonce: crypto.randomUUID(),
+          ciphertext: crypto.randomUUID(),
+          tag: crypto.randomUUID(),
+        },
+      }),
+    });
+
+    const openedHost = async (placer: FakeCopyPlacer) => {
+      const opened = aCopyIn(folder);
+      const recovered = recoveredFrom();
+      const host = hostWith(restoreStart, {
+        lister: new FakeCopyLister({ [folder]: [opened] }),
+        opener: new FakeCopyOpener({
+          [opened.backup]: {
+            opened: true,
+            details: {
+              appVersion: "1.0.0",
+              operatingSystem: "darwin",
+              computerName: "Valentina's laptop",
+              resources: 12,
+              focusSessions: 40,
+              learningPaths: 1,
+              lastActivityAt: null,
+            },
+            recovered,
+          },
+        }),
+        placer,
+      });
+      await host.screen.listCopies(folder);
+      await host.screen.openDetails(opened.backup, savedWords);
+      return { host, opened, recovered };
+    };
+
+    it("should put the opened copy in place with its key and end with that key", async () => {
+      const placer = new FakeCopyPlacer();
+      const { host, opened, recovered } = await openedHost(placer);
+
+      await expect(host.screen.restore(opened.backup)).resolves.toEqual({
+        restored: true,
+        keyKept: true,
+      });
+      expect(placer.placedCopies).toEqual([{ copy: opened.backup, recovered }]);
+      await expect(host.ended).resolves.toEqual({
+        type: "restored",
+        databaseKey: copyDatabaseKey,
+      });
+    });
+
+    it("should tell the screen the keystore didn't keep the copy's key", async () => {
+      const { host, opened } = await openedHost(
+        new FakeCopyPlacer({ placed: true, keyKept: false }),
+      );
+
+      await expect(host.screen.restore(opened.backup)).resolves.toEqual({
+        restored: true,
+        keyKept: false,
+      });
+    });
+
+    it.each([
+      "copy-damaged",
+      "made-by-newer-cauce",
+      "not-placed",
+      "restore-unavailable",
+    ] as const)(
+      "should say the copy wasn't restored when it's %s and keep the screen open",
+      async (problem) => {
+        const { host, opened } = await openedHost(
+          new FakeCopyPlacer({ placed: false, problem }),
+        );
+
+        await expect(host.screen.restore(opened.backup)).resolves.toEqual({
+          restored: false,
+          problem,
+        });
+        await expect(
+          Promise.race([host.ended, afterPendingWork()]),
+        ).resolves.toBe("still waiting");
+      },
+    );
+
+    it("should refuse a listed copy whose details weren't opened", async () => {
+      const notOpened = aCopyIn(folder);
+      const placer = new FakeCopyPlacer();
+      const host = hostWith(restoreStart, {
+        lister: new FakeCopyLister({ [folder]: [notOpened] }),
+        placer,
+      });
+      await host.screen.listCopies(folder);
+
+      await expect(
+        host.screen.restore(notOpened.backup),
+      ).rejects.toBeInstanceOf(RestoreScreenRequestRefusedError);
+      expect(placer.placedCopies).toEqual([]);
+    });
+
+    it("should forget the opened copy once a folder is listed again", async () => {
+      const placer = new FakeCopyPlacer();
+      const { host, opened } = await openedHost(placer);
+      await host.screen.listCopies(folder);
+
+      await expect(host.screen.restore(opened.backup)).rejects.toBeInstanceOf(
+        RestoreScreenRequestRefusedError,
+      );
+      expect(placer.placedCopies).toEqual([]);
+    });
+
+    it("should refuse something that isn't a path", async () => {
+      const { host } = await openedHost(new FakeCopyPlacer());
+
+      await expect(host.screen.restore({ copy: "/" })).rejects.toBeInstanceOf(
+        RestoreScreenRequestRefusedError,
+      );
+    });
+  });
 });
