@@ -5,8 +5,16 @@ import { announceNewRecoveryKey as announceNewRecoveryKeyWith } from "./common/a
 import type { ApiChannel } from "./common/api-channel.port.js";
 import type { ApiStartError } from "./common/api-process.errors.js";
 import type { ApiProcess } from "./common/api-process.port.js";
-import type { ApiLaunch, RunningApi } from "./common/api-process.types.js";
+import type {
+  ApiLaunch,
+  LocalAccessClient,
+  RunningApi,
+} from "./common/api-process.types.js";
 import { handSecondBackupFolder as handSecondBackupFolderWith } from "./common/hand-second-backup-folder.js";
+import {
+  LOCAL_ACCESS_TIMEOUT_MS,
+  localAccessClient as localAccessClientWith,
+} from "./common/local-access-client.js";
 import {
   API_START_TIMEOUT_MS,
   startApi as startApiWith,
@@ -18,7 +26,6 @@ export type {
   RunningApi,
 } from "./common/api-process.types.js";
 export { API_START_TIMEOUT_MS } from "./common/start-api.js";
-export { localAccessClient } from "./adapters/local-access-client.js";
 
 export const startApi = (
   launch: ApiLaunch,
@@ -44,6 +51,12 @@ export const announceNewRecoveryKey = (api: ApiChannel): void =>
 
 export const handSecondBackupFolder = (api: ApiChannel, folder: string): void =>
   handSecondBackupFolderWith({ api }, folder);
+
+export const localAccessClient = (
+  api: ApiChannel,
+  timeoutMs = LOCAL_ACCESS_TIMEOUT_MS,
+): LocalAccessClient =>
+  localAccessClientWith({ api, timer: systemTimer }, timeoutMs);
 
 export { FakeApiProcess } from "./common/testing/fake-api-process.js";
 export { FakeApiProcessLauncher } from "./common/testing/fake-api-process-launcher.js";

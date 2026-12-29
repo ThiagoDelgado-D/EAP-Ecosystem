@@ -3,9 +3,10 @@ import type {
   LocalAccessAnswer,
   ShellMessage,
 } from "desktop-channel";
-import type { ApiChannel } from "../common/api-channel.port.js";
-import { LocalAccessTimeoutError } from "../common/api-process.errors.js";
-import type { LocalAccessClient } from "../common/api-process.types.js";
+import type { ApiChannel } from "./api-channel.port.js";
+import { LocalAccessTimeoutError } from "./api-process.errors.js";
+import type { LocalAccessClient } from "./api-process.types.js";
+import type { Timer } from "./timer.port.js";
 
 export const LOCAL_ACCESS_TIMEOUT_MS = 10_000;
 
@@ -20,8 +21,13 @@ const isLocalAccessAnswer = (
   message: ApiMessage,
 ): message is LocalAccessAnswer => LOCAL_ACCESS_ANSWERS.has(message.type);
 
+export interface LocalAccessDependencies {
+  api: ApiChannel;
+  timer: Timer;
+}
+
 const waitForAnswer = (
-  api: ApiChannel,
+  { api, timer }: LocalAccessDependencies,
   timeoutMs: number,
 ): Promise<LocalAccessAnswer> =>
   new Promise((resolve, reject) => {
@@ -30,12 +36,12 @@ const waitForAnswer = (
       stopWaiting();
       resolve(message);
     };
-    const timeout = setTimeout(() => {
+    const cancelDeadline = timer.after(timeoutMs, () => {
       stopWaiting();
       reject(new LocalAccessTimeoutError(timeoutMs));
-    }, timeoutMs);
+    });
     const stopWaiting = (): void => {
-      clearTimeout(timeout);
+      cancelDeadline();
       api.off("message", onMessage);
     };
 
@@ -43,22 +49,24 @@ const waitForAnswer = (
   });
 
 const ask = (
-  api: ApiChannel,
+  dependencies: LocalAccessDependencies,
   request: ShellMessage,
   timeoutMs: number,
 ): Promise<LocalAccessAnswer> => {
-  const answer = waitForAnswer(api, timeoutMs);
-  api.postMessage(request);
+  const answer = waitForAnswer(dependencies, timeoutMs);
+  dependencies.api.postMessage(request);
   return answer;
 };
 
 export const localAccessClient = (
-  api: ApiChannel,
-  timeoutMs = LOCAL_ACCESS_TIMEOUT_MS,
+  dependencies: LocalAccessDependencies,
+  timeoutMs: number,
 ): LocalAccessClient => {
   let previousRequest: Promise<unknown> = Promise.resolve();
   const oneAtATime = (request: ShellMessage): Promise<LocalAccessAnswer> => {
-    const asking = previousRequest.then(() => ask(api, request, timeoutMs));
+    const asking = previousRequest.then(() =>
+      ask(dependencies, request, timeoutMs),
+    );
     previousRequest = asking.catch(() => undefined);
     return asking;
   };
