@@ -8,6 +8,7 @@ import {
 import {
   RestoreScreenSenderRefusedError,
   registerRestoreScreen,
+  type UnregisterRestoreScreen,
 } from "./register-restore-screen.js";
 
 const fromRestoreScreen: BridgeEvent = {
@@ -17,6 +18,7 @@ const fromRestoreScreen: BridgeEvent = {
 describe("registerRestoreScreen", () => {
   let registry: FakeBridgeRegistry;
   let handlers: RestoreScreenHandlers;
+  let unregister: UnregisterRestoreScreen;
 
   beforeEach(() => {
     registry = new FakeBridgeRegistry();
@@ -36,7 +38,7 @@ describe("registerRestoreScreen", () => {
       restore: vi.fn().mockResolvedValue({ restored: true, keyKept: true }),
       quit: vi.fn().mockResolvedValue(undefined),
     };
-    registerRestoreScreen(registry, handlers);
+    unregister = registerRestoreScreen(registry, handlers);
   });
 
   it("should register exactly one handler per operation of the screen", () => {
@@ -95,5 +97,11 @@ describe("registerRestoreScreen", () => {
       RestoreScreenSenderRefusedError,
     );
     expect(handlers.listCopies).not.toHaveBeenCalled();
+  });
+
+  it("should remove every channel of the screen once unregistered", () => {
+    unregister();
+
+    expect([...registry.listeners.keys()]).toEqual([]);
   });
 });
