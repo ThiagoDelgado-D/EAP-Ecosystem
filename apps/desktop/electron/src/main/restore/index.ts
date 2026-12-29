@@ -44,6 +44,10 @@ export type {
   ReadableBackupCopy,
   UnreadableBackupCopy,
 } from "./common/list-backup-copies.js";
+export {
+  backupsFoundAmong,
+  type BackupsFound,
+} from "./common/backups-found.js";
 export type { PutBackupInPlaceError } from "./common/put-backup-in-place.js";
 export type {
   RecoverBackupKeyError,
