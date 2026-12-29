@@ -196,7 +196,8 @@ app
     );
     if (runningApi instanceof Error) throw runningApi;
     api = runningApi;
-    runningApi.process.once("exit", () => app.quit());
+    const quitWhenTheApiExits = (): void => app.quit();
+    runningApi.process.once("exit", quitWhenTheApiExits);
     const localAccess = localAccessClient(runningApi.process);
     const launchAnswer = await localAccess.requestSession();
     if (launchAnswer instanceof Error) throw launchAnswer;
