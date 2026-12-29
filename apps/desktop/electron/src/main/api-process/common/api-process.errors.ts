@@ -19,5 +19,14 @@ export class ApiStartTimeoutError extends Error {
   }
 }
 
+export class LocalAccessTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(
+      `Cauce's API didn't answer about the local profile within ${timeoutMs / 1000} seconds.`,
+    );
+    this.name = "LocalAccessTimeoutError";
+  }
+}
+
 export type ApiStartError =
   ApiExitedError | ApiStartupFailedError | ApiStartTimeoutError;

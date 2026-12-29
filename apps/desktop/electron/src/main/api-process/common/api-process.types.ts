@@ -1,3 +1,4 @@
+import type { LocalAccessAnswer, LocalProfileName } from "desktop-channel";
 import type { ApiProcess } from "./api-process.port.js";
 
 export interface ApiLaunch {
@@ -12,4 +13,9 @@ export type ProcessVariables = Readonly<Record<string, string | undefined>>;
 export interface RunningApi {
   process: ApiProcess;
   origin: string;
+}
+
+export interface LocalAccessClient {
+  requestSession(): Promise<LocalAccessAnswer>;
+  createProfile(profile: LocalProfileName): Promise<LocalAccessAnswer>;
 }

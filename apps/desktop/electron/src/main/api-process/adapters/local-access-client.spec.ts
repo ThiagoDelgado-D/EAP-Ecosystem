@@ -2,11 +2,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiMessage, ShellMessage } from "desktop-channel";
-import {
-  LocalAccessTimeoutError,
-  localAccessClient,
-  type LocalAccessClient,
-} from "./local-access.js";
+import { LocalAccessTimeoutError } from "../common/api-process.errors.js";
+import type { LocalAccessClient } from "../common/api-process.types.js";
+import { localAccessClient } from "./local-access-client.js";
 
 class FakeApiChannel extends EventEmitter {
   readonly received: ShellMessage[] = [];

@@ -1,29 +1,11 @@
 import type {
   ApiMessage,
   LocalAccessAnswer,
-  LocalProfileName,
   ShellMessage,
 } from "desktop-channel";
-
-export interface ApiChannel {
-  postMessage(message: ShellMessage): void;
-  on(event: "message", listener: (message: ApiMessage) => void): unknown;
-  off(event: "message", listener: (message: ApiMessage) => void): unknown;
-}
-
-export interface LocalAccessClient {
-  requestSession(): Promise<LocalAccessAnswer>;
-  createProfile(profile: LocalProfileName): Promise<LocalAccessAnswer>;
-}
-
-export class LocalAccessTimeoutError extends Error {
-  constructor(timeoutMs: number) {
-    super(
-      `Cauce's API didn't answer about the local profile within ${timeoutMs / 1000} seconds.`,
-    );
-    this.name = "LocalAccessTimeoutError";
-  }
-}
+import type { ApiChannel } from "../common/api-channel.port.js";
+import { LocalAccessTimeoutError } from "../common/api-process.errors.js";
+import type { LocalAccessClient } from "../common/api-process.types.js";
 
 export const LOCAL_ACCESS_TIMEOUT_MS = 10_000;
 

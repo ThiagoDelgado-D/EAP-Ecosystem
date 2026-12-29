@@ -13,9 +13,12 @@ import {
 } from "./common/start-api.js";
 import { stopApi as stopApiWith } from "./common/stop-api.js";
 
-export type { RunningApi } from "./common/api-process.types.js";
+export type {
+  LocalAccessClient,
+  RunningApi,
+} from "./common/api-process.types.js";
 export { API_START_TIMEOUT_MS } from "./common/start-api.js";
-export { localAccessClient, type LocalAccessClient } from "../local-access.js";
+export { localAccessClient } from "./adapters/local-access-client.js";
 
 export const startApi = (
   launch: ApiLaunch,
