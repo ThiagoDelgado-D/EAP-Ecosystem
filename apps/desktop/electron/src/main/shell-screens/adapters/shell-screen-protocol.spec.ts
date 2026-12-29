@@ -23,6 +23,25 @@ describe("shellScreenFile", () => {
   });
 
   it.each([
+    ["index.html", "text/html; charset=utf-8"],
+    ["restore.js", "text/javascript; charset=utf-8"],
+    ["restore.css", "text/css; charset=utf-8"],
+  ])("should serve the restore screen's %s", (fileName, contentType) => {
+    expect(
+      shellScreenFile(`cauce-shell://restore/${fileName}`, screensFolder),
+    ).toEqual({
+      path: join(screensFolder, "restore", fileName),
+      contentType,
+    });
+  });
+
+  it("should serve nothing for a file only the recovery key screen ships", () => {
+    expect(
+      shellScreenFile("cauce-shell://restore/recovery-key.js", screensFolder),
+    ).toBeUndefined();
+  });
+
+  it.each([
     [
       "a file the screen doesn't ship",
       "cauce-shell://recovery-key/recovery-key.js.map",
