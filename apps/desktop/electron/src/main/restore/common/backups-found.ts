@@ -21,6 +21,7 @@ export const backupsFoundAmong = (
   if (!first) return undefined;
   return {
     count: readable.length,
-    newestTakenAt: rest.reduce(newerOf, first).takenAt,
+    newestTakenAt: rest.reduce((newest, copy) => newerOf(newest, copy), first)
+      .takenAt,
   };
 };
