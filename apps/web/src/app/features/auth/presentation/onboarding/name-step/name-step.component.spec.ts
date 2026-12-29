@@ -14,6 +14,11 @@ describe('NameStepComponent', () => {
     component = fixture.componentInstance;
   });
 
+  const restoreLink = (): HTMLButtonElement | undefined =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Restore a backup instead',
+    );
+
   test('starts from the name the learner signed in with', () => {
     fixture.componentRef.setInput('initialName', SIGNED_IN_NAME);
     fixture.detectChanges();
@@ -63,6 +68,32 @@ describe('NameStepComponent', () => {
 
     expect(fixture.nativeElement.querySelector('#last-name-input')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#email-input')).toBeNull();
+  });
+
+  test('offers restoring a backup instead on a first launch', () => {
+    const restoreInstead = vi.fn();
+    component.restoreInstead.subscribe(restoreInstead);
+    fixture.componentRef.setInput('firstLaunch', true);
+    fixture.detectChanges();
+
+    restoreLink()!.click();
+
+    expect(restoreInstead).toHaveBeenCalledOnce();
+  });
+
+  test("doesn't offer restoring a backup once the learner signed in", () => {
+    fixture.componentRef.setInput('initialName', SIGNED_IN_NAME);
+    fixture.detectChanges();
+
+    expect(restoreLink()).toBeUndefined();
+  });
+
+  test("doesn't offer restoring a backup while the profile is being created", () => {
+    fixture.componentRef.setInput('firstLaunch', true);
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+
+    expect(restoreLink()!.disabled).toBe(true);
   });
 
   test('sends the last name without surrounding spaces when there is one', () => {

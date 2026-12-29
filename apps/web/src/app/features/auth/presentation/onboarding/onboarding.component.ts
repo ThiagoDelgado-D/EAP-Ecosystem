@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { ProfileCreation, RecoveryKeyOutcome } from 'desktop-channel';
+import type { BackupRestoreOutcome, ProfileCreation, RecoveryKeyOutcome } from 'desktop-channel';
 import { HostShell } from '@core/host/host-shell';
 import { AuthStore } from '@features/auth/application/auth.store';
 import { AuthHttpService } from '@features/auth/infrastructure/auth-http.service';
@@ -37,6 +37,15 @@ type CreationRefusal = Extract<ProfileCreation, { created: false }>['reason'];
 const PROFILE_REFUSAL_MESSAGES: Record<Exclude<CreationRefusal, 'profile-exists'>, string> = {
   'invalid-name': 'Enter a first name of up to 100 characters.',
   unavailable: "Couldn't create your profile. Try again.",
+};
+
+type RestoreRefusal = Extract<BackupRestoreOutcome, { restored: false }>['reason'];
+
+const RESTORE_REFUSAL_MESSAGES: Record<
+  Exclude<RestoreRefusal, 'profile-exists' | 'cancelled'>,
+  string
+> = {
+  unavailable: "Couldn't restore a backup right now. Try again.",
 };
 
 @Component({
@@ -78,6 +87,7 @@ export class OnboardingComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly recoveryKey = signal<RecoveryKeyStepState | null>(null);
+  private restoring = false;
 
   goTo(step: OnboardingStep): void {
     this.error.set(null);
@@ -112,6 +122,29 @@ export class OnboardingComponent {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async restoreFromBackup(): Promise<void> {
+    if (this.restoring) return;
+    this.restoring = true;
+    this.error.set(null);
+    try {
+      const outcome = await this.host.restoreFromBackup();
+      if (!outcome.restored) await this.refuseRestore(outcome.reason);
+    } catch (error) {
+      this.error.set(messageOf(error));
+    } finally {
+      this.restoring = false;
+    }
+  }
+
+  private async refuseRestore(reason: RestoreRefusal): Promise<void> {
+    if (reason === 'profile-exists') {
+      await this.router.navigate(['/']);
+      return;
+    }
+    if (reason === 'cancelled') return;
+    this.error.set(RESTORE_REFUSAL_MESSAGES[reason]);
   }
 
   async showRecoveryKey(): Promise<void> {
