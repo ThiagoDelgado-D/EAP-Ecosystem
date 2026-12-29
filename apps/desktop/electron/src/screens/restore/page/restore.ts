@@ -1,6 +1,6 @@
 import type { RestoreScreen } from "../contract/restore-screen.js";
 import type { RestoreScreenStart } from "../values/start.js";
-import { copiesStep } from "./copies-step.js";
+import { copiesStep, WAY_BACK } from "./copies-step.js";
 import { detailsStep } from "./details-step.js";
 import { element } from "./dom.js";
 import { unlockStep } from "./unlock-step.js";
@@ -39,9 +39,11 @@ const start = async (): Promise<void> => {
   const screen = window.cauceRestore;
   const begin = await screen.getStart();
   let carriedWords: string[] | null = null;
-  const details = detailsStep(screen, {
-    changeCopy: () => goTo("copies"),
-  });
+  const details = detailsStep(
+    screen,
+    { changeCopy: () => goTo("copies") },
+    begin.step === "unlock" ? WAY_BACK.QUIT : WAY_BACK.CLOSE,
+  );
   const copies = copiesStep(screen, {
     backToUnlock: () => goTo("unlock"),
     choose: (copy) => {
@@ -57,15 +59,15 @@ const start = async (): Promise<void> => {
         copies.enter({
           suggestedFolder: begin.suggestedFolder,
           noCopyOnThisComputer,
-          cameFromUnlock: true,
+          wayBack: noCopyOnThisComputer ? WAY_BACK.QUIT : WAY_BACK.TO_UNLOCK,
         });
       },
     });
   } else {
     copies.enter({
       suggestedFolder: begin.suggestedFolder,
-      noCopyOnThisComputer: begin.noCopyOnThisComputer,
-      cameFromUnlock: false,
+      noCopyOnThisComputer: false,
+      wayBack: WAY_BACK.CLOSE,
     });
   }
   goTo(firstStepOf(begin));

@@ -8,6 +8,7 @@ import {
   type BrowserWindow,
   type Session,
 } from "electron";
+import type { BackupRestoreOutcome } from "desktop-channel";
 import {
   announceNewRecoveryKey,
   handSecondBackupFolder,
@@ -115,6 +116,13 @@ const restorePlaces = {
   schemaMigrations: files.schemaMigrations,
 };
 
+const restoreScreenPlaces = {
+  keystore: electronKeystore,
+  location: databaseKeyLocation,
+  recoveryKeyFiles,
+  restore: restorePlaces,
+};
+
 const backupSettingsFile = join(dataFolder, "backup-settings.json");
 const updateSettingsFile = join(dataFolder, "update-settings.json");
 
@@ -149,12 +157,7 @@ const openDatabase = async (
 
   const restoreScreen = openRestoreScreen(
     { registry: ipcMain, preload: restorePreload, screens },
-    {
-      keystore: electronKeystore,
-      location: databaseKeyLocation,
-      recoveryKeyFiles,
-      restore: restorePlaces,
-    },
+    restoreScreenPlaces,
     {
       start: {
         step: "unlock",
@@ -194,7 +197,8 @@ app
     );
     if (runningApi instanceof Error) throw runningApi;
     api = runningApi;
-    runningApi.process.once("exit", () => app.quit());
+    const quitWhenTheApiExits = (): void => app.quit();
+    runningApi.process.once("exit", quitWhenTheApiExits);
     const localAccess = localAccessClient(runningApi.process);
     const launchAnswer = await localAccess.requestSession();
     if (launchAnswer instanceof Error) throw launchAnswer;
@@ -244,6 +248,43 @@ app
       },
       () => suggestedCloudFolder(process.env, homedir()),
     );
+    const relaunch = (): void => {
+      app.relaunch();
+      app.exit(0);
+    };
+    const restoreFromBackup = async (): Promise<BackupRestoreOutcome> => {
+      let apiStopped = false;
+      const restoreScreen = openRestoreScreen(
+        {
+          registry: ipcMain,
+          preload: restorePreload,
+          screens,
+          parent: appWindow,
+          beforePlacing: async () => {
+            if (apiStopped) return;
+            runningApi.process.off("exit", quitWhenTheApiExits);
+            await stopApi(runningApi.process);
+            apiStopped = true;
+          },
+        },
+        restoreScreenPlaces,
+        {
+          start: {
+            step: "restore",
+            suggestedFolder:
+              suggestedCloudFolder(process.env, homedir()) ?? null,
+          },
+          profileId: null,
+        },
+      );
+      const ending = await restoreScreen.ended;
+      restoreScreen.close();
+      if (!apiStopped) return { restored: false, reason: "cancelled" };
+      relaunch();
+      return ending.type === "quit"
+        ? { restored: false, reason: "cancelled" }
+        : { restored: true };
+    };
     const inPlaceUpdates = updatesInPlaceWork(
       app.isPackaged,
       process.platform,
@@ -266,6 +307,7 @@ app
         placeSession,
         recoveryKey,
         chooseSecondBackupFolder,
+        restoreFromBackup,
         appUpdates,
         {
           inPlaceUpdates,

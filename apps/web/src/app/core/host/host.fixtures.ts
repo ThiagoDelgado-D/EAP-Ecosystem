@@ -39,6 +39,7 @@ export function shellBridge(): HostBridge {
     testRecoveryKey: vi.fn().mockResolvedValue('confirmed'),
     replaceRecoveryKey: vi.fn().mockResolvedValue('closed'),
     chooseSecondBackupFolder: vi.fn().mockResolvedValue({ chosen: true }),
+    restoreFromBackup: vi.fn().mockResolvedValue({ restored: false, reason: 'cancelled' }),
     getUpdateStatus: vi.fn().mockResolvedValue({ state: 'ready', version: '1.0.3' }),
     checkForUpdates: vi.fn().mockResolvedValue({ state: 'up-to-date' }),
     setUpdateChecks: vi.fn().mockResolvedValue({ state: 'off' }),

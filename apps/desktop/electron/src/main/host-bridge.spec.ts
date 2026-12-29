@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type {
+  BackupRestoreOutcome,
   HostFacts,
   LocalAccessAnswer,
   RecoveryKeyOutcome,
@@ -68,6 +69,7 @@ describe("hostBridgeHandlers", () => {
     replace: Mock<() => Promise<RecoveryKeyOutcome>>;
   };
   let chooseSecondBackupFolder: Mock<() => Promise<SecondBackupFolderChoice>>;
+  let restoreFromBackup: Mock<() => Promise<BackupRestoreOutcome>>;
   let updates: {
     status: Mock<() => UpdateStatus>;
     check: Mock<() => Promise<UpdateStatus>>;
@@ -96,6 +98,7 @@ describe("hostBridgeHandlers", () => {
     };
     recoveryKey.prepare.mockResolvedValue(undefined);
     chooseSecondBackupFolder = vi.fn<() => Promise<SecondBackupFolderChoice>>();
+    restoreFromBackup = vi.fn<() => Promise<BackupRestoreOutcome>>();
     updates = {
       status: vi.fn<() => UpdateStatus>(() => ({ state: "idle" })),
       check: vi.fn<() => Promise<UpdateStatus>>(),
@@ -108,6 +111,7 @@ describe("hostBridgeHandlers", () => {
       placeSession,
       recoveryKey,
       chooseSecondBackupFolder,
+      restoreFromBackup,
       updates,
       packagedOnWindows,
     );
@@ -282,5 +286,34 @@ describe("hostBridgeHandlers", () => {
 
     expect(creation).toEqual({ created: false, reason: "unavailable" });
     expect(state.launchState).toEqual({ step: "profile-needed" });
+  });
+
+  it("should restore a backup through the shell while no profile exists", async () => {
+    restoreFromBackup.mockResolvedValue({ restored: true });
+
+    const outcome = await handlers.restoreFromBackup();
+
+    expect(restoreFromBackup).toHaveBeenCalledOnce();
+    expect(outcome).toEqual({ restored: true });
+  });
+
+  it("should pass on the learner leaving the restore screen", async () => {
+    restoreFromBackup.mockResolvedValue({
+      restored: false,
+      reason: "cancelled",
+    });
+
+    const outcome = await handlers.restoreFromBackup();
+
+    expect(outcome).toEqual({ restored: false, reason: "cancelled" });
+  });
+
+  it("should refuse restoring a backup once the profile exists", async () => {
+    state.launchState = { step: "ready" };
+
+    const outcome = await handlers.restoreFromBackup();
+
+    expect(outcome).toEqual({ restored: false, reason: "profile-exists" });
+    expect(restoreFromBackup).not.toHaveBeenCalled();
   });
 });

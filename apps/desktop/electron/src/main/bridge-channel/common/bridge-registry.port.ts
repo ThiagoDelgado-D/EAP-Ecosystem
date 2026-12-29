@@ -12,4 +12,5 @@ export interface BridgeRegistry {
     channel: string,
     listener: (event: BridgeEvent, ...args: unknown[]) => Promise<unknown>,
   ): void;
+  removeHandler(channel: string): void;
 }

@@ -1,4 +1,5 @@
 import type {
+  BackupRestoreOutcome,
   HostBridge,
   HostFacts,
   LaunchState,
@@ -47,6 +48,10 @@ export class DesktopHostShell extends HostShell {
 
   chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice> {
     return this.bridge.chooseSecondBackupFolder();
+  }
+
+  restoreFromBackup(): Promise<BackupRestoreOutcome> {
+    return this.bridge.restoreFromBackup();
   }
 
   getUpdateStatus(): Promise<UpdateStatus> {

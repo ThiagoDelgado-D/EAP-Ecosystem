@@ -1,4 +1,5 @@
 import type {
+  BackupRestoreOutcome,
   HostFacts,
   HostOperation,
   LaunchState,
@@ -60,6 +61,7 @@ export const hostBridgeHandlers = (
     "prepare" | "status" | "show" | "test" | "replace"
   >,
   chooseSecondBackupFolder: () => Promise<SecondBackupFolderChoice>,
+  restoreFromBackup: () => Promise<BackupRestoreOutcome>,
   updates: Pick<UpdatesHost, "status" | "check" | "setChecks" | "restart">,
   facts: HostFacts,
 ): BridgeHandlers => ({
@@ -96,4 +98,10 @@ export const hostBridgeHandlers = (
       ? updates.setChecks(enabled)
       : Promise.resolve(updates.status()),
   restartToUpdate: () => updates.restart(),
+  restoreFromBackup: () => {
+    if (state.launchState.step === "ready") {
+      return Promise.resolve({ restored: false, reason: "profile-exists" });
+    }
+    return restoreFromBackup();
+  },
 });

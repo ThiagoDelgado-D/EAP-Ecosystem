@@ -1,5 +1,6 @@
 import {
   HOST_OPERATIONS,
+  type BackupRestoreOutcome,
   type HostBridge,
   type HostFacts,
   type LaunchState,
@@ -35,6 +36,8 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
     invoke(
       HOST_OPERATIONS.chooseSecondBackupFolder,
     ) as Promise<SecondBackupFolderChoice>,
+  restoreFromBackup: () =>
+    invoke(HOST_OPERATIONS.restoreFromBackup) as Promise<BackupRestoreOutcome>,
   getUpdateStatus: () =>
     invoke(HOST_OPERATIONS.getUpdateStatus) as Promise<UpdateStatus>,
   checkForUpdates: () =>

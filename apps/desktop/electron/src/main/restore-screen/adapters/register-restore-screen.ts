@@ -2,7 +2,10 @@ import { RESTORE_SCREEN } from "../../../screens/restore/contract/address.js";
 import { RESTORE_SCREEN_OPERATIONS } from "../../../screens/restore/contract/operations.js";
 import type { RestoreScreenOperation } from "../../../screens/restore/contract/restore-screen.js";
 import type { RestoreScreenHandlers } from "../common/restore-screen-host.js";
-import type { BridgeRegistry } from "../../bridge-channel/index.js";
+import type {
+  BridgeEvent,
+  BridgeRegistry,
+} from "../../bridge-channel/index.js";
 import { isFromShellScreen } from "../../shell-screens/index.js";
 
 export class RestoreScreenSenderRefusedError extends Error {
@@ -14,10 +17,16 @@ export class RestoreScreenSenderRefusedError extends Error {
   }
 }
 
+export type UnregisterRestoreScreen = () => void;
+
+const OPERATIONS = Object.keys(
+  RESTORE_SCREEN_OPERATIONS,
+) as RestoreScreenOperation[];
+
 export const registerRestoreScreen = (
   registry: BridgeRegistry,
   handlers: RestoreScreenHandlers,
-): void => {
+): UnregisterRestoreScreen => {
   const answer: Record<
     RestoreScreenOperation,
     (...args: unknown[]) => Promise<unknown>
@@ -30,19 +39,26 @@ export const registerRestoreScreen = (
     restore: (copy) => handlers.restore(copy),
     quit: () => handlers.quit(),
   };
-  (Object.keys(RESTORE_SCREEN_OPERATIONS) as RestoreScreenOperation[]).forEach(
-    (operation) => {
-      registry.handle(
-        RESTORE_SCREEN_OPERATIONS[operation],
-        (event, ...args) => {
-          if (!isFromShellScreen(event.senderFrame, RESTORE_SCREEN)) {
-            return Promise.reject(
-              new RestoreScreenSenderRefusedError(operation),
-            );
-          }
-          return answer[operation](...args);
-        },
-      );
-    },
-  );
+
+  const answerOnlyTheScreen =
+    (operation: RestoreScreenOperation) =>
+    (event: BridgeEvent, ...args: unknown[]): Promise<unknown> => {
+      if (!isFromShellScreen(event.senderFrame, RESTORE_SCREEN)) {
+        return Promise.reject(new RestoreScreenSenderRefusedError(operation));
+      }
+      return answer[operation](...args);
+    };
+
+  OPERATIONS.forEach((operation) => {
+    registry.handle(
+      RESTORE_SCREEN_OPERATIONS[operation],
+      answerOnlyTheScreen(operation),
+    );
+  });
+
+  return () => {
+    OPERATIONS.forEach((operation) => {
+      registry.removeHandler(RESTORE_SCREEN_OPERATIONS[operation]);
+    });
+  };
 };

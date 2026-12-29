@@ -12,7 +12,6 @@ describe("restoreScreen", () => {
   it("should ask how the screen starts on its own channel", async () => {
     const invoke = vi.fn().mockResolvedValue({
       step: "restore",
-      noCopyOnThisComputer: false,
       suggestedFolder: null,
     });
 

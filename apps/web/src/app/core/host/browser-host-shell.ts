@@ -1,4 +1,5 @@
 import type {
+  BackupRestoreOutcome,
   HostFacts,
   LaunchState,
   ProfileCreation,
@@ -50,6 +51,10 @@ export class BrowserHostShell extends HostShell {
 
   chooseSecondBackupFolder(): Promise<SecondBackupFolderChoice> {
     return Promise.resolve({ chosen: false, reason: 'unavailable' });
+  }
+
+  restoreFromBackup(): Promise<BackupRestoreOutcome> {
+    return Promise.resolve({ restored: false, reason: 'unavailable' });
   }
 
   getUpdateStatus(): Promise<UpdateStatus> {

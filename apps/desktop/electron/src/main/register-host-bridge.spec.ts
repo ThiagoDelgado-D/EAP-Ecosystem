@@ -36,6 +36,10 @@ describe("registerHostBridge", () => {
       testRecoveryKey: vi.fn().mockResolvedValue("confirmed"),
       replaceRecoveryKey: vi.fn().mockResolvedValue("closed"),
       chooseSecondBackupFolder: vi.fn().mockResolvedValue({ chosen: true }),
+      restoreFromBackup: vi.fn().mockResolvedValue({
+        restored: false,
+        reason: "cancelled",
+      }),
       getUpdateStatus: vi.fn().mockResolvedValue({ state: "idle" }),
       checkForUpdates: vi.fn().mockResolvedValue({ state: "up-to-date" }),
       setUpdateChecks: vi.fn().mockResolvedValue({ state: "off" }),
