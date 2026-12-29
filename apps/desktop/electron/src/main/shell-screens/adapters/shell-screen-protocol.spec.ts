@@ -35,7 +35,7 @@ describe("shellScreenFile", () => {
       "an encoded path out of the folder",
       "cauce-shell://recovery-key/%2e%2e/%2e%2e/main/main.js",
     ],
-    ["another screen", "cauce-shell://restore/index.html"],
+    ["another screen", "cauce-shell://settings/index.html"],
     ["a name every object answers to", "cauce-shell://constructor/index.html"],
     ["another scheme", "file:///opt/cauce/screens/recovery-key/index.html"],
     ["something that isn't a URL", "recovery-key/index.html"],

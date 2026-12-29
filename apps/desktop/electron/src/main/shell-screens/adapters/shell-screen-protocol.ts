@@ -1,5 +1,6 @@
 import { extname, join } from "node:path";
 import { RECOVERY_KEY_SCREEN } from "../../../screens/recovery-key/contract.js";
+import { RESTORE_SCREEN } from "../../../screens/restore/contract/address.js";
 import { SHELL_SCREEN_SCHEME } from "../../../screens/shell-screens.js";
 import type { SenderFrame } from "../../bridge-channel/index.js";
 
@@ -14,6 +15,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 const SCREEN_FILES = new Map<string, readonly string[]>([
   [RECOVERY_KEY_SCREEN, ["index.html", "recovery-key.js", "recovery-key.css"]],
+  [RESTORE_SCREEN, ["index.html", "restore.js", "restore.css"]],
 ]);
 
 export interface ShellScreenFile {
