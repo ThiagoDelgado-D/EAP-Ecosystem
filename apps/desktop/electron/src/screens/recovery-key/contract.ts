@@ -1,3 +1,5 @@
+import { SHELL_SCREEN_SCHEME } from "../shell-screens.js";
+
 export type RecoveryKeyScreenMode = "show" | "test" | "replace";
 
 export interface RecoveryKeyChallenge {
@@ -28,6 +30,6 @@ export const RECOVERY_KEY_SCREEN_OPERATIONS = {
   cancel: "recovery-key:cancel",
 } as const satisfies Record<RecoveryKeyScreenOperation, string>;
 
-export const SHELL_SCREEN_SCHEME = "cauce-shell";
+export const RECOVERY_KEY_SCREEN = "recovery-key";
 
-export const RECOVERY_KEY_SCREEN_URL = `${SHELL_SCREEN_SCHEME}://recovery-key/index.html`;
+export const RECOVERY_KEY_SCREEN_URL = `${SHELL_SCREEN_SCHEME}://${RECOVERY_KEY_SCREEN}/index.html`;

@@ -14,7 +14,9 @@ import {
   generateRecoveryKey,
   opensDatabaseKey,
   prepareRecoveryKey,
+  readLocalProfile,
   readRecoveryKey,
+  recordLocalProfile,
   replaceRecoveryKey,
   RecoveryKeyUnprotectedError,
   type RecoveryKeyFiles,
@@ -237,5 +239,34 @@ describe("prepareRecoveryKey", () => {
     replaceRecoveryKey(files, databaseKey, profileId, generateRecoveryKey());
 
     expect(existsSync(files.pendingKeyFile)).toBe(false);
+  });
+});
+
+describe("readLocalProfile", () => {
+  let dataFolder: string;
+  let files: RecoveryKeyFiles;
+
+  beforeEach(() => {
+    dataFolder = mkdtempSync(join(tmpdir(), "cauce-local-profile-"));
+    files = {
+      wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
+      pendingKeyFile: join(dataFolder, "pending-recovery-key.json"),
+    };
+  });
+
+  afterEach(() => {
+    rmSync(dataFolder, { recursive: true, force: true });
+  });
+
+  it("should read back the profile recorded on this computer", () => {
+    const recordedProfile = randomUUID();
+
+    recordLocalProfile(files.wrappedKeyFile, recordedProfile);
+
+    expect(readLocalProfile(files)).toBe(recordedProfile);
+  });
+
+  it("should read no profile on a computer that never recorded one", () => {
+    expect(readLocalProfile(files)).toBeUndefined();
   });
 });

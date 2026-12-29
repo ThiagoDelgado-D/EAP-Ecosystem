@@ -8,7 +8,10 @@ export class KeystoreUnavailableError extends Error {
 }
 
 export class KeystoreChangedError extends Error {
-  constructor(savedBackend: string, currentBackend: string) {
+  constructor(
+    readonly savedBackend: string,
+    readonly currentBackend: string,
+  ) {
     super(
       `Cauce's database key is protected by the ${savedBackend} keystore, but this session uses ${currentBackend}. Open Cauce from the same desktop as before, or start it with --password-store=${savedBackend.replaceAll("_", "-")}.`,
     );

@@ -140,6 +140,8 @@ describe("loadDatabaseKey", () => {
 
     expect(outcome).toBeInstanceOf(KeystoreChangedError);
     expect(outcome).toMatchObject({
+      savedBackend: "kwallet6",
+      currentBackend: "gnome_libsecret",
       message: expect.stringMatching(/kwallet6.*gnome_libsecret/),
     });
   });

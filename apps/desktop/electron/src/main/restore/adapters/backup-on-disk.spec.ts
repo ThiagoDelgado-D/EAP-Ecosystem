@@ -17,6 +17,7 @@ import {
 } from "../../recovery-key/index.js";
 import {
   BackupRecoveryKeyMismatchError,
+  listBackupCopies,
   openBackupDetails,
   recoverBackupKey,
 } from "../index.js";
@@ -79,5 +80,19 @@ describe("a backup on disk", () => {
     expect(recoverBackupKey(backup, generateRecoveryKey())).toBeInstanceOf(
       BackupRecoveryKeyMismatchError,
     );
+  });
+
+  it("should be listed from its folder with what its clear layer says", () => {
+    const schemaMigrations = join(folder, "schema-migrations.json");
+    writeFileSync(schemaMigrations, JSON.stringify(["1765000000000-Baseline"]));
+
+    expect(listBackupCopies(schemaMigrations, folder)).toEqual([
+      expect.objectContaining({
+        backup,
+        readable: true,
+        profileId,
+        schema: "known",
+      }),
+    ]);
   });
 });

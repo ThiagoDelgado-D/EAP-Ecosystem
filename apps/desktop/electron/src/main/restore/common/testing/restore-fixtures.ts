@@ -41,6 +41,8 @@ export interface BackupMadeWith {
   databaseKey: string;
   profileId: string;
   details?: BackupDetails;
+  takenAt?: Date;
+  schemaMigration?: string;
   wrappedKeyRecoveryKey?: RecoveryKey;
   wrappedKeyProfileId?: string;
 }
@@ -50,6 +52,8 @@ export const backupMadeWith = ({
   databaseKey,
   profileId,
   details = someBackupDetails(),
+  takenAt = new Date(),
+  schemaMigration = `${Date.now()}-baseline`,
   wrappedKeyRecoveryKey = recoveryKey,
   wrappedKeyProfileId = profileId,
 }: BackupMadeWith): FakeBackup => ({
@@ -57,8 +61,8 @@ export const backupMadeWith = ({
     buildBackupEnvelope({
       profileId,
       recoveryKeyFingerprint: fakeFingerprintOf(recoveryKey),
-      schemaMigration: `${Date.now()}-baseline`,
-      takenAt: new Date(),
+      schemaMigration,
+      takenAt,
       reason: { type: "daily" },
       databaseChecksum: randomBytes(CHECKSUM_BYTES).toString("hex"),
       details: fakeSealedDetails(

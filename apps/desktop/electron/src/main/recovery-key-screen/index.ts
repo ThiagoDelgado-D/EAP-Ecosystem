@@ -7,11 +7,7 @@ import {
 } from "./common/recovery-key-host.js";
 
 export type { RecoveryKeyHost } from "./common/recovery-key-host.js";
-export {
-  openRecoveryKeyWindow,
-  registerShellScreenScheme,
-  shellScreenSession,
-} from "./adapters/recovery-key-window.js";
+export { openRecoveryKeyWindow } from "./adapters/recovery-key-window.js";
 export { registerRecoveryKeyScreen } from "./adapters/register-recovery-key-screen.js";
 
 export const recoveryKeyHost = (

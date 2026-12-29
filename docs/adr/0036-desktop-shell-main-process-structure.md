@@ -244,6 +244,40 @@ The second door keeps fakes out by where they are imported from, not by what the
 - **A `testing/` folder with its own `index.ts`:** the same second door under another name.
 - **Fakes in `index.ts` with no check:** nothing would stop a fake from reaching the shell the learner installs.
 
+## Revision 2026-12-28 — Screens share one protocol, and unlocking and restoring are one screen
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Unlocking with the recovery key and restoring a backup (#593) happen before the API has the database key, so the app's window can't show them and the shell shows them in a window of its own (ADR-0018, 2026-12-15 revision), as it does the recovery key. The recovery key screen owns the `cauce-shell://` scheme today: its session, its content security policy, which files an address serves and which frame counts as the screen. A second screen would have to borrow all of that from the first, and the first map has no mechanism for unlocking or restoring.
+
+### What the original decision assumed
+
+That the recovery key's window was the only screen the shell would show, so the protocol that serves it was part of that screen.
+
+### Why it changed
+
+Serving a screen and telling which screen a frame belongs to change for other reasons than the recovery key's challenge: a new screen, a stricter policy, a new kind of file. Left in `recovery-key-screen`, the restore screen would depend on another screen. And unlocking and restoring lead into each other: a learner whose words open nothing restores instead, and one who restores from the unlock screen has already typed the words the copy needs.
+
+### New decision
+
+- The map gains `shell-screens`: the `cauce-shell://` scheme, its session, its content security policy, serving a screen's files and telling which screen a frame comes from. Every screen the shell owns is served through it, and `recovery-key-screen` keeps only its window, challenge and host.
+- The map gains `restore-screen`: one window that unlocks the database with the recovery key and restores a backup from a folder, with the host behind it. It reaches the database key and restoring through their doors.
+- Each screen's contract with its preload lives in `src/screens/<screen>/`: what the screen may ask the shell, its operations' names and its address in `contract/`, and the values that cross between them in `values/`. The recovery key screen keeps its single `contract.ts` until it changes. The scheme every screen shares lives in `src/screens/shell-screens.ts`. The imports `common/` may use include every screen's contract and values and that shared file, in place of the recovery key screen's contract alone.
+
+### Consequences of the revision
+
+- Every screen is served with the same policy and session, and a screen is added by naming its files, not by copying the protocol.
+- The words typed to unlock carry over to restoring, so a learner types them once.
+- Two more mechanisms, and `recovery-key-screen` depends on `shell-screens`.
+
+### Alternatives rejected in this revision
+
+- **The protocol kept in `recovery-key-screen`:** the restore screen would depend on another screen to be served.
+- **A scheme and session for each screen:** the same policy written twice, and two sessions to keep without permissions.
+- **Unlocking and restoring as two screens:** the words would be typed twice, or passed between two windows through the shell.
+
 ## References
 
 - [ADR-0002: Layered Architecture per Bounded Context](0002-layered-architecture-per-bounded-context.md)

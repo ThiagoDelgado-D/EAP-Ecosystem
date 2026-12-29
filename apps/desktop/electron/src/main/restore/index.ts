@@ -15,11 +15,16 @@ import { nodeBackupChecksum } from "./adapters/node-backup-checksum.js";
 import { nodeBackupDetailsCrypto } from "./adapters/node-backup-details-crypto.js";
 import { recoveryKeyUnwrapper } from "./adapters/recovery-key-unwrapper.js";
 import { schemaMigrationsManifest } from "./adapters/schema-migrations-manifest.js";
+import {
+  listBackupCopies as listBackupCopiesWith,
+  type BackupCopy,
+} from "./common/list-backup-copies.js";
 import { openBackupDetails as openBackupDetailsWith } from "./common/open-backup-details.js";
 import {
   putBackupInPlace as putBackupInPlaceWith,
   type PutBackupInPlaceError,
 } from "./common/put-backup-in-place.js";
+import type { RestoreUnavailableError } from "./common/restore.errors.js";
 import {
   recoverBackupKey as recoverBackupKeyWith,
   type RecoverBackupKeyError,
@@ -34,11 +39,28 @@ export {
   BackupUnusableError,
   RestoreUnavailableError,
 } from "./common/restore.errors.js";
+export type {
+  BackupCopy,
+  ReadableBackupCopy,
+  UnreadableBackupCopy,
+} from "./common/list-backup-copies.js";
 export type { PutBackupInPlaceError } from "./common/put-backup-in-place.js";
 export type {
   RecoverBackupKeyError,
   RecoveredBackup,
 } from "./common/recover-backup-key.js";
+
+export const listBackupCopies = (
+  schemaMigrations: string,
+  folder: string,
+): readonly BackupCopy[] | RestoreUnavailableError =>
+  listBackupCopiesWith(
+    {
+      files: backupFolderFiles,
+      knownMigrations: schemaMigrationsManifest(schemaMigrations),
+    },
+    { folder },
+  );
 
 export const recoverBackupKey = (
   backup: string,
