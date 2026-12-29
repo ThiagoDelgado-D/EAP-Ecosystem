@@ -1,4 +1,4 @@
-import { arch, homedir, release } from "node:os";
+import { arch, homedir, hostname, release } from "node:os";
 import { join } from "node:path";
 import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
 import {
@@ -119,6 +119,7 @@ app
       dataFolder,
       wrappedKeyFile: recoveryKeyFiles.wrappedKeyFile,
       appVersion: app.getVersion(),
+      computerName: hostname(),
       secondFolder: readSecondBackupFolder(backupSettingsFile),
     });
     const runningApi = await startApi(

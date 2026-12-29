@@ -25,6 +25,7 @@ describe("prepareBackupPlaces", () => {
       dataFolder,
       wrappedKeyFile: join(dataFolder, "wrapped-database-key.json"),
       appVersion: "1.0.0",
+      computerName: "Ana-Laptop",
       secondFolder: null,
     };
   });
@@ -39,8 +40,14 @@ describe("prepareBackupPlaces", () => {
       secondFolder: null,
       wrappedKeyFile: source.wrappedKeyFile,
       appVersion: source.appVersion,
-      computerName: null,
+      computerName: source.computerName,
     });
+  });
+
+  it("names no computer when the system gives its name as empty", () => {
+    const places = prepareBackupPlaces({ ...source, computerName: "" });
+
+    expect(places.computerName).toBeNull();
   });
 
   it("also backs up into the second folder kept on this computer", () => {

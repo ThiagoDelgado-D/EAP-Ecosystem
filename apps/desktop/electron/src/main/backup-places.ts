@@ -6,6 +6,7 @@ export interface BackupPlacesSource {
   dataFolder: string;
   wrappedKeyFile: string;
   appVersion: string;
+  computerName: string;
   secondFolder: string | null;
 }
 
@@ -15,6 +16,7 @@ export const prepareBackupPlaces = ({
   dataFolder,
   wrappedKeyFile,
   appVersion,
+  computerName,
   secondFolder,
 }: BackupPlacesSource): BackupPlaces => {
   const localFolder = join(dataFolder, LOCAL_BACKUP_FOLDER);
@@ -24,6 +26,6 @@ export const prepareBackupPlaces = ({
     secondFolder,
     wrappedKeyFile,
     appVersion,
-    computerName: null,
+    computerName: computerName || null,
   };
 };
