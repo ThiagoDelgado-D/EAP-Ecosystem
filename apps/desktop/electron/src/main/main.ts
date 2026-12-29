@@ -115,6 +115,13 @@ const restorePlaces = {
   schemaMigrations: files.schemaMigrations,
 };
 
+const restoreScreenPlaces = {
+  keystore: electronKeystore,
+  location: databaseKeyLocation,
+  recoveryKeyFiles,
+  restore: restorePlaces,
+};
+
 const backupSettingsFile = join(dataFolder, "backup-settings.json");
 const updateSettingsFile = join(dataFolder, "update-settings.json");
 
@@ -149,12 +156,7 @@ const openDatabase = async (
 
   const restoreScreen = openRestoreScreen(
     { registry: ipcMain, preload: restorePreload, screens },
-    {
-      keystore: electronKeystore,
-      location: databaseKeyLocation,
-      recoveryKeyFiles,
-      restore: restorePlaces,
-    },
+    restoreScreenPlaces,
     {
       start: {
         step: "unlock",
