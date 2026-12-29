@@ -1,6 +1,36 @@
 import { describe, expect, it } from "vitest";
 import type { RestoreScreenStart } from "../../../screens/restore/values/start.js";
 import { restoreScreenHost } from "./restore-screen-host.js";
+import { FakeDatabaseUnlocker } from "./testing/fake-database-unlocker.js";
+import {
+  fakeReadRecoveryKey,
+  fakeRecoveryKeyFor,
+} from "./testing/fake-recovery-key-reading.js";
+
+const savedWords =
+  "letter advice cage absurd amount doctor acoustic avoid letter advice cage above".split(
+    " ",
+  );
+const otherWords =
+  "zoo zone youth wrist wrap worth world word wolf witness wire winter".split(
+    " ",
+  );
+const databaseKey = crypto.randomUUID().replaceAll("-", "");
+
+const hostWith = (
+  start: RestoreScreenStart,
+  unlocker = new FakeDatabaseUnlocker({ unlocked: true, databaseKey }),
+) =>
+  restoreScreenHost(
+    { readRecoveryKey: fakeReadRecoveryKey(savedWords), unlocker },
+    { start },
+  );
+
+const unlockStart: RestoreScreenStart = {
+  step: "unlock",
+  cause: { type: "key-missing" },
+  suggestedFolder: null,
+};
 
 const afterPendingWork = (): Promise<"still waiting"> =>
   new Promise((resolve) => setTimeout(() => resolve("still waiting"), 0));
@@ -13,9 +43,7 @@ describe("restoreScreenHost", () => {
       suggestedFolder: null,
     };
 
-    await expect(
-      restoreScreenHost({ start }).screen.getStart(),
-    ).resolves.toEqual(start);
+    await expect(hostWith(start).screen.getStart()).resolves.toEqual(start);
   });
 
   it("should open the screen on restoring when this computer has no copy of the key", async () => {
@@ -25,19 +53,11 @@ describe("restoreScreenHost", () => {
       suggestedFolder: "/home/learner/Dropbox/Cauce",
     };
 
-    await expect(
-      restoreScreenHost({ start }).screen.getStart(),
-    ).resolves.toEqual(start);
+    await expect(hostWith(start).screen.getStart()).resolves.toEqual(start);
   });
 
   it("should end with quitting when the learner quits", async () => {
-    const host = restoreScreenHost({
-      start: {
-        step: "unlock",
-        cause: { type: "key-missing" },
-        suggestedFolder: null,
-      },
-    });
+    const host = hostWith(unlockStart);
 
     await host.screen.quit();
 
@@ -45,16 +65,66 @@ describe("restoreScreenHost", () => {
   });
 
   it("should not end before the learner does anything", async () => {
-    const host = restoreScreenHost({
-      start: {
-        step: "unlock",
-        cause: { type: "key-missing" },
-        suggestedFolder: null,
-      },
-    });
+    const host = hostWith(unlockStart);
 
     await expect(Promise.race([host.ended, afterPendingWork()])).resolves.toBe(
       "still waiting",
     );
+  });
+
+  describe("unlock", () => {
+    it("should end with the database key once the words unlock the database", async () => {
+      const unlocker = new FakeDatabaseUnlocker({
+        unlocked: true,
+        databaseKey,
+      });
+      const host = hostWith(unlockStart, unlocker);
+
+      await expect(host.screen.unlock(savedWords)).resolves.toEqual({
+        unlocked: true,
+      });
+      await expect(host.ended).resolves.toEqual({
+        type: "unlocked",
+        databaseKey,
+      });
+      expect(unlocker.triedKeys).toEqual([fakeRecoveryKeyFor(savedWords)]);
+    });
+
+    it.each([
+      ["words that don't read as a recovery key", otherWords],
+      ["something that isn't a list of words", savedWords.join(" ")],
+      ["a list with something other than words", [...savedWords.slice(1), 7]],
+    ])("should refuse %s without trying to unlock", async (_, typed) => {
+      const unlocker = new FakeDatabaseUnlocker({
+        unlocked: true,
+        databaseKey,
+      });
+      const host = hostWith(unlockStart, unlocker);
+
+      await expect(host.screen.unlock(typed)).resolves.toEqual({
+        unlocked: false,
+        problem: "words-unreadable",
+      });
+      expect(unlocker.triedKeys).toEqual([]);
+    });
+
+    it.each([
+      "words-rejected",
+      "no-copy-on-this-computer",
+      "keystore-not-saved",
+    ] as const)("should say %s and keep the screen open", async (problem) => {
+      const host = hostWith(
+        unlockStart,
+        new FakeDatabaseUnlocker({ unlocked: false, problem }),
+      );
+
+      await expect(host.screen.unlock(savedWords)).resolves.toEqual({
+        unlocked: false,
+        problem,
+      });
+      await expect(
+        Promise.race([host.ended, afterPendingWork()]),
+      ).resolves.toBe("still waiting");
+    });
   });
 });
