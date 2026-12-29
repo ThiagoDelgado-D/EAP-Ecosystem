@@ -11,6 +11,10 @@ export class FakeBridgeRegistry implements BridgeRegistry {
     this.listeners.set(channel, listener);
   }
 
+  removeHandler(channel: string): void {
+    this.listeners.delete(channel);
+  }
+
   invoke(
     channel: string,
     event: BridgeEvent,
