@@ -29,12 +29,15 @@ const isFinishedBackup = (entry: Dirent): boolean => {
   return !entry.name.endsWith(IN_PROGRESS_SUFFIX);
 };
 
+const byName = (first: string, second: string): number =>
+  first.localeCompare(second);
+
 const backupsIn = (folder: string): readonly string[] => {
   const entries = entriesOf(folder);
   if (!entries) return [];
 
   const finishedBackups = entries.filter(isFinishedBackup);
-  const namesInOrder = finishedBackups.map((entry) => entry.name).sort();
+  const namesInOrder = finishedBackups.map((entry) => entry.name).sort(byName);
   return namesInOrder.map((name) => join(folder, name));
 };
 
