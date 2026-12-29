@@ -9,6 +9,7 @@ import {
   wordsFromPaste,
   type WordProblem,
 } from "../parts/recovery-words.js";
+import { element } from "./dom.js";
 
 export interface UnlockStepEvents {
   restoreInstead(noCopyOnThisComputer: boolean): void;
@@ -19,9 +20,6 @@ interface WordField {
   suggestion: HTMLElement;
   problem: HTMLElement;
 }
-
-const element = <T extends HTMLElement>(id: string): T =>
-  document.getElementById(id) as T;
 
 const leadOf = (cause: UnlockCause): string => {
   if (cause.type === "key-unreadable") {

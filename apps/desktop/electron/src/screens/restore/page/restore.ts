@@ -1,5 +1,6 @@
 import type { RestoreScreen } from "../contract/restore-screen.js";
 import type { RestoreScreenStart } from "../values/start.js";
+import { element } from "./dom.js";
 import { unlockStep } from "./unlock-step.js";
 
 declare global {
@@ -9,9 +10,6 @@ declare global {
 }
 
 type Step = "unlock" | "copies" | "details";
-
-const element = <T extends HTMLElement>(id: string): T =>
-  document.getElementById(id) as T;
 
 const steps: Record<Step, HTMLElement> = {
   unlock: element("unlock-step"),
