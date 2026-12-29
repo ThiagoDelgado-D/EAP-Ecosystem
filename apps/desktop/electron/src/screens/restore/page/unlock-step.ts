@@ -4,7 +4,10 @@ import { element } from "./dom.js";
 import { wordGrid } from "./word-grid.js";
 
 export interface UnlockStepEvents {
-  restoreInstead(noCopyOnThisComputer: boolean): void;
+  restoreInstead(
+    noCopyOnThisComputer: boolean,
+    acceptedWords: string[] | null,
+  ): void;
 }
 
 const leadOf = (cause: UnlockCause): string => {
@@ -49,7 +52,7 @@ export const unlockStep = (
       return;
     }
     if (outcome.problem === "no-copy-on-this-computer") {
-      events.restoreInstead(true);
+      events.restoreInstead(true, grid.words());
       return;
     }
     error.textContent = UNLOCK_PROBLEMS[outcome.problem];
@@ -76,6 +79,6 @@ export const unlockStep = (
 
   quit.addEventListener("click", () => void screen.quit());
   element("restore-instead").addEventListener("click", () =>
-    events.restoreInstead(false),
+    events.restoreInstead(false, null),
   );
 };

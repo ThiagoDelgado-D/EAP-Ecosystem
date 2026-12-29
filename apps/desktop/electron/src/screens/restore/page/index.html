@@ -102,6 +102,52 @@
           <p class="eyebrow">Restore from a backup</p>
           <h1 id="details-title" tabindex="-1">Restore this copy?</h1>
         </header>
+        <div class="folder-row">
+          <div class="folder-text">
+            <p id="chosen-when" class="folder-path"></p>
+            <p id="chosen-detail" class="folder-summary"></p>
+          </div>
+          <button id="change-copy" type="button" class="button ghost">
+            Change
+          </button>
+        </div>
+        <form id="details-words" class="details-words" novalidate>
+          <p>Type your 12 words. They open this copy and show what it holds.</p>
+          <ol id="details-fields" class="word-fields"></ol>
+          <div class="actions">
+            <button id="open-details" type="submit" class="button primary">
+              Show this copy
+            </button>
+          </div>
+        </form>
+        <div id="details-shown" class="details-shown" hidden>
+          <dl class="copy-facts">
+            <dt>Computer</dt>
+            <dd id="fact-computer"></dd>
+            <dt>Made by</dt>
+            <dd id="fact-made-by"></dd>
+            <dt>Holds</dt>
+            <dd id="fact-holds"></dd>
+            <dt>Last activity</dt>
+            <dd id="fact-activity"></dd>
+          </dl>
+          <p id="mixed-computers" class="warning" hidden></p>
+          <p class="note">
+            What's on this computer now is set aside, not deleted.
+          </p>
+        </div>
+        <p id="details-error" class="error" role="alert"></p>
+        <p id="key-not-kept" class="warning" hidden>
+          Cauce opens now. The next time it starts, it asks for your words once.
+        </p>
+        <div class="actions">
+          <button id="details-quit" type="button" class="button ghost">
+            Quit
+          </button>
+          <button id="restore-copy" type="button" class="button primary" hidden>
+            Restore this copy
+          </button>
+        </div>
       </section>
     </main>
   </body>
