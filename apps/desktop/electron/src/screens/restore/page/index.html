@@ -15,7 +15,26 @@
           <h1 id="unlock-title" tabindex="-1">
             Type your recovery key to open your data
           </h1>
+          <p id="unlock-lead"></p>
         </header>
+        <p class="note">You won't need the words again on this computer.</p>
+        <form id="unlock" novalidate>
+          <ol id="unlock-fields" class="word-fields"></ol>
+          <p id="unlock-error" class="error" role="alert"></p>
+          <div class="actions">
+            <button id="restore-instead" type="button" class="button link">
+              Restore from a backup instead
+            </button>
+            <div class="action-group">
+              <button id="unlock-quit" type="button" class="button ghost">
+                Quit
+              </button>
+              <button id="unlock-submit" type="submit" class="button primary">
+                Unlock
+              </button>
+            </div>
+          </div>
+        </form>
       </section>
 
       <section id="copies-step" aria-labelledby="copies-title" hidden>

@@ -1,5 +1,6 @@
 import type { RestoreScreen } from "../contract/restore-screen.js";
 import type { RestoreScreenStart } from "../values/start.js";
+import { unlockStep } from "./unlock-step.js";
 
 declare global {
   interface Window {
@@ -36,7 +37,13 @@ const firstStepOf = (start: RestoreScreenStart): Step =>
 
 const start = async (): Promise<void> => {
   const screen = window.cauceRestore;
-  goTo(firstStepOf(await screen.getStart()));
+  const begin = await screen.getStart();
+  if (begin.step === "unlock") {
+    unlockStep(screen, begin.cause, {
+      restoreInstead: () => goTo("copies"),
+    });
+  }
+  goTo(firstStepOf(begin));
 };
 
 await start();
