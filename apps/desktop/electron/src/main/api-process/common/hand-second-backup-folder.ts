@@ -1,8 +1,12 @@
 import type { ShellMessage } from "desktop-channel";
-import type { ApiProcess } from "../common/api-process.port.js";
+import type { ApiChannel } from "./api-channel.port.js";
+
+export interface HandSecondBackupFolderDependencies {
+  api: Pick<ApiChannel, "postMessage">;
+}
 
 export const handSecondBackupFolder = (
-  api: Pick<ApiProcess, "postMessage">,
+  { api }: HandSecondBackupFolderDependencies,
   folder: string,
 ): void => {
   const handover: ShellMessage = { type: "second-backup-folder", folder };
