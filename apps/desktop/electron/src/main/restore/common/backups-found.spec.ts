@@ -1,32 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { backupsFoundAmong } from "./backups-found.js";
-import type { BackupSchema } from "./backup-schema.js";
-import type {
-  ReadableBackupCopy,
-  UnreadableBackupCopy,
-} from "./list-backup-copies.js";
-
-const HOUR = 60 * 60 * 1000;
-
-const hoursAgo = (hours: number): string =>
-  new Date(Date.now() - hours * HOUR).toISOString();
-
-const copyTaken = (
-  takenAt: string,
-  schema: BackupSchema = "known",
-): ReadableBackupCopy => ({
-  backup: `cauce-backup-${crypto.randomUUID()}`,
-  readable: true,
-  profileId: crypto.randomUUID(),
-  takenAt,
-  reason: { type: "daily" },
-  schema,
-});
-
-const unreadableCopy = (): UnreadableBackupCopy => ({
-  backup: `cauce-backup-${crypto.randomUUID()}`,
-  readable: false,
-});
+import {
+  copyTaken,
+  hoursAgo,
+  unreadableCopy,
+} from "./testing/backup-copies.js";
 
 describe("backupsFoundAmong", () => {
   it("should find nothing in a folder without copies", () => {
