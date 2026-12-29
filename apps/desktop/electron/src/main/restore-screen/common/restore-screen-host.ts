@@ -9,9 +9,12 @@ import type {
 } from "../../../screens/restore/values/details.js";
 import type { RestoreScreenStart } from "../../../screens/restore/values/start.js";
 import type { UnlockOutcome } from "../../../screens/restore/values/unlock.js";
+import type { RestoreOutcome } from "../../../screens/restore/values/restoring.js";
 import type { RecoveryKey } from "../../recovery-key/index.js";
+import type { RecoveredBackup } from "../../restore/index.js";
 import type { CopyLister } from "./copy-lister.port.js";
 import type { CopyOpener } from "./copy-opener.port.js";
+import type { CopyPlacer } from "./copy-placer.port.js";
 import { copyRowOf } from "./copy-rows.js";
 import type { DatabaseUnlocker } from "./database-unlocker.port.js";
 import type { FolderPicker } from "./folder-picker.port.js";
@@ -27,6 +30,7 @@ export interface RestoreScreenHandlers {
   pickFolder(): Promise<CopiesInFolder | null>;
   listCopies(folder: unknown): Promise<CopiesInFolder>;
   openDetails(copy: unknown, typedWords: unknown): Promise<DetailsOutcome>;
+  restore(copy: unknown): Promise<RestoreOutcome>;
   quit(): Promise<void>;
 }
 
@@ -41,6 +45,7 @@ export interface RestoreScreenHostDependencies {
   lister: CopyLister;
   folderPicker: FolderPicker;
   opener: CopyOpener;
+  placer: CopyPlacer;
 }
 
 export interface RestoreScreenHostInput {
@@ -84,6 +89,7 @@ export const restoreScreenHost = (
     lister,
     folderPicker,
     opener,
+    placer,
   }: RestoreScreenHostDependencies,
   { start, profileId }: RestoreScreenHostInput,
 ): RestoreScreenHost => {
@@ -93,6 +99,7 @@ export const restoreScreenHost = (
   });
 
   let usableCopies: readonly string[] = [];
+  let chosen: { copy: string; recovered: RecoveredBackup } | undefined;
 
   const getStart = (): Promise<RestoreScreenStart> => Promise.resolve(start);
 
@@ -115,6 +122,7 @@ export const restoreScreenHost = (
 
     const rows = copies.map((copy) => copyRowOf(copy, profileId));
     usableCopies = rows.filter(isUsable).map((row) => row.copy);
+    chosen = undefined;
     return { listed: true, folder, copies: rows };
   };
 
@@ -169,6 +177,7 @@ export const restoreScreenHost = (
       return Promise.resolve({ opened: false, problem: opening.problem });
     }
 
+    chosen = { copy, recovered: opening.recovered };
     return Promise.resolve({
       opened: true,
       details: detailsOf(opening.details),
@@ -180,6 +189,19 @@ export const restoreScreenHost = (
     });
   };
 
+  const restore = async (copy: unknown): Promise<RestoreOutcome> => {
+    if (typeof copy !== "string" || chosen?.copy !== copy) {
+      throw new RestoreScreenRequestRefusedError("restore");
+    }
+
+    const { recovered } = chosen;
+    const placing = await placer.place(copy, recovered);
+    if (!placing.placed) return { restored: false, problem: placing.problem };
+
+    end({ type: "restored", databaseKey: recovered.databaseKey });
+    return { restored: true, keyKept: placing.keyKept };
+  };
+
   const quit = (): Promise<void> => {
     end({ type: "quit" });
     return Promise.resolve();
@@ -187,6 +209,14 @@ export const restoreScreenHost = (
 
   return {
     ended,
-    screen: { getStart, unlock, pickFolder, listCopies, openDetails, quit },
+    screen: {
+      getStart,
+      unlock,
+      pickFolder,
+      listCopies,
+      openDetails,
+      restore,
+      quit,
+    },
   };
 };

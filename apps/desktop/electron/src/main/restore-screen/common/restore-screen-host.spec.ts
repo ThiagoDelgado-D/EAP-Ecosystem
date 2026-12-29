@@ -12,6 +12,7 @@ import {
 } from "./restore-screen-host.js";
 import { FakeCopyLister } from "./testing/fake-copy-lister.js";
 import { FakeCopyOpener } from "./testing/fake-copy-opener.js";
+import { FakeCopyPlacer } from "./testing/fake-copy-placer.js";
 import { FakeDatabaseUnlocker } from "./testing/fake-database-unlocker.js";
 import { FakeFolderPicker } from "./testing/fake-folder-picker.js";
 import {
@@ -36,6 +37,7 @@ interface HostParts {
   lister?: FakeCopyLister;
   folderPicker?: FakeFolderPicker;
   opener?: FakeCopyOpener;
+  placer?: FakeCopyPlacer;
   profileId?: string | null;
 }
 
@@ -46,6 +48,7 @@ const hostWith = (
     lister = new FakeCopyLister(),
     folderPicker = new FakeFolderPicker(null),
     opener = new FakeCopyOpener(),
+    placer = new FakeCopyPlacer(),
     profileId = localProfile,
   }: HostParts = {},
 ) =>
@@ -56,6 +59,7 @@ const hostWith = (
       lister,
       folderPicker,
       opener,
+      placer,
     },
     { start, profileId },
   );
