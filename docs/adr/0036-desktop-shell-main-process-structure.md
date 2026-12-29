@@ -264,7 +264,7 @@ Serving a screen and telling which screen a frame belongs to change for other re
 
 - The map gains `shell-screens`: the `cauce-shell://` scheme, its session, its content security policy, serving a screen's files and telling which screen a frame comes from. Every screen the shell owns is served through it, and `recovery-key-screen` keeps only its window, challenge and host.
 - The map gains `restore-screen`: one window that unlocks the database with the recovery key and restores a backup from a folder, with the host behind it. It reaches the database key and restoring through their doors.
-- Each screen's contract with its preload lives in `src/screens/<screen>/contract.ts`, and the scheme they share in `src/screens/shell-screens.ts`. The imports `common/` may use include every screen's contract and that shared file, in place of the recovery key screen's contract alone.
+- Each screen's contract with its preload lives in `src/screens/<screen>/`: what the screen may ask the shell, its operations' names and its address in `contract/`, and the values that cross between them in `values/`. The recovery key screen keeps its single `contract.ts` until it changes. The scheme every screen shares lives in `src/screens/shell-screens.ts`. The imports `common/` may use include every screen's contract and values and that shared file, in place of the recovery key screen's contract alone.
 
 ### Consequences of the revision
 
