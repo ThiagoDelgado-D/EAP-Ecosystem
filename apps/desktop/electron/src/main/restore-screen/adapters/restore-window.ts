@@ -5,8 +5,11 @@ import { lockedDownPreferences } from "../../window/index.js";
 export const openRestoreWindow = (
   preload: string,
   screens: Session,
+  parent?: BrowserWindow,
 ): BrowserWindow => {
   const window = new BrowserWindow({
+    parent,
+    modal: parent !== undefined,
     width: 720,
     height: 820,
     minWidth: 460,

@@ -1,4 +1,4 @@
-import type { Session } from "electron";
+import type { BrowserWindow, Session } from "electron";
 import type { BridgeRegistry } from "../bridge-channel/index.js";
 import type { DatabaseKeyLocation } from "../database-key/index.js";
 import type { Keystore } from "../keystore/index.js";
@@ -34,6 +34,7 @@ export interface RestoreScreenShell {
   registry: BridgeRegistry;
   preload: string;
   screens: Session;
+  parent?: BrowserWindow;
 }
 
 export interface RestoreScreenSession {
@@ -42,11 +43,11 @@ export interface RestoreScreenSession {
 }
 
 export const openRestoreScreen = (
-  { registry, preload, screens }: RestoreScreenShell,
+  { registry, preload, screens, parent }: RestoreScreenShell,
   { keystore, location, recoveryKeyFiles, restore }: RestoreScreenPlaces,
   input: RestoreScreenHostInput,
 ): RestoreScreenSession => {
-  const window = openRestoreWindow(preload, screens);
+  const window = openRestoreWindow(preload, screens, parent);
   const host = restoreScreenHost(
     {
       readRecoveryKey,
