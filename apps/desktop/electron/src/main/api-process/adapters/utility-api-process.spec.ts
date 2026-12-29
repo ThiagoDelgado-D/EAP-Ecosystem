@@ -4,8 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiMessage, BackupPlaces, ShellMessage } from "desktop-channel";
-import type { ApiLaunch } from "./api-process.js";
-import { deriveShellSecrets } from "./database-key/index.js";
+import {
+  ApiExitedError,
+  ApiStartTimeoutError,
+  ApiStartupFailedError,
+} from "../common/api-process.errors.js";
+import type { ApiLaunch } from "../common/api-process.types.js";
+import { deriveShellSecrets } from "../../database-key/index.js";
 
 class FakeApiProcess extends EventEmitter {
   readonly received: ShellMessage[] = [];
@@ -31,12 +36,9 @@ const {
   API_START_TIMEOUT_MS,
   apiEnvironment,
   handSecondBackupFolder,
-  ApiExitedError,
-  ApiStartTimeoutError,
-  ApiStartupFailedError,
   startApi,
   stopApi,
-} = await import("./api-process.js");
+} = await import("./utility-api-process.js");
 
 const launch: ApiLaunch = {
   entry: "/cauce/api/main.js",
