@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+---
+
+## [1.0.0] - 2026-12-30
+
+### Cauce on Your Computer
+
+Cauce became an app learners install. The desktop shell runs the API and the web client on the learner's own computer, keeps the data in an encrypted SQLite database whose key lives in the operating system keystore, and opens the window with the profile's session, with no account, email or server involved (ADR-0018, ADR-0020). Twelve words the learner writes down open the data when the keystore can't. Backups are written every day, before every migration and after each new recovery key, to the app's data folder and to a second folder the learner chooses, and a new computer can restore one at first launch, from the cloud folder Cauce finds or from any folder (ADR-0035). The app checks for updates, installs them in place and tells the learner what changed. The shell's main process was reorganized into mechanisms of pure code and adapters (ADR-0036), and a security review closed what the desktop app needed before shipping: resources are reached only through their owner, link previews come only from public addresses, and the database is readable only by its owner.
+
 ### Added
 
 - The desktop shell (`apps/desktop/electron`): Electron starts the API in its
@@ -70,6 +78,15 @@
 - After the desktop app updates, its first launch shows what changed in each version since the one the learner last saw, written for learners and bundled with the app, newest first. Closing it counts as seen; the API keeps the last version seen with the learner's preferences, so a first install shows nothing and going back to an older version doesn't move it back. Settings has an Updates section with the installed version, and both it and the command palette open the notes again
 - Settings has a Feedback section: it opens the learner's email app with a message to the feedback address ready, ending with the version of Cauce and the system it runs on, and for learners without an email app it shows the address and copies those details to paste into a webmail. "Support" in the top bar opens it
 
+- On the desktop, the API writes a verified backup: a copy of the encrypted database next to the wrapped key file, described by an envelope with a clear layer to list and check it before any key is typed and an encrypted layer with the details a learner needs to pick one (ADR-0035)
+- Each backup folder keeps the last 7 daily, 4 weekly and 3 monthly copies, and only prunes copies of the learner's own profile
+- Backups run every day, before pending migrations, right after the profile is created, after a recovery key is confirmed or replaced, and right after a second folder is chosen, into the data folder and the second folder
+- A per-user Windows installer and a Linux AppImage, both unsigned, built by CI on every change to the desktop app; a version tag attaches them to a draft GitHub Release
+- The desktop app checks this repository's GitHub Releases for updates, downloads them in the background and asks before restarting to install
+- When the keystore can't give the database key back, because it can't read it, its file is missing or another keystore sealed it, the app opens a screen of its own before the API starts and asks for the twelve words; once they unlock the database, its key is stored again and the launch goes on
+- The same screen restores a backup: it lists a folder's copies, shows each one's details once the words are typed, warns when a copy comes from a computer with another name, and puts the chosen copy in place after setting the current database aside. A copy from an older version is migrated, and one from a newer version is refused
+- At first launch, the profile step offers restoring a backup instead of creating a profile, and when the suggested cloud folder holds this app's backups, a card says how many there are and when the newest was taken; Cauce then starts again on the restored copy
+
 ### Changed
 
 - Dependency bumps closing the open Dependabot alerts: `@angular/cli` and
@@ -91,11 +108,44 @@
 - A learning path step links only to one of the learner's own resources, both when it is added and when it is edited, and recommendations and focus suggestions read only the learner's own resources behind their path steps
 - On the desktop, the database file and its write-ahead log and shared-memory files are readable and writable only by their owner on Linux, inside a data folder only the owner can open; an install that already had them open to other users is tightened on its next launch
 
+- The desktop shell's main process is organized by mechanism (ADR-0036): the private files, the keystore, the database key, the recovery key, the window, the API process and the bridge channel each live in a folder with pure code in `common/` and the rest in `adapters/`, reached through one door, with errors given back as values; the build refuses to bundle any test fake
+
+- Dependency bumps: `semver`, `glob`, `minimatch` and `css-what` onto patched releases, `papaparse` 5.7.1, `hono` 4.13.28
+
 ### Fixed
 
 - A profile without a last name shows only the first name in Settings, the sidebar and the dashboard greeting, instead of the first name followed by "null"
 
 - The recovery key buttons in Settings and onboarding that rendered as plain text now use the outline style, outline buttons show their hover on any surface, and every button reached by keyboard shows a focus ring
+
+- The database key survives an abrupt close right after the first launch: the shell waits until the keystore has saved it before creating the database, and a key that can't be read while no database exists yet is replaced by a new one
+
+- The API no longer logs request bodies or sign-in codes
+
+- Choosing the same second backup folder again keeps it without asking, and choosing one says whether it failed before or after it was confirmed
+
+### Documentation
+
+- `ARCHITECTURE.md` and the authentication, error contract and Pomodoro session documents brought up to date with the desktop deployment
+
+### Architecture Decision Records
+
+- ADR-0035 (Desktop Backups and Restore) — Accepted, and revised 2026-12-18 (copies are written with `VACUUM INTO`; which copies retention keeps) and 2026-12-23 (where the reminder lives)
+- ADR-0036 (Desktop Shell Main Process Structure) — Accepted, and revised 2026-12-24 (cryptography reaches pure code through a port), 2026-12-27 (restoring is a mechanism) and 2026-12-28 (a mechanism has one door; unlocking and restoring are one screen)
+- ADR-0015 (Modular Application System) — revised 2026-12-15 (the host is not a capability)
+- ADR-0018 (Desktop Client Strategy) — revised 2026-12-15 (what the window knows about its host, and how it asks the shell)
+- ADR-0020 (Authentication Architecture) — revised 2026-12-17 (confirming the recovery key can wait) and 2026-12-18 (backups and restoring move to ADR-0035)
+
+### Known Limitations (intentional)
+
+- The installers aren't signed: Windows warns before the first run, and the AppImage has to be made executable. There is no macOS build.
+- A failed update doesn't go back to the previous version on its own yet (#564).
+- Restoring is offered at first launch and when the keystore loses the key, not from Settings once a profile exists (#617).
+- The suggested cloud folder is found only for OneDrive (#616).
+- ADR-0030 and ADR-0032 are still proposed.
+- Pausing a focus session or a break is client-only, so paused time still counts as focus.
+
+---
 
 ## [0.11.0] - 2026-12-09
 
