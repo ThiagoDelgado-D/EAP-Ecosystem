@@ -13,6 +13,34 @@
     </p>
   </header>
 
+  @if (foundBackups(); as found) {
+    <div class="card flex flex-wrap items-center gap-3 p-4">
+      <div class="min-w-0 flex-1">
+        <p class="text-[0.9rem] font-semibold text-ink-strong">
+          We found {{ found.count }} {{ found.count === 1 ? 'backup' : 'backups' }} in
+          {{ found.folderName }}
+        </p>
+        <p class="mt-0.5 text-xs text-ink-dim">
+          Newest from {{ found.newestTakenAt | date: 'MMM d, y, h:mm a' }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="restoreInstead.emit()"
+        [disabled]="loading()"
+        class="btn btn-outline btn-sm disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Restore a backup
+      </button>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs text-ink-dim">
+      <span class="flex-1 border-t border-line-soft"></span>
+      Or start fresh
+      <span class="flex-1 border-t border-line-soft"></span>
+    </div>
+  }
+
   <div class="flex flex-col gap-1.5">
     <label for="first-name-input" class="label">Name</label>
     <input
@@ -102,7 +130,7 @@
     </svg>
   </button>
 
-  @if (firstLaunch()) {
+  @if (firstLaunch() && !foundBackups()) {
     <button
       type="button"
       (click)="restoreInstead.emit()"
