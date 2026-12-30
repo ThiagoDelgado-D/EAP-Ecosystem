@@ -1,5 +1,6 @@
+import { formatDate } from '@angular/common';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { NameStepComponent } from './name-step.component';
+import { NameStepComponent, type FoundBackups } from './name-step.component';
 
 const SIGNED_IN_NAME = 'Ada';
 const TYPED_NAME = 'Grace';
@@ -14,10 +15,30 @@ describe('NameStepComponent', () => {
     component = fixture.componentInstance;
   });
 
-  const restoreLink = (): HTMLButtonElement | undefined =>
+  const buttonReading = (text: string): HTMLButtonElement | undefined =>
     [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'Restore a backup instead',
+      (button) => button.textContent?.trim() === text,
     );
+
+  const restoreLink = () => buttonReading('Restore a backup instead');
+
+  const foundBackupsButton = () => buttonReading('Restore a backup');
+
+  const pageText = (): string =>
+    (fixture.nativeElement as HTMLElement).textContent?.replaceAll(/\s+/g, ' ') ?? '';
+
+  const showFoundBackups = (foundBackups: FoundBackups): void => {
+    fixture.componentRef.setInput('firstLaunch', true);
+    fixture.componentRef.setInput('foundBackups', foundBackups);
+    fixture.detectChanges();
+  };
+
+  const foundIn = (folderName: string, count: number): FoundBackups => ({
+    found: true,
+    folderName,
+    count,
+    newestTakenAt: new Date().toISOString(),
+  });
 
   test('starts from the name the learner signed in with', () => {
     fixture.componentRef.setInput('initialName', SIGNED_IN_NAME);
@@ -94,6 +115,56 @@ describe('NameStepComponent', () => {
     fixture.detectChanges();
 
     expect(restoreLink()!.disabled).toBe(true);
+  });
+
+  test('says how many backups the cloud folder holds and when the newest was taken', () => {
+    const inOneDrive = foundIn('OneDrive', 3);
+
+    showFoundBackups(inOneDrive);
+
+    expect(pageText()).toContain('We found 3 backups in OneDrive');
+    expect(pageText()).toContain(
+      `Newest from ${formatDate(inOneDrive.newestTakenAt, 'MMM d, y, h:mm a', 'en-US')}`,
+    );
+  });
+
+  test('speaks of a single backup when the cloud folder holds only one', () => {
+    showFoundBackups(foundIn('Google Drive', 1));
+
+    expect(pageText()).toContain('We found 1 backup in Google Drive');
+  });
+
+  test('asks to restore from the backups found in the cloud folder', () => {
+    const restoreInstead = vi.fn();
+    component.restoreInstead.subscribe(restoreInstead);
+    showFoundBackups(foundIn('OneDrive - Personal', 5));
+
+    foundBackupsButton()!.click();
+
+    expect(restoreInstead).toHaveBeenCalledOnce();
+  });
+
+  test('offers the found backups instead of the way to restore from any folder', () => {
+    showFoundBackups(foundIn('OneDrive', 2));
+
+    expect(foundBackupsButton()).toBeDefined();
+    expect(restoreLink()).toBeUndefined();
+    expect(pageText()).toContain('Or start fresh');
+  });
+
+  test("doesn't offer the found backups while the profile is being created", () => {
+    fixture.componentRef.setInput('loading', true);
+    showFoundBackups(foundIn('Google Drive', 4));
+
+    expect(foundBackupsButton()!.disabled).toBe(true);
+  });
+
+  test('shows no found backups when the cloud folder holds none', () => {
+    fixture.componentRef.setInput('firstLaunch', true);
+    fixture.detectChanges();
+
+    expect(foundBackupsButton()).toBeUndefined();
+    expect(pageText()).not.toContain('Or start fresh');
   });
 
   test('sends the last name without surrounding spaces when there is one', () => {
