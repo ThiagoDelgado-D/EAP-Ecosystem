@@ -391,36 +391,9 @@ docs(readme): update installation instructions
 test(application): add missing test cases
 ```
 
-### PR Description Template
+### PR Description
 
-```markdown
-## Description
-
-Brief description of what this PR does
-
-## Motivation and Context
-
-Why is this change needed? What problem does it solve?
-
-## Type of Change
-
-- [ ] Bug fix (non-breaking change that fixes an issue)
-- [ ] New feature (non-breaking change that adds functionality)
-- [ ] Breaking change (fix or feature that breaks existing functionality)
-- [ ] Documentation update
-
-## How Has This Been Tested?
-
-Describe the tests you ran and how to reproduce them
-
-## Checklist
-
-- [ ] My code follows the project's coding standards
-- [ ] I have updated the documentation accordingly
-- [ ] I have added tests that prove my fix/feature works
-- [ ] All tests pass locally
-- [ ] My changes generate no new warnings
-```
+Opening a pull request fills in [the template](.github/pull_request_template.md). It asks for what was missing or wrong before the change and why it matters, what changes grouped by area with their paths, and how it was checked, and it ends with `Closes #n` or `Part of #n`. Write it as prose for someone who hasn't seen the work, not as a checklist.
 
 ### Review Process
 
