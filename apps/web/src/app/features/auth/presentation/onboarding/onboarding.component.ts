@@ -1,6 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { BackupRestoreOutcome, ProfileCreation, RecoveryKeyOutcome } from 'desktop-channel';
+import type {
+  BackupRestoreOutcome,
+  ProfileCreation,
+  RecoveryKeyOutcome,
+  SuggestedBackups,
+} from 'desktop-channel';
 import { HostShell } from '@core/host/host-shell';
 import { AuthStore } from '@features/auth/application/auth.store';
 import { AuthHttpService } from '@features/auth/infrastructure/auth-http.service';
@@ -17,7 +22,11 @@ import type {
   StudyStyle,
 } from '@features/auth/domain/intake.model';
 import { messageOf } from '@core/errors/error-messages';
-import { NameStepComponent, type LearnerName } from './name-step/name-step.component';
+import {
+  NameStepComponent,
+  type FoundBackups,
+  type LearnerName,
+} from './name-step/name-step.component';
 import {
   RecoveryKeyStepComponent,
   type RecoveryKeyStepState,
@@ -87,7 +96,23 @@ export class OnboardingComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly recoveryKey = signal<RecoveryKeyStepState | null>(null);
+  private readonly foundBackups = signal<FoundBackups | null>(null);
+  readonly offeredBackups = computed(() => (this.firstLaunch() ? this.foundBackups() : null));
   private restoring = false;
+
+  constructor() {
+    if (this.firstLaunch()) void this.lookForSuggestedBackups();
+  }
+
+  private async lookForSuggestedBackups(): Promise<void> {
+    let suggested: SuggestedBackups;
+    try {
+      suggested = await this.host.findSuggestedBackups();
+    } catch {
+      return;
+    }
+    if (suggested.found) this.foundBackups.set(suggested);
+  }
 
   goTo(step: OnboardingStep): void {
     this.error.set(null);
