@@ -23,7 +23,12 @@ const OFFLINE_STATUS = 0;
 describe('OnboardingComponent', () => {
   const intakeService = { previewSetup: vi.fn() };
   const onboardingService = { completeOnboarding: vi.fn() };
-  const host = { createProfile: vi.fn(), showRecoveryKey: vi.fn(), restoreFromBackup: vi.fn() };
+  const host = {
+    createProfile: vi.fn(),
+    showRecoveryKey: vi.fn(),
+    restoreFromBackup: vi.fn(),
+    findSuggestedBackups: vi.fn(),
+  };
   const authHttp = { refresh: vi.fn() };
   const onboardedLearner = learner(LEARNER_NAME);
   let component: OnboardingComponent;
@@ -49,6 +54,11 @@ describe('OnboardingComponent', () => {
     TestBed.inject(AuthStore).setSession(learner(LEARNER_NAME), crypto.randomUUID());
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component = TestBed.createComponent(OnboardingComponent).componentInstance;
+  });
+
+  test("doesn't look for backups once the learner signed in", () => {
+    expect(host.findSuggestedBackups).not.toHaveBeenCalled();
+    expect(component.offeredBackups()).toBeNull();
   });
 
   test('starts from the name and email the learner signed in with', () => {
@@ -152,6 +162,7 @@ describe('OnboardingComponent', () => {
 
     beforeEach(() => {
       TestBed.inject(AuthStore).clearSession();
+      host.findSuggestedBackups.mockResolvedValue({ found: false });
       component = TestBed.createComponent(OnboardingComponent).componentInstance;
     });
 
@@ -262,6 +273,68 @@ describe('OnboardingComponent', () => {
 
       expect(component.step()).toBe('name');
       expect(component.error()).toBe(ERROR_MESSAGES[NETWORK_ERROR]);
+    });
+
+    describe('finding backups in the suggested cloud folder', () => {
+      const foundIn = (folderName: string, count: number) => ({
+        found: true as const,
+        folderName,
+        count,
+        newestTakenAt: new Date().toISOString(),
+      });
+
+      const launch = (): void => {
+        component = TestBed.createComponent(OnboardingComponent).componentInstance;
+      };
+
+      const lookedForBackups = async (): Promise<void> => {
+        const [{ value: answer }] = host.findSuggestedBackups.mock.results.slice(-1);
+        await Promise.resolve(answer).catch(() => undefined);
+        await Promise.resolve();
+      };
+
+      test('offers the backups the cloud folder holds', async () => {
+        const inOneDrive = foundIn('OneDrive', 4);
+        host.findSuggestedBackups.mockResolvedValue(inOneDrive);
+
+        launch();
+        await lookedForBackups();
+
+        expect(component.offeredBackups()).toEqual(inOneDrive);
+      });
+
+      test('offers nothing when the cloud folder holds no backups', async () => {
+        await lookedForBackups();
+
+        expect(host.findSuggestedBackups).toHaveBeenCalledOnce();
+        expect(component.offeredBackups()).toBeNull();
+      });
+
+      test("offers nothing when the shell can't be asked", async () => {
+        host.findSuggestedBackups.mockRejectedValue(new Error('bridge closed'));
+
+        launch();
+        await lookedForBackups();
+
+        expect(component.offeredBackups()).toBeNull();
+      });
+
+      test('stops offering the backups once the profile is created', async () => {
+        host.findSuggestedBackups.mockResolvedValue(foundIn('Google Drive', 2));
+        host.createProfile.mockResolvedValue({ created: true });
+        host.showRecoveryKey.mockResolvedValue('confirmed');
+        authHttp.refresh.mockResolvedValue({
+          user: learner('Inés'),
+          accessToken: crypto.randomUUID(),
+        });
+        launch();
+        await lookedForBackups();
+        expect(component.offeredBackups()).not.toBeNull();
+
+        await component.onNameSubmit({ firstName: 'Inés', lastName: null });
+
+        expect(component.offeredBackups()).toBeNull();
+      });
     });
 
     describe('restoring a backup instead', () => {
