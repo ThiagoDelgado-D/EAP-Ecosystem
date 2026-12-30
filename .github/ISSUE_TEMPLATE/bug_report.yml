@@ -1,0 +1,49 @@
+name: Something isn't working
+description: Cauce did something it shouldn't, or didn't do what it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. If it could let someone read or change another person's data, please [report it privately](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/security/advisories/new) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The steps that lead to it, as you'd tell someone sitting next to you.
+      placeholder: |
+        1. Open a learning path
+        2. Start a focus session on its next step
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Cauce version
+      description: In Settings, under Updates.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - Linux
+        - In a browser (hosted)
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, or the error message Cauce showed. Leave out anything from your study data you'd rather keep private.
