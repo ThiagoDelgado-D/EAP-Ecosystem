@@ -1,5 +1,7 @@
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import type { SuggestedBackups } from 'desktop-channel';
 import { MODULE_CARDS } from '../module-cards';
 
 export interface LearnerName {
@@ -7,10 +9,12 @@ export interface LearnerName {
   lastName: string | null;
 }
 
+export type FoundBackups = Extract<SuggestedBackups, { found: true }>;
+
 @Component({
   selector: 'app-name-step',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: './name-step.component.html',
 })
 export class NameStepComponent {
@@ -19,6 +23,7 @@ export class NameStepComponent {
   readonly firstLaunch = input(false);
   readonly loading = input(false);
   readonly error = input<string | null>(null);
+  readonly foundBackups = input<FoundBackups | null>(null);
   readonly nameSubmit = output<LearnerName>();
   readonly restoreInstead = output<void>();
 
