@@ -56,9 +56,9 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ### 📝 Contributing Code
 
-1. **Pick an Issue**: Look for issues labeled `good-first-issue` or `help-wanted`
+1. **Pick an Issue**: Look for issues labeled `good first issue` or `help wanted`
 2. **Discuss First**: Comment on the issue to discuss your approach
-3. **Fork & Branch**: Create a feature branch from `develop`
+3. **Fork & Branch**: Create a branch from `main`
 4. **Code**: Write your code following our guidelines
 5. **Test**: Ensure all tests pass and add new tests
 6. **Document**: Update documentation if needed
@@ -70,7 +70,7 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ### Prerequisites
 
-- Node.js >= 20.0.0
+- Node.js >= 24.0.0
 - Yarn = 4.9.2
 - Git
 
@@ -89,7 +89,7 @@ yarn build
 yarn test
 
 # 4. Create a feature branch
-git checkout -b feature/my-feature develop
+git checkout -b my-change main
 ```
 
 ### Project Structure
