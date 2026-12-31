@@ -1,3 +1,4 @@
+export { removeApplicationMenu } from "./adapters/application-menu.js";
 export {
   lockedDownPreferences,
   openLockedDownWindow,

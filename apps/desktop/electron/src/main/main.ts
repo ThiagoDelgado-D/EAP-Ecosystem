@@ -63,6 +63,7 @@ import { deriveShellSecrets, loadDatabaseKey } from "./database-key/index.js";
 import {
   openLockedDownWindow,
   placeRefreshCookie,
+  removeApplicationMenu,
   WINDOW_PARTITION,
 } from "./window/index.js";
 
@@ -186,6 +187,7 @@ const openDatabase = async (
 app
   .whenReady()
   .then(async () => {
+    removeApplicationMenu();
     const screens = shellScreenSession(screensFolder);
     const opened = await openDatabase(screens);
     if (!opened) {
