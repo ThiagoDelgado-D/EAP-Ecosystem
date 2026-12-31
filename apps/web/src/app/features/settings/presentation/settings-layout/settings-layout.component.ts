@@ -4,7 +4,6 @@ import { ActivatedRoute } from '@angular/router';
 import { AccountComponent } from '@features/settings/presentation/account/account.component';
 import { PreferencesComponent } from '@features/settings/presentation/preferences/preferences.component';
 import { ModulesComponent } from '@features/settings/presentation/modules/modules.component';
-import { WidgetsComponent } from '@features/settings/presentation/widgets/widgets.component';
 import { PomodoroSettingsComponent } from '@features/pomodoro/presentation/settings/pomodoro-settings.component';
 import { SessionsComponent } from '@features/settings/presentation/sessions/sessions.component';
 import { SecurityComponent } from '@features/settings/presentation/security/security.component';
@@ -39,7 +38,6 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
   ['account', 'Account', 'Account', 'Who is signed in.'],
   ['appearance', 'Appearance', 'Appearance', 'Saved to your profile and restored each sign-in.'],
   ['modules', 'Modules', 'Active modules', 'What you disable leaves navigation and stops being queried.'],
-  ['widgets', 'Widgets', 'Dashboard widgets', 'Choose which blocks appear on Home.'],
   ['pomodoro', 'Pomodoro', 'Pomodoro', 'Sound, default view and hints for focus sessions.'],
   ['sessions', 'Sessions', 'Active sessions', 'Devices with a live token. Revoke any without closing this one.'],
   ['security', 'Security', 'Login & security', 'Manage sign-in methods and security settings.'],
@@ -57,7 +55,6 @@ const SETTINGS_SECTIONS_DATA: SettingsSectionTuple[] = [
     AccountComponent,
     PreferencesComponent,
     ModulesComponent,
-    WidgetsComponent,
     PomodoroSettingsComponent,
     SessionsComponent,
     SecurityComponent,
