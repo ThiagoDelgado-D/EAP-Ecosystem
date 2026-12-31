@@ -169,11 +169,11 @@ describe("updatesHost", () => {
   });
 
   describe("a downloaded version", () => {
-    it("is ready, offered once, and installed when the app closes if the learner waits", async () => {
+    it("is ready, and installed when the app closes without asking anything", async () => {
       const host = await readyToInstall();
 
       expect(host.status()).toEqual({ state: "ready", version: nextVersion });
-      expect(confirmRestart).toHaveBeenCalledWith(nextVersion);
+      expect(confirmRestart).not.toHaveBeenCalled();
       expect(source.keepInstallOnQuit).toHaveBeenLastCalledWith(true);
       expect(source.installAndRestart).not.toHaveBeenCalled();
     });
@@ -189,8 +189,9 @@ describe("updatesHost", () => {
 
     it("restarts into the new version when the learner accepts", async () => {
       confirmRestart.mockResolvedValue(true);
+      const host = await readyToInstall();
 
-      await readyToInstall();
+      await host.restart();
 
       expect(source.installAndRestart).toHaveBeenCalledOnce();
     });

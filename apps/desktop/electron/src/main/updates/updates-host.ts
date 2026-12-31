@@ -94,7 +94,6 @@ export const updatesHost = (
     if (!verified()) return;
     source.keepInstallOnQuit(true);
     become({ state: "ready", version: update.version });
-    void offerRestart(update.version);
   });
 
   const check = async (): Promise<UpdateStatus> => {
