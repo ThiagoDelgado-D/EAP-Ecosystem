@@ -8,7 +8,7 @@ import {
   type BrowserWindow,
   type Session,
 } from "electron";
-import type { BackupRestoreOutcome } from "desktop-channel";
+import { HOST_EVENTS, type BackupRestoreOutcome } from "desktop-channel";
 import {
   announceNewRecoveryKey,
   handSecondBackupFolder,
@@ -18,6 +18,7 @@ import {
   type RunningApi,
 } from "./api-process/index.js";
 import { prepareBackupPlaces } from "./backup-places.js";
+import { sendToAppWindow } from "./bridge-channel/index.js";
 import { hostBridgeHandlers, launchStateFrom } from "./host-bridge.js";
 import { electronKeystore, preferredPasswordStore } from "./keystore/index.js";
 import { prepareOwnerOnlyDatabase } from "./private-files/index.js";
@@ -306,6 +307,13 @@ app
       settings: updateSettingsStore(updateSettingsFile),
       source: electronUpdateSource(),
       confirmRestart: confirmRestartDialog(() => appWindow),
+      announce: (status) =>
+        sendToAppWindow(
+          appWindow?.webContents,
+          runningApi.origin,
+          HOST_EVENTS.onUpdateStatus,
+          status,
+        ),
       fileMatches: fileMatchesSha512,
       every: (milliseconds, task) => setInterval(task, milliseconds).unref(),
     });

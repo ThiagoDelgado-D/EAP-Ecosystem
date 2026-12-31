@@ -9,6 +9,7 @@ export interface UpdatesHostDependencies {
   source: UpdateSource;
   settings: UpdateSettings;
   confirmRestart(version: string): Promise<boolean>;
+  announce(status: UpdateStatus): void;
   fileMatches(file: string, sha512: string): boolean;
   every(milliseconds: number, task: () => void): void;
 }
@@ -40,6 +41,12 @@ export const updatesHost = (
   let askingToRestart: Promise<RestartToUpdateOutcome> | undefined;
   let current = initialStatus(supported, checksEnabled);
 
+  const become = (status: UpdateStatus): UpdateStatus => {
+    current = status;
+    dependencies.announce(status);
+    return current;
+  };
+
   const active = (): boolean => supported && checksEnabled;
   const busy = (): boolean =>
     current.state === "checking" ||
@@ -53,7 +60,7 @@ export const updatesHost = (
     }
     downloaded = undefined;
     source.keepInstallOnQuit(false);
-    current = { state: "failed" };
+    become({ state: "failed" });
     return false;
   };
 
@@ -74,30 +81,30 @@ export const updatesHost = (
   };
 
   source.onAvailable((version) => {
-    current = { state: "downloading", version };
+    become({ state: "downloading", version });
   });
   source.onUpToDate(() => {
-    current = { state: "up-to-date" };
+    become({ state: "up-to-date" });
   });
   source.onFailed(() => {
-    if (current.state !== "ready") current = { state: "failed" };
+    if (current.state !== "ready") become({ state: "failed" });
   });
   source.onDownloaded((update) => {
     downloaded = update;
     if (!verified()) return;
     source.keepInstallOnQuit(true);
-    current = { state: "ready", version: update.version };
+    become({ state: "ready", version: update.version });
     void offerRestart(update.version);
   });
 
   const check = async (): Promise<UpdateStatus> => {
     if (!active() || busy()) return current;
-    current = { state: "checking" };
+    become({ state: "checking" });
     try {
       await source.check();
-      if (current.state === "checking") current = { state: "idle" };
+      if (current.state === "checking") become({ state: "idle" });
     } catch {
-      if (current.state === "checking") current = { state: "failed" };
+      if (current.state === "checking") become({ state: "failed" });
     }
     return current;
   };
@@ -115,10 +122,10 @@ export const updatesHost = (
       settings.keepChecks(enabled);
       checksEnabled = enabled;
       if (!enabled) {
-        if (current.state !== "ready") current = { state: "off" };
+        if (current.state !== "ready") become({ state: "off" });
         return current;
       }
-      if (current.state === "off") current = { state: "idle" };
+      if (current.state === "off") become({ state: "idle" });
       return check();
     },
     restart: () => {

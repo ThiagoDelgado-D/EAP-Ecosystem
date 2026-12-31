@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { FakeUpdateSource } from "../testing/fake-update-source.js";
 import type { UpdateSettings } from "./update-settings-store.js";
+import type { UpdateStatus } from "desktop-channel";
 import type { DownloadedUpdate } from "./update-source.js";
 import {
   DAY_IN_MILLISECONDS,
@@ -24,6 +25,7 @@ describe("updatesHost", () => {
     keepChecks: Mock<(enabled: boolean) => void>;
   };
   let confirmRestart: Mock<(version: string) => Promise<boolean>>;
+  let announce: Mock<(status: UpdateStatus) => void>;
   let fileMatches: Mock<(file: string, sha512: string) => boolean>;
   let every: Mock<(milliseconds: number, task: () => void) => void>;
   let dependencies: UpdatesHostDependencies;
@@ -35,6 +37,7 @@ describe("updatesHost", () => {
       keepChecks: vi.fn(),
     } satisfies UpdateSettings;
     confirmRestart = vi.fn(() => Promise.resolve(false));
+    announce = vi.fn();
     fileMatches = vi.fn(() => true);
     every = vi.fn();
     dependencies = {
@@ -42,6 +45,7 @@ describe("updatesHost", () => {
       source,
       settings,
       confirmRestart,
+      announce,
       fileMatches,
       every,
     };
@@ -174,6 +178,15 @@ describe("updatesHost", () => {
       expect(source.installAndRestart).not.toHaveBeenCalled();
     });
 
+    it("tells the window that it's ready", async () => {
+      await readyToInstall();
+
+      expect(announce).toHaveBeenLastCalledWith({
+        state: "ready",
+        version: nextVersion,
+      });
+    });
+
     it("restarts into the new version when the learner accepts", async () => {
       confirmRestart.mockResolvedValue(true);
 
@@ -188,6 +201,7 @@ describe("updatesHost", () => {
       const host = await readyToInstall();
 
       expect(host.status()).toEqual({ state: "failed" });
+      expect(announce).toHaveBeenLastCalledWith({ state: "failed" });
       expect(confirmRestart).not.toHaveBeenCalled();
       expect(source.keepInstallOnQuit).toHaveBeenLastCalledWith(false);
     });
