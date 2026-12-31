@@ -1,6 +1,7 @@
 {
   "name": "desktop",
   "productName": "Cauce",
+  "desktopName": "cauce.desktop",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -36,7 +37,9 @@
       "target": [
         "AppImage"
       ],
-      "category": "Education"
+      "category": "Education",
+      "executableName": "cauce",
+      "syncDesktopName": true
     },
     "win": {
       "target": [
