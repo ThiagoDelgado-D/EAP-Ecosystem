@@ -1,6 +1,7 @@
 {
   "name": "desktop",
   "productName": "Cauce",
+  "desktopName": "cauce.desktop",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -17,6 +18,7 @@
   "build": {
     "appId": "study.cauce.desktop",
     "productName": "Cauce",
+    "icon": "build/icon.png",
     "directories": {
       "app": "app",
       "output": "release"
@@ -35,12 +37,15 @@
       "target": [
         "AppImage"
       ],
-      "category": "Education"
+      "category": "Education",
+      "executableName": "cauce",
+      "syncDesktopName": true
     },
     "win": {
       "target": [
         "nsis"
       ],
+      "icon": "build/icon.ico",
       "verifyUpdateCodeSignature": false
     },
     "nsis": {

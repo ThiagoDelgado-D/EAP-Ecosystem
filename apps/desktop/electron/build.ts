@@ -38,6 +38,7 @@ await Promise.all([
     "src/screens/recovery-key/recovery-key.css",
     "dist/screens/recovery-key/recovery-key.css",
   ),
+  cp("build/icon.png", "dist/icon.png"),
   cp("src/screens/restore/page/index.html", "dist/screens/restore/index.html"),
   cp(
     "src/screens/restore/page/restore.css",

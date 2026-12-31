@@ -90,6 +90,7 @@ await writeFile(
     {
       name: desktopPackage.name,
       productName: desktopPackage.productName,
+      desktopName: desktopPackage.desktopName,
       version: desktopPackage.version,
       type: desktopPackage.type,
       main: desktopPackage.main,
