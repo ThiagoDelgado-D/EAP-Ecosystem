@@ -8,7 +8,6 @@ export interface UpdatesHostDependencies {
   supported: boolean;
   source: UpdateSource;
   settings: UpdateSettings;
-  confirmRestart(version: string): Promise<boolean>;
   announce(status: UpdateStatus): void;
   fileMatches(file: string, sha512: string): boolean;
   every(milliseconds: number, task: () => void): void;
@@ -38,7 +37,6 @@ export const updatesHost = (
   const { supported, source, settings } = dependencies;
   let checksEnabled = settings.checksEnabled();
   let downloaded: DownloadedUpdate | undefined;
-  let askingToRestart: Promise<RestartToUpdateOutcome> | undefined;
   let current = initialStatus(supported, checksEnabled);
 
   const become = (status: UpdateStatus): UpdateStatus => {
@@ -62,22 +60,6 @@ export const updatesHost = (
     source.keepInstallOnQuit(false);
     become({ state: "failed" });
     return false;
-  };
-
-  const askToRestart = async (
-    version: string,
-  ): Promise<RestartToUpdateOutcome> => {
-    if (!(await dependencies.confirmRestart(version))) return "later";
-    if (!verified()) return "nothing-to-install";
-    source.installAndRestart();
-    return "restarting";
-  };
-
-  const offerRestart = (version: string): Promise<RestartToUpdateOutcome> => {
-    askingToRestart ??= askToRestart(version).finally(() => {
-      askingToRestart = undefined;
-    });
-    return askingToRestart;
   };
 
   source.onAvailable((version) => {
@@ -128,10 +110,11 @@ export const updatesHost = (
       return check();
     },
     restart: () => {
-      if (current.state !== "ready") {
+      if (current.state !== "ready" || !verified()) {
         return Promise.resolve<RestartToUpdateOutcome>("nothing-to-install");
       }
-      return offerRestart(current.version);
+      source.installAndRestart();
+      return Promise.resolve<RestartToUpdateOutcome>("restarting");
     },
     beforeQuit: () => {
       if (current.state === "ready") verified();

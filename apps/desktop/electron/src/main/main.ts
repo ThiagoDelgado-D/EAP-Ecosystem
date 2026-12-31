@@ -55,7 +55,6 @@ import {
 import { suggestedBackupsFinder } from "./suggested-backups.js";
 import { appFiles } from "./app-files.js";
 import { electronUpdateSource } from "./updates/electron-update-source.js";
-import { confirmRestartDialog } from "./updates/restart-dialog.js";
 import { fileMatchesSha512 } from "./updates/update-integrity.js";
 import { updateSettingsStore } from "./updates/update-settings-store.js";
 import { updatesInPlaceWork } from "./updates/update-support.js";
@@ -306,7 +305,6 @@ app
       supported: inPlaceUpdates,
       settings: updateSettingsStore(updateSettingsFile),
       source: electronUpdateSource(),
-      confirmRestart: confirmRestartDialog(() => appWindow),
       announce: (status) =>
         sendToAppWindow(
           appWindow?.webContents,

@@ -39,10 +39,7 @@ export type UpdateStatus =
   | { state: "ready"; version: string }
   | { state: "failed" };
 
-export type RestartToUpdateOutcome =
-  | "restarting"
-  | "later"
-  | "nothing-to-install";
+export type RestartToUpdateOutcome = "restarting" | "nothing-to-install";
 
 export type Unsubscribe = () => void;
 

@@ -24,7 +24,6 @@ describe("updatesHost", () => {
     checksEnabled: Mock<() => boolean>;
     keepChecks: Mock<(enabled: boolean) => void>;
   };
-  let confirmRestart: Mock<(version: string) => Promise<boolean>>;
   let announce: Mock<(status: UpdateStatus) => void>;
   let fileMatches: Mock<(file: string, sha512: string) => boolean>;
   let every: Mock<(milliseconds: number, task: () => void) => void>;
@@ -36,7 +35,6 @@ describe("updatesHost", () => {
       checksEnabled: vi.fn(() => true),
       keepChecks: vi.fn(),
     } satisfies UpdateSettings;
-    confirmRestart = vi.fn(() => Promise.resolve(false));
     announce = vi.fn();
     fileMatches = vi.fn(() => true);
     every = vi.fn();
@@ -44,7 +42,6 @@ describe("updatesHost", () => {
       supported: true,
       source,
       settings,
-      confirmRestart,
       announce,
       fileMatches,
       every,
@@ -173,7 +170,6 @@ describe("updatesHost", () => {
       const host = await readyToInstall();
 
       expect(host.status()).toEqual({ state: "ready", version: nextVersion });
-      expect(confirmRestart).not.toHaveBeenCalled();
       expect(source.keepInstallOnQuit).toHaveBeenLastCalledWith(true);
       expect(source.installAndRestart).not.toHaveBeenCalled();
     });
@@ -187,12 +183,10 @@ describe("updatesHost", () => {
       });
     });
 
-    it("restarts into the new version when the learner accepts", async () => {
-      confirmRestart.mockResolvedValue(true);
+    it("restarts into the new version when the window asks", async () => {
       const host = await readyToInstall();
 
-      await host.restart();
-
+      expect(await host.restart()).toBe("restarting");
       expect(source.installAndRestart).toHaveBeenCalledOnce();
     });
 
@@ -203,14 +197,12 @@ describe("updatesHost", () => {
 
       expect(host.status()).toEqual({ state: "failed" });
       expect(announce).toHaveBeenLastCalledWith({ state: "failed" });
-      expect(confirmRestart).not.toHaveBeenCalled();
       expect(source.keepInstallOnQuit).toHaveBeenLastCalledWith(false);
     });
 
     it("isn't installed if it changed between the download and the restart", async () => {
       const host = await readyToInstall();
       fileMatches.mockReturnValue(false);
-      confirmRestart.mockResolvedValue(true);
 
       const outcome = await host.restart();
 
@@ -226,29 +218,6 @@ describe("updatesHost", () => {
       host.beforeQuit();
 
       expect(source.keepInstallOnQuit).toHaveBeenLastCalledWith(false);
-    });
-
-    it("is offered again from Settings after the learner chose later", async () => {
-      const host = await readyToInstall();
-      confirmRestart.mockResolvedValue(true);
-
-      expect(await host.restart()).toBe("restarting");
-      expect(source.installAndRestart).toHaveBeenCalledOnce();
-    });
-
-    it("opens one restart dialog even when Settings asks while it's open", async () => {
-      let answer: (restart: boolean) => void = () => undefined;
-      confirmRestart.mockImplementation(
-        () => new Promise((resolve) => (answer = resolve)),
-      );
-      const host = updatesHost(dependencies);
-      source.finishDownload(downloadedInstaller);
-
-      const fromSettings = host.restart();
-      answer(false);
-
-      expect(await fromSettings).toBe("later");
-      expect(confirmRestart).toHaveBeenCalledOnce();
     });
 
     it("stays ready when a later check fails", async () => {
