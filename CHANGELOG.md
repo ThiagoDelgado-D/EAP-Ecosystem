@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+---
+
+## [1.0.1] - 2026-12-30
+
+### Cauce Looks Like Itself
+
+The first fixes after 1.0.0, found by installing it. The app carries its own icon, the window loses a menu that opened the developer tools, Settings stops offering a choice the dashboard never used, and an update waits quietly for the next restart instead of interrupting.
+
 ### Changed
 
 - A downloaded update no longer opens a dialog over the window. It installs
@@ -10,6 +18,22 @@
   from 1.0.0 to 1.0.1 still shows the dialog of 1.0.0 (#626)
 - The host bridge sends the window its first event, the update status, so the
   notice appears as soon as a version is ready
+
+### Fixed
+
+- The installers, the launcher entry and the windows carry Cauce's own icon
+  instead of Electron's default, and on Linux the executable, the desktop
+  entry, its icon and the window share one name, `cauce`, so the desktop
+  links the running window to its launcher (#623)
+- The window no longer shows the default menu bar, whose View menu opened
+  the developer tools with Ctrl+Shift+I and reloaded the page with Ctrl+R
+  (#624)
+- Settings no longer offers the dashboard widgets, a choice the dashboard
+  never read (#625)
+- The AppImage is published as `Cauce.AppImage`, without the version in its
+  name, so an update replaces the file in place and a launcher or dock pin
+  that points at it keeps working. An AppImage from 1.0.0 is renamed once,
+  on the update to 1.0.1, and keeps its path from then on (#627)
 
 ---
 
