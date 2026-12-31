@@ -45,5 +45,6 @@ export function shellBridge(): HostBridge {
     checkForUpdates: vi.fn().mockResolvedValue({ state: 'up-to-date' }),
     setUpdateChecks: vi.fn().mockResolvedValue({ state: 'off' }),
     restartToUpdate: vi.fn().mockResolvedValue('later'),
+    onUpdateStatus: vi.fn().mockReturnValue(vi.fn()),
   };
 }

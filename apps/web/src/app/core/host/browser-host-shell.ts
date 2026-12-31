@@ -8,6 +8,7 @@ import type {
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
   SuggestedBackups,
+  Unsubscribe,
   UpdateStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
@@ -76,5 +77,9 @@ export class BrowserHostShell extends HostShell {
 
   restartToUpdate(): Promise<RestartToUpdateOutcome> {
     return Promise.resolve('nothing-to-install');
+  }
+
+  onUpdateStatus(): Unsubscribe {
+    return () => undefined;
   }
 }

@@ -95,4 +95,14 @@ describe('DesktopHostShell', () => {
     await expect(host.restartToUpdate()).resolves.toBe('later');
     expect(bridge.setUpdateChecks).toHaveBeenCalledWith(false);
   });
+
+  test('should pass the window the update status the shell announces', () => {
+    const bridge = shellBridge();
+    const listener = vi.fn();
+
+    const unsubscribe = new DesktopHostShell(bridge).onUpdateStatus(listener);
+
+    expect(bridge.onUpdateStatus).toHaveBeenCalledWith(listener);
+    expect(unsubscribe).toBe(vi.mocked(bridge.onUpdateStatus).mock.results[0]!.value);
+  });
 });

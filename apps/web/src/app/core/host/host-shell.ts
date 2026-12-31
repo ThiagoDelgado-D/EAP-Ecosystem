@@ -10,6 +10,7 @@ import type {
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
   SuggestedBackups,
+  Unsubscribe,
   UpdateStatus,
 } from 'desktop-channel';
 
@@ -28,4 +29,5 @@ export abstract class HostShell implements HostBridge {
   abstract checkForUpdates(): Promise<UpdateStatus>;
   abstract setUpdateChecks(enabled: boolean): Promise<UpdateStatus>;
   abstract restartToUpdate(): Promise<RestartToUpdateOutcome>;
+  abstract onUpdateStatus(listener: (status: UpdateStatus) => void): Unsubscribe;
 }

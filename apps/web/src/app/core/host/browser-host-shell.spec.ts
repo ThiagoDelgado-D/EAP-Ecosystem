@@ -76,5 +76,6 @@ describe('BrowserHostShell', () => {
     await expect(host.checkForUpdates()).resolves.toEqual({ state: 'unsupported' });
     await expect(host.setUpdateChecks(true)).resolves.toEqual({ state: 'unsupported' });
     await expect(host.restartToUpdate()).resolves.toBe('nothing-to-install');
+    expect(() => host.onUpdateStatus(vi.fn())()).not.toThrow();
   });
 });
