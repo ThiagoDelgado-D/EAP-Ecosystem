@@ -10,6 +10,7 @@ import type {
   RestartToUpdateOutcome,
   SecondBackupFolderChoice,
   SuggestedBackups,
+  Unsubscribe,
   UpdateStatus,
 } from 'desktop-channel';
 import { HostShell } from './host-shell';
@@ -73,5 +74,9 @@ export class DesktopHostShell extends HostShell {
 
   restartToUpdate(): Promise<RestartToUpdateOutcome> {
     return this.bridge.restartToUpdate();
+  }
+
+  onUpdateStatus(listener: (status: UpdateStatus) => void): Unsubscribe {
+    return this.bridge.onUpdateStatus(listener);
   }
 }

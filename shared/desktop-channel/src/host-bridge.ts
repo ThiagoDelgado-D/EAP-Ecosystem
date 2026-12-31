@@ -39,12 +39,17 @@ export type UpdateStatus =
   | { state: "ready"; version: string }
   | { state: "failed" };
 
-export type RestartToUpdateOutcome =
-  | "restarting"
-  | "later"
-  | "nothing-to-install";
+export type RestartToUpdateOutcome = "restarting" | "nothing-to-install";
 
-export interface HostBridge {
+export type Unsubscribe = () => void;
+
+export interface HostEvents {
+  onUpdateStatus(listener: (status: UpdateStatus) => void): Unsubscribe;
+}
+
+export type HostEvent = keyof HostEvents;
+
+export interface HostBridge extends HostEvents {
   getHostFacts(): Promise<HostFacts>;
   getLaunchState(): Promise<LaunchState>;
   createProfile(profile: LocalProfileName): Promise<ProfileCreation>;
@@ -61,7 +66,7 @@ export interface HostBridge {
   restartToUpdate(): Promise<RestartToUpdateOutcome>;
 }
 
-export type HostOperation = keyof HostBridge;
+export type HostOperation = Exclude<keyof HostBridge, HostEvent>;
 
 export const HOST_BRIDGE_NAME = "cauceHost";
 
@@ -81,3 +86,7 @@ export const HOST_OPERATIONS = {
   setUpdateChecks: "host:set-update-checks",
   restartToUpdate: "host:restart-to-update",
 } as const satisfies Record<HostOperation, string>;
+
+export const HOST_EVENTS = {
+  onUpdateStatus: "host:update-status",
+} as const satisfies Record<HostEvent, string>;

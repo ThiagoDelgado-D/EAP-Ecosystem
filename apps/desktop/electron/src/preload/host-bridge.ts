@@ -1,4 +1,5 @@
 import {
+  HOST_EVENTS,
   HOST_OPERATIONS,
   type BackupRestoreOutcome,
   type HostBridge,
@@ -10,12 +11,21 @@ import {
   type RestartToUpdateOutcome,
   type SecondBackupFolderChoice,
   type SuggestedBackups,
+  type Unsubscribe,
   type UpdateStatus,
 } from "desktop-channel";
 
 export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
 
-export const hostBridge = (invoke: Invoke): HostBridge => ({
+export type Subscribe = (
+  channel: string,
+  listener: (payload: unknown) => void,
+) => Unsubscribe;
+
+export const hostBridge = (
+  invoke: Invoke,
+  subscribe: Subscribe,
+): HostBridge => ({
   getHostFacts: () =>
     invoke(HOST_OPERATIONS.getHostFacts) as Promise<HostFacts>,
   getLaunchState: () =>
@@ -52,4 +62,8 @@ export const hostBridge = (invoke: Invoke): HostBridge => ({
     ) as Promise<UpdateStatus>,
   restartToUpdate: () =>
     invoke(HOST_OPERATIONS.restartToUpdate) as Promise<RestartToUpdateOutcome>,
+  onUpdateStatus: (listener) =>
+    subscribe(HOST_EVENTS.onUpdateStatus, (status) =>
+      listener(status as UpdateStatus),
+    ),
 });

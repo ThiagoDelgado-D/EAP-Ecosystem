@@ -1,0 +1,20 @@
+@if (readyVersion(); as version) {
+  <div
+    role="status"
+    class="rounded-2xl border border-line-soft bg-surface-overlay p-2.5 text-[0.76rem] text-ink-body"
+  >
+    <p class="flex items-center gap-2 px-0.5">
+      <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
+      <span class="min-w-0 truncate">Cauce {{ version }} is ready</span>
+    </p>
+    <button
+      type="button"
+      (click)="relaunch()"
+      [disabled]="relaunching()"
+      [attr.aria-busy]="relaunching()"
+      class="btn btn-primary btn-sm mt-2 w-full justify-center !py-1 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      Relaunch
+    </button>
+  </div>
+}

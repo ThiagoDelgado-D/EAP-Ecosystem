@@ -20,6 +20,7 @@ import {
 import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 import { ProtectDataRingComponent } from '@core/host/protect-data-ring/protect-data-ring.component';
 import { BackupReminderComponent } from '@core/host/backup-reminder/backup-reminder.component';
+import { RelaunchNoticeComponent } from '@core/host/updates/relaunch-notice/relaunch-notice.component';
 import { WhatsNewPromptComponent } from '@core/whats-new/whats-new-prompt/whats-new-prompt.component';
 
 const MENTAL_STATE_TONES: Record<MentalStateType, string> = {
@@ -41,6 +42,7 @@ const MENTAL_STATE_TONES: Record<MentalStateType, string> = {
     BrandMarkComponent,
     ProtectDataRingComponent,
     BackupReminderComponent,
+    RelaunchNoticeComponent,
     WhatsNewPromptComponent,
   ],
   templateUrl: './shell-layout.component.html',

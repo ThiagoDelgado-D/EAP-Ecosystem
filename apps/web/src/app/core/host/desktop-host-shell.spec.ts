@@ -92,7 +92,17 @@ describe('DesktopHostShell', () => {
     await expect(host.getUpdateStatus()).resolves.toEqual({ state: 'ready', version: '1.0.3' });
     await expect(host.checkForUpdates()).resolves.toEqual({ state: 'up-to-date' });
     await expect(host.setUpdateChecks(false)).resolves.toEqual({ state: 'off' });
-    await expect(host.restartToUpdate()).resolves.toBe('later');
+    await expect(host.restartToUpdate()).resolves.toBe('restarting');
     expect(bridge.setUpdateChecks).toHaveBeenCalledWith(false);
+  });
+
+  test('should pass the window the update status the shell announces', () => {
+    const bridge = shellBridge();
+    const listener = vi.fn();
+
+    const unsubscribe = new DesktopHostShell(bridge).onUpdateStatus(listener);
+
+    expect(bridge.onUpdateStatus).toHaveBeenCalledWith(listener);
+    expect(unsubscribe).toBe(vi.mocked(bridge.onUpdateStatus).mock.results[0]!.value);
   });
 });
