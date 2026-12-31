@@ -28,8 +28,7 @@ export class DangerZoneComponent {
   async resetPreferences(): Promise<void> {
     const confirmed = await this.confirmDialog.confirm({
       title: 'Reset preferences',
-      message:
-        'This will turn every module back on and restore the default dashboard widgets. This action cannot be undone.',
+      message: 'This will turn every module back on. This action cannot be undone.',
       confirmLabel: 'Reset',
     });
     if (!confirmed) return;
