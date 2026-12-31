@@ -641,6 +641,86 @@ The bridge gives any script running in the window a way to ask the shell for som
 - **The shell sending its facts to the API to publish them:** the API would depend on a contract it never uses, and a mobile client has no shell to send them.
 - **Exposing a generic message function to the window:** any script in the window could send any message with any argument.
 
+## Revision 2026-12-30 — An update waits for the next restart, without interrupting
+
+**Status of this revision:** Accepted
+
+### What prompted this revision
+
+Cauce 1.0.0 is the first version that updates itself, and installing it showed how the 2026-12-04 revision feels in use. As soon as a new version finishes downloading, the shell opens a dialog over the window that asks to restart now or later. The download happens in the background and at no particular moment, so the dialog lands in the middle of whatever the learner is doing: a focus session, a note half written, a resource being added. It takes the keyboard, and answering it is the only way back to the work.
+
+The update itself needs nothing from the learner at that moment. Declining already installs it when the app closes, so the dialog asks a question whose answer can wait.
+
+Changing the dialog into something quieter touches the 2026-12-15 revision too. It classifies restarting to install an update as an operation confirmed in the shell: the window may ask for it, and the shell carries it out only after the learner confirms in a dialog the shell owns. A notice in the window would then be followed by the same dialog. And the bridge has no events yet, so the window can't learn that an update became ready while it is open.
+
+### What the previous revisions left open
+
+- How the app tells the learner that a downloaded version is ready, beyond "offers to restart now".
+- Whether restarting into an update that was already downloaded and checked needs the shell's confirmation.
+- How the shell tells the window about a change it started, which the 2026-12-15 revision allows as an event but never needed until now.
+
+### Why it changed
+
+The dialog interrupts work in order to ask about something that happens on its own anyway. A learner who wants to keep studying should be able to ignore an update entirely, and a learner who wants the new version now should find a way to get it without hunting for it in Settings.
+
+### New decision
+
+#### An update installs when the app closes, and never interrupts
+
+A downloaded version that passes its hash check installs the next time the learner closes Cauce, with no question asked. The shell never opens a dialog or takes focus because an update is ready. The rest of the 2026-12-04 revision stays as it is: the checks, the hash checked after the download and again right before installing, the switch in Settings, and going back after a failed update.
+
+#### A quiet notice offers to relaunch now
+
+While a version is ready, the window shows a small notice at the foot of the sidebar that names the version and offers to relaunch. It doesn't cover the content and doesn't move focus, and it stays until the app restarts. Relaunching installs the version and opens it; ignoring the notice changes nothing, because the version installs on close anyway. Settings shows the same state and the same action.
+
+The notice appears only where the host says updates in place work.
+
+#### Restarting into a ready update is requested by the window
+
+Restarting to install an update moves from the operations confirmed in the shell to the operations requested by the window. The shell still refuses it when no version is ready, and checks the downloaded file against the release's hash before installing, as it does on close. What a script in the window could do with this operation is restart the app into the version the learner would get on the next close anyway. That can lose what the learner was typing, but it can't install anything that wasn't published, downloaded and checked, and it touches no data and no secret.
+
+#### The shell tells the window when the update status changes
+
+The shell sends the window an event each time the update status changes, through one subscription the preload exposes for it, declared in the shared contract like every operation. The window also reads the status when it loads, so a window that reloads after the event still shows the notice. This is the first event of the bridge.
+
+#### What's new stays after the restart
+
+The notes of a version ship with that version. The running app doesn't have the notes of the one it downloaded, and the release page's text isn't shown in the window, so the notice only names the version. The notes appear on the first launch of the new version, as they do today.
+
+#### On Linux
+
+The AppImage replaces its own file when the app closes, and the copy that is running keeps working until then, so the behaviour is the same as on Windows. When the file name carries the version, the updater writes the new version under its own name and deletes the old file, which breaks a launcher that points at the old name; publishing the AppImage under a name without the version is tracked in #627.
+
+#### When it takes effect
+
+What happens when an update is ready is decided by the version that is running, not by the one being downloaded. The quiet flow therefore starts once 1.0.1 is installed: the update from 1.0.0 to 1.0.1 still shows the dialog of 1.0.0, and every update after it waits for the next restart. The same holds for the AppImage's name: 1.0.0 writes 1.0.1 under the new name and deletes the old file once, and from then on the file is replaced in place.
+
+### Consequences of the revision
+
+#### Positive
+
+- An update never interrupts a learner's work.
+- A learner who wants the new version now gets it in one click, from where they already are.
+- The shell's events to the window have a first, small case that sets the pattern for the next ones, such as the notice that the app went back to a previous version.
+
+#### Negative
+
+- A learner who never closes the app, and puts the computer to sleep instead, stays on the old version until they relaunch from the notice. A security fix waits for them too.
+- Any script running in the window can restart the app into a ready update without the learner confirming, losing unsaved typing.
+- The bridge now pushes to the window, which adds a subscription to the contract, the preload and its tests.
+
+### Alternatives rejected in this revision
+
+- **Keeping the dialog:** it interrupts work to ask a question whose answer can wait.
+- **Installing on close with no notice at all:** the least to build, but a learner who wants a fix now would have to find it in Settings, and nothing tells a learner who never closes the app that a version is waiting.
+- **The notice in the window, confirmed again in a dialog of the shell:** two steps for one decision, and the dialog is what this revision removes.
+- **The window asking for the status when it regains focus, instead of an event:** no change to the shape of the contract, but the notice shows late, or not at all while the learner keeps the window in front.
+- **A strip across the top of the window, like the backup reminder:** it competes with the content for a fact that can wait, and stacks with the reminder when both apply.
+
+### Deferred
+
+- **A dialog, or a notice that can't be ignored, for important updates.** It needs a way to mark a release as important and a rule for what counts, and the risk is that every release ends up marked. If a security fix ever needs it, the notice can become more insistent for a marked version, without going back to a modal dialog.
+
 ## References
 
 - ADR-0012: Modular Application System (featureConfig is the same on desktop
@@ -684,3 +764,11 @@ Revision 2026-12-15 — what the window knows about its host, and how it asks th
 - Electron inter-process communication (https://www.electronjs.org/docs/latest/tutorial/ipc) — "Pattern 3: Main to renderer", the shape of the shell's events to the window
 - Desktop security checklist (`docs/security/desktop-checklist.md`) — where items 7, 17 and 20 stand today
 - Issues #399, #400, #401, #411 and #478 — the screens that need the bridge
+
+Revision 2026-12-30 — an update waits for the next restart, without interrupting:
+
+- Revision 2026-12-04 of this ADR — the checks, the hash, the switch and going back after a failed update, which this revision keeps
+- Revision 2026-12-15 of this ADR — the classification of operations and the shell's events to the window, which this revision changes for restarting into an update
+- electron-builder, `electron-updater` source (https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater/src) — `AppImageUpdater` writes the new version under its own name and deletes the old file when the old name carries a version, and overwrites the file in place when it doesn't
+- Issue #565: Show and control updates in Settings
+- Issue #626: Install a downloaded update on the next restart, without interrupting
