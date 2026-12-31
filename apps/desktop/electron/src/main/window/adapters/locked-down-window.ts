@@ -11,6 +11,7 @@ import {
   isPermissionGranted,
 } from "./window-policy.js";
 import { withContentSecurityFloor } from "../common/content-security-floor.js";
+import { linuxWindowIcon } from "./window-icon.js";
 
 export const lockedDownPreferences: WebPreferences = {
   sandbox: true,
@@ -35,6 +36,7 @@ export const openLockedDownWindow = (
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
+    icon: linuxWindowIcon,
     webPreferences: {
       ...lockedDownPreferences,
       preload,

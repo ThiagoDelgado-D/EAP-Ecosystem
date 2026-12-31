@@ -1,7 +1,7 @@
 import { BrowserWindow, type Session } from "electron";
 import { RECOVERY_KEY_SCREEN_URL } from "../../../screens/recovery-key/contract.js";
 import type { RecoveryKeyWindow } from "../common/recovery-key-window.port.js";
-import { lockedDownPreferences } from "../../window/index.js";
+import { linuxWindowIcon, lockedDownPreferences } from "../../window/index.js";
 
 export const openRecoveryKeyWindow = (
   parent: BrowserWindow | undefined,
@@ -16,6 +16,7 @@ export const openRecoveryKeyWindow = (
     minHeight: 560,
     title: "Cauce · Recovery key",
     autoHideMenuBar: true,
+    icon: linuxWindowIcon,
     show: false,
     webPreferences: { ...lockedDownPreferences, preload, session: screens },
   });

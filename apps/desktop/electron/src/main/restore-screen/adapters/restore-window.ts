@@ -1,6 +1,6 @@
 import { BrowserWindow, type Session } from "electron";
 import { RESTORE_SCREEN_URL } from "../../../screens/restore/contract/address.js";
-import { lockedDownPreferences } from "../../window/index.js";
+import { linuxWindowIcon, lockedDownPreferences } from "../../window/index.js";
 
 export const openRestoreWindow = (
   preload: string,
@@ -16,6 +16,7 @@ export const openRestoreWindow = (
     minHeight: 600,
     title: "Cauce · Open your data",
     autoHideMenuBar: true,
+    icon: linuxWindowIcon,
     show: false,
     webPreferences: { ...lockedDownPreferences, preload, session: screens },
   });
