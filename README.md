@@ -89,7 +89,7 @@ chmod +x Cauce.AppImage
 
 ## Where it stands
 
-Version 1.0.0 is Cauce's first release as a desktop app. What changed is in the [changelog](CHANGELOG.md), with what 1.0.0 doesn't do yet under Known Limitations, and what comes next is in the [roadmap](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/wiki).
+Cauce is on version 1.0.1. 1.0.0 was its first release as a desktop app, and 1.0.1 brought the first fixes found by using it, along with quieter updates from here on. What changed is in the [changelog](CHANGELOG.md), with what Cauce doesn't do yet under Known Limitations, and what comes next is in the [roadmap](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/wiki).
 
 ---
 
