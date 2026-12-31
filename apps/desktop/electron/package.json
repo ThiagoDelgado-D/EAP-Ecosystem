@@ -2,7 +2,7 @@
   "name": "desktop",
   "productName": "Cauce",
   "desktopName": "cauce.desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "main": "dist/main/main.js",
