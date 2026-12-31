@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Changed
+
+- A downloaded update no longer opens a dialog over the window. It installs
+  when the app closes, and while it waits a small notice at the foot of the
+  sidebar names the version and offers to relaunch now. The window asks the
+  shell for the restart directly, and the shell still checks the file against
+  the release's hash first. This starts once 1.0.1 is installed: the update
+  from 1.0.0 to 1.0.1 still shows the dialog of 1.0.0 (#626)
+- The host bridge sends the window its first event, the update status, so the
+  notice appears as soon as a version is ready
+
 ---
 
 ## [1.0.0] - 2026-12-30
