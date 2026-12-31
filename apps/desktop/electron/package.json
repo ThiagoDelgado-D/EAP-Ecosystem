@@ -17,6 +17,7 @@
   "build": {
     "appId": "study.cauce.desktop",
     "productName": "Cauce",
+    "icon": "build/icon.png",
     "directories": {
       "app": "app",
       "output": "release"
@@ -41,6 +42,7 @@
       "target": [
         "nsis"
       ],
+      "icon": "build/icon.ico",
       "verifyUpdateCodeSignature": false
     },
     "nsis": {
