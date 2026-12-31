@@ -11,6 +11,13 @@
 - The host bridge sends the window its first event, the update status, so the
   notice appears as soon as a version is ready
 
+### Fixed
+
+- The AppImage is published as `Cauce.AppImage`, without the version in its
+  name, so an update replaces the file in place and a launcher or dock pin
+  that points at it keeps working. An AppImage from 1.0.0 is renamed once,
+  on the update to 1.0.1, and keeps its path from then on (#627)
+
 ---
 
 ## [1.0.0] - 2026-12-30

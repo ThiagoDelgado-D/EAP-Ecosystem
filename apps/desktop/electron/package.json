@@ -39,7 +39,8 @@
       ],
       "category": "Education",
       "executableName": "cauce",
-      "syncDesktopName": true
+      "syncDesktopName": true,
+      "artifactName": "${productName}.${ext}"
     },
     "win": {
       "target": [

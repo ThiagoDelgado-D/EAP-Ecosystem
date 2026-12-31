@@ -74,15 +74,15 @@ And a command palette (Ctrl/⌘ K) to jump to any resource, path or action.
 
 ## Download and install
 
-Download the installer for your system from the [latest release](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/releases/latest). Cauce checks for updates on its own and asks before restarting to install one.
+Download the installer for your system from the [latest release](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/releases/latest). Cauce checks for updates on its own, downloads a new version in the background and installs it when you close the app.
 
 **Windows.** Run `Cauce-Setup-<version>.exe`. It installs for your user only, without administrator rights. The installer isn't signed yet, so Windows may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 **Linux.** Download the `.AppImage`, make it executable and open it:
 
 ```bash
-chmod +x Cauce-*.AppImage
-./Cauce-*.AppImage
+chmod +x Cauce.AppImage
+./Cauce.AppImage
 ```
 
 **macOS.** Not available yet.
