@@ -26,6 +26,12 @@ export class BackupFoldersStore {
     return this.loading;
   }
 
+  async loadCurrent(): Promise<void> {
+    if (!this.loading) return this.load();
+    await this.loading;
+    await this.refresh();
+  }
+
   async refresh(): Promise<void> {
     if (!this.supported()) return;
     try {

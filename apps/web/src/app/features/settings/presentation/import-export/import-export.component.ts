@@ -22,6 +22,6 @@ export class ImportExportComponent implements OnInit {
   readonly backups = inject(BackupFoldersStore);
 
   ngOnInit(): Promise<void> {
-    return this.backups.load();
+    return this.backups.loadCurrent();
   }
 }
