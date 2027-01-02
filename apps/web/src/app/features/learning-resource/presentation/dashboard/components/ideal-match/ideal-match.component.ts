@@ -13,6 +13,8 @@ interface EntryLink {
   queryParams: Params;
 }
 
+const UNTITLED_HUE = 100;
+
 function hashHue(title: string): number {
   let h = 0;
   for (let i = 0; i < title.length; i += 1) h = (h * 31 + (title.codePointAt(i) ?? 0)) % 360;
@@ -109,7 +111,7 @@ export class IdealMatchComponent {
   }
 
   coverStyle(title: string, score?: number): string {
-    const hue = hashHue(title || 'eap');
+    const hue = title ? hashHue(title) : UNTITLED_HUE;
     const tone =
       score === undefined
         ? 'var(--color-accent)'

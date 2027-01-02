@@ -147,10 +147,10 @@
       radial-gradient(60rem 40rem at 8% -10%, var(--wash-1), transparent 60%),
       radial-gradient(50rem 34rem at 100% 0%, var(--wash-2), transparent 62%),
       radial-gradient(44rem 40rem at 60% 110%, var(--wash-3), transparent 60%);
-    animation: eap-drift 34s ease-in-out infinite alternate;
+    animation: cauce-drift 34s ease-in-out infinite alternate;
   }
 
-  @keyframes eap-drift {
+  @keyframes cauce-drift {
     0% {
       transform: translate3d(0, 0, 0) scale(1);
     }
@@ -175,7 +175,7 @@
     opacity: .28;
   }
 
-  .eap-grid {
+  .cauce-grid {
     background-color: var(--color-surface-base);
     background-image:
       linear-gradient(to right, var(--color-line-hairline) 1px, transparent 1px),
@@ -186,24 +186,24 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-.eap-field {
+.cauce-field {
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
 
-.eap-field>.field-viz,
-.eap-field>.field-scrim {
+.cauce-field>.field-viz,
+.cauce-field>.field-scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.eap-field>.field-viz {
+.cauce-field>.field-viz {
   z-index: 0;
 }
 
-.eap-field>.field-scrim {
+.cauce-field>.field-scrim {
   z-index: 1;
   background: linear-gradient(to top,
       var(--color-surface-base),
@@ -211,7 +211,7 @@
       transparent);
 }
 
-.eap-field>*:not(.field-viz):not(.field-scrim) {
+.cauce-field>*:not(.field-viz):not(.field-scrim) {
   position: relative;
   z-index: 2;
 }
@@ -700,7 +700,7 @@
   mix-blend-mode: soft-light;
 }
 
-@keyframes eap-breathe {
+@keyframes cauce-breathe {
 
   0%,
   100% {
@@ -715,7 +715,7 @@
 }
 
 .breathe {
-  animation: eap-breathe 4.5s ease-in-out infinite;
+  animation: cauce-breathe 4.5s ease-in-out infinite;
 }
 
 .reveal {
@@ -732,7 +732,7 @@
   transform: none;
 }
 
-@keyframes eap-rise {
+@keyframes cauce-rise {
   from {
     opacity: 0;
     transform: translateY(14px);
@@ -745,7 +745,7 @@
 }
 
 .rise {
-  animation: eap-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cauce-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--d, 0ms);
 }
 
