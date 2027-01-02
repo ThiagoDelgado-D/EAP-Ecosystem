@@ -5295,18 +5295,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"EAP-Ecosystem@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "EAP-Ecosystem@workspace:."
-  dependencies:
-    "@types/node": "npm:^24.9.2"
-    "@vitest/coverage-v8": "npm:^4.1.12"
-    dependency-cruiser: "npm:18.9.0"
-    typescript: "npm:^5.9.3"
-    vitest: "npm:^4.1.12"
-  languageName: unknown
-  linkType: soft
-
 "abbrev@npm:^4.0.0":
   version: 4.0.0
   resolution: "abbrev@npm:4.0.0"
@@ -6363,6 +6351,18 @@ __metadata:
   checksum: 10c0/d29bc73f33c888025d54c7ff2984372d3b350b15a6a9e174884fb40976175e9177f202e2a72c2d428dddfc032784bc8ba635a31d168fcab9fac65756d7b3d6b4
   languageName: node
   linkType: hard
+
+"cauce@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "cauce@workspace:."
+  dependencies:
+    "@types/node": "npm:^24.9.2"
+    "@vitest/coverage-v8": "npm:^4.1.12"
+    dependency-cruiser: "npm:18.9.0"
+    typescript: "npm:^5.9.3"
+    vitest: "npm:^4.1.12"
+  languageName: unknown
+  linkType: soft
 
 "chai@npm:^6.2.2":
   version: 6.2.2
