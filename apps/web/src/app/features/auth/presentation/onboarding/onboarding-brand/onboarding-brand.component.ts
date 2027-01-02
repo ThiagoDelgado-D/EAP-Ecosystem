@@ -19,7 +19,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
         auto,
         22px 22px,
         auto;
-      animation: eap-drift 22s ease-in-out infinite alternate;
+      animation: cauce-drift 22s ease-in-out infinite alternate;
     }
 
     .veil {

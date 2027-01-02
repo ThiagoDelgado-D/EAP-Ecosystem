@@ -27,8 +27,8 @@ import {
 } from "infrastructure-lib";
 import nodemailer from "nodemailer";
 import {
-  EAP_EMAIL_DECLARATIONS,
-  EAP_EMAIL_GLOBALS,
+  CAUCE_EMAIL_DECLARATIONS,
+  CAUCE_EMAIL_GLOBALS,
 } from "../email-templates.js";
 import { UnavailableEmailService } from "./unavailable-email.service.js";
 import { EnvironmentService } from "../config/environment.service.js";
@@ -143,9 +143,9 @@ import { EntitlementsModule } from "../entitlements/entitlements.module.js";
 
         return new EmailServiceImpl(
           templateDir,
-          EAP_EMAIL_DECLARATIONS,
+          CAUCE_EMAIL_DECLARATIONS,
           smtp,
-          EAP_EMAIL_GLOBALS,
+          CAUCE_EMAIL_GLOBALS,
         );
       },
       inject: [EnvironmentService],

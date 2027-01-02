@@ -115,7 +115,7 @@ export class EmailServiceImpl implements EmailService<string> {
     if (!entry) {
       throw new Error(
         `[EmailService] Template "${opts.template}" is not registered. ` +
-          `Declare it in EAP_EMAIL_DECLARATIONS and add the corresponding .hbs file.`,
+          `Declare it in CAUCE_EMAIL_DECLARATIONS and add the corresponding .hbs file.`,
       );
     }
     await this.sendEmail({
