@@ -2,7 +2,7 @@
   "name": "api",
   "type": "module",
   "version": "1.0.1",
-  "description": "EAP Ecosystem API",
+  "description": "Cauce API",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
