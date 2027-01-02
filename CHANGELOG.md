@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Fixed
+
+- Settings reads the backup folders again each time it opens, so a drive
+  unmounted while the app is open shows as missing, and one connected again
+  shows as present, without reloading the app (#554)
+
 ---
 
 ## [1.0.1] - 2026-12-30

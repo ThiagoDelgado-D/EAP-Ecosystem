@@ -8,6 +8,7 @@ import {
   CLOUD_FOLDER,
   DATA_FOLDER,
   daysAgo,
+  missing,
   neverBackedUp,
 } from './backup-folders.fixtures';
 import { EVERYTHING_SUPPORTED, NOTHING_SUPPORTED } from './host.fixtures';
@@ -55,6 +56,30 @@ describe('BackupFoldersStore', () => {
     expect(store.supported()).toBe(true);
     expect(store.folders()).toEqual(onlyOnThisComputer);
     expect(api.folders).toHaveBeenCalledOnce();
+  });
+
+  test('reads the folders once when Settings is the first screen to ask for them', async () => {
+    host.getHostFacts.mockResolvedValue(EVERYTHING_SUPPORTED);
+    api.folders.mockResolvedValue(onlyOnThisComputer);
+
+    await store.loadCurrent();
+
+    expect(store.folders()).toEqual(onlyOnThisComputer);
+    expect(api.folders).toHaveBeenCalledOnce();
+  });
+
+  test('reads the folders again when Settings opens after they were first read', async () => {
+    await loadOnDesktop(withCloudFolder);
+    const cloudFolderGone: BackupFolders = {
+      ...withCloudFolder,
+      secondFolder: missing(CLOUD_FOLDER),
+    };
+    api.folders.mockResolvedValue(cloudFolderGone);
+
+    await store.loadCurrent();
+
+    expect(store.folders()).toEqual(cloudFolderGone);
+    expect(host.getHostFacts).toHaveBeenCalledOnce();
   });
 
   test("never asks the API where the host doesn't back up", async () => {
