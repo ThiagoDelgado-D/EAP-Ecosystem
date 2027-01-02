@@ -131,7 +131,7 @@ guard now retries it after the wait the API asks for, up to five seconds
 
 - **Counts live in the API process's memory.** They reset when the API
   restarts and aren't shared between instances, which is enough for the
-  single instance EAP runs today. More than one instance would need a shared
+  single instance Cauce runs today. More than one instance would need a shared
   store.
 - **The per-email count resets with time, not with a successful sign-in.** A
   learner who signs in and right away asks for a code on a second device may

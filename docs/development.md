@@ -2,7 +2,7 @@
 
 How to run Cauce from a checkout, test it and build it. For how the code is organized and why, see [ARCHITECTURE.md](../ARCHITECTURE.md); for how to contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-EAP-Ecosystem is the repository's technical name, used across packages and code; the product ships as Cauce ([ADR-0028](adr/0028-product-name-and-technical-name.md)).
+Older decision records, changelog entries and pull requests call the project EAP, its technical name until it took the product's name everywhere ([ADR-0028](adr/0028-product-name-and-technical-name.md)).
 
 ---
 
@@ -14,8 +14,8 @@ EAP-Ecosystem is the repository's technical name, used across packages and code;
 ## Installation
 
 ```bash
-git clone https://github.com/ThiagoDelgado-D/EAP-Ecosystem
-cd EAP-Ecosystem
+git clone https://github.com/ThiagoDelgado-D/cauce
+cd cauce
 yarn install
 ```
 
@@ -103,7 +103,7 @@ yarn build
 Each module (`learning-resource`, `pomodoro`, `recommendation`, `user`) has the same three layers, shown here for `user`.
 
 ```
-EAP-Ecosystem/
+cauce/
 ├── apps/
 │   ├── api/                        # NestJS REST API
 │   ├── web/                        # Angular 21 frontend

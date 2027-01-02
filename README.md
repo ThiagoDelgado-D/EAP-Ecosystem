@@ -14,13 +14,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ThiagoDelgado-D/EAP-Ecosystem/releases/latest"><img alt="Download for Windows and Linux" src="https://img.shields.io/badge/Download-Windows_%7C_Linux-2f6f4f?style=for-the-badge" /></a>
+  <a href="https://github.com/ThiagoDelgado-D/cauce/releases/latest"><img alt="Download for Windows and Linux" src="https://img.shields.io/badge/Download-Windows_%7C_Linux-2f6f4f?style=for-the-badge" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ThiagoDelgado-D/EAP-Ecosystem/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ThiagoDelgado-D/EAP-Ecosystem?label=release" /></a>
+  <a href="https://github.com/ThiagoDelgado-D/cauce/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ThiagoDelgado-D/cauce?label=release" /></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue.svg" /></a>
-  <a href="https://github.com/ThiagoDelgado-D/EAP-Ecosystem/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ThiagoDelgado-D/EAP-Ecosystem.svg" /></a>
+  <a href="https://github.com/ThiagoDelgado-D/cauce/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ThiagoDelgado-D/cauce.svg" /></a>
 </p>
 
 <picture>
@@ -74,7 +74,7 @@ And a command palette (Ctrl/⌘ K) to jump to any resource, path or action.
 
 ## Download and install
 
-Download the installer for your system from the [latest release](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/releases/latest). Cauce checks for updates on its own, downloads a new version in the background and installs it when you close the app.
+Download the installer for your system from the [latest release](https://github.com/ThiagoDelgado-D/cauce/releases/latest). Cauce checks for updates on its own, downloads a new version in the background and installs it when you close the app.
 
 **Windows.** Run `Cauce-Setup-<version>.exe`. It installs for your user only, without administrator rights. The installer isn't signed yet, so Windows may show "Windows protected your PC": choose **More info**, then **Run anyway**.
 
@@ -89,7 +89,7 @@ chmod +x Cauce.AppImage
 
 ## Where it stands
 
-Cauce is on version 1.0.1. 1.0.0 was its first release as a desktop app, and 1.0.1 brought the first fixes found by using it, along with quieter updates from here on. What changed is in the [changelog](CHANGELOG.md), with what Cauce doesn't do yet under Known Limitations, and what comes next is in the [roadmap](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/wiki).
+Cauce is on version 1.0.1. 1.0.0 was its first release as a desktop app, and 1.0.1 brought the first fixes found by using it, along with quieter updates from here on. What changed is in the [changelog](CHANGELOG.md), with what Cauce doesn't do yet under Known Limitations, and what comes next is in the [roadmap](https://github.com/ThiagoDelgado-D/cauce/wiki).
 
 ---
 
@@ -114,7 +114,7 @@ Cauce is built by one person, in the open, and every decision that shapes it is 
 - [Architecture](ARCHITECTURE.md) and [the decision records](docs/adr/)
 - [Contributing](CONTRIBUTING.md)
 
-EAP-Ecosystem is the repository's technical name, used across packages and code; the product ships as Cauce ([ADR-0028](docs/adr/0028-product-name-and-technical-name.md)).
+Older decision records, changelog entries and pull requests call the project EAP, its technical name until it took the product's name everywhere ([ADR-0028](docs/adr/0028-product-name-and-technical-name.md)).
 
 ## License
 
