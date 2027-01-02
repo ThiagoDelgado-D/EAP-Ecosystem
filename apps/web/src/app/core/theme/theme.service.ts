@@ -8,15 +8,17 @@ import {
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { readMovedItem } from '@shared/utils/moved-storage-item';
 
 export type Theme = 'paper' | 'ink';
 export type ThemePreference = Theme | 'system';
 
-export const THEME_STORAGE_KEY = 'eap-theme';
+export const THEME_STORAGE_KEY = 'cauce-theme';
+export const PREVIOUS_THEME_STORAGE_KEY = 'eap-theme';
 const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
 function readStoredPreference(): ThemePreference {
-  const stored = localStorage.getItem(THEME_STORAGE_KEY);
+  const stored = readMovedItem(localStorage, THEME_STORAGE_KEY, PREVIOUS_THEME_STORAGE_KEY);
   if (stored === 'paper' || stored === 'ink') return stored;
   return 'system';
 }
