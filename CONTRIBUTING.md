@@ -1,6 +1,6 @@
-# Contributing to EAP-Ecosystem
+# Contributing to Cauce
 
-First off, thank you for considering contributing to EAP-Ecosystem! This project is primarily a personal learning laboratory, but contributions, suggestions, and feedback are always welcome.
+First off, thank you for considering contributing to Cauce! This project is primarily a personal learning laboratory, but contributions, suggestions, and feedback are always welcome.
 
 ## Table of Contents
 
@@ -78,8 +78,8 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ```bash
 # 1. Fork and clone the repository
-git clone https://github.com/ThiagoDelgado-D/EAP-Ecosystem
-cd EAP-Ecosystem
+git clone https://github.com/ThiagoDelgado-D/cauce
+cd cauce
 
 # 2. Install dependencies
 yarn install
@@ -95,7 +95,7 @@ git checkout -b my-change main
 ### Project Structure
 
 ```
-EAP-Ecosystem/
+cauce/
 ├── shared/                    # Cross-cutting concerns
 │   ├── domain-lib/           # Shared domain utilities
 │   └── infrastructure-lib/    # Shared infrastructure
@@ -467,7 +467,7 @@ applies to each module.
 
 If you have questions:
 
-1. Check existing [Issues](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/issues)
+1. Check existing [Issues](https://github.com/ThiagoDelgado-D/cauce/issues)
 2. Read the [Architecture Documentation](ARCHITECTURE.md)
 3. Create a new issue with the `question` label
 
@@ -482,4 +482,4 @@ Contributors will be recognized in:
 
 ---
 
-Thank you for contributing to EAP-Ecosystem! 🎉
+Thank you for contributing to Cauce! 🎉

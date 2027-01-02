@@ -1,6 +1,6 @@
-# EAP API
+# Cauce API
 
-NestJS REST API for the EAP-Ecosystem. Exposes the Learning Resource module
+NestJS REST API for Cauce. Exposes the Learning Resource module
 via a versioned HTTP interface and persists data in PostgreSQL via TypeORM.
 
 ---

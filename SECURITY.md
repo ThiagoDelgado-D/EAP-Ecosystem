@@ -13,7 +13,7 @@ Only the latest release gets security fixes. An installed Cauce checks for updat
 
 ## Reporting a vulnerability
 
-Open a private report at <https://github.com/ThiagoDelgado-D/EAP-Ecosystem/security/advisories/new>. Only the maintainer sees it.
+Open a private report at <https://github.com/ThiagoDelgado-D/cauce/security/advisories/new>. Only the maintainer sees it.
 
 A useful report says:
 

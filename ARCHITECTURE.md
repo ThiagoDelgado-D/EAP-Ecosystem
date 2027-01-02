@@ -1,6 +1,6 @@
 # Architecture
 
-A map of how EAP is put together today: what each part is, where it lives
+A map of how Cauce is put together today: what each part is, where it lives
 and what it may depend on. It doesn't explain how a particular flow works
 inside. Those flows are the [mechanisms](#mechanisms), each with a document
 of its own, and the reasoning behind every choice is in the
@@ -8,11 +8,11 @@ of its own, and the reasoning behind every choice is in the
 
 ## Overview
 
-The product ships as **Cauce**. EAP is the technical name used for the
-repository, workspace packages, database and code identifiers, and
-throughout this document (see ADR-0028).
+The product and the project are both called **Cauce**. Older decision
+records and changelog entries call it EAP, its technical name until
+ADR-0028's 2027-01-01 revision.
 
-EAP is a personal learning ecosystem made of two applications and a set of
+Cauce is a personal learning ecosystem made of two applications and a set of
 packages, one group per business area:
 
 - `apps/api` — a NestJS REST API backed by PostgreSQL through TypeORM.

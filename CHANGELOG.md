@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+### Changed
+
+- The repository is now `ThiagoDelgado-D/cauce`, and the README, the security
+  policy, the issue templates and the contributing guide link to it. Installed
+  versions keep finding their updates through the old name, which redirects,
+  and versions from the next release on look in the new one (#639)
+
 ### Fixed
 
 - Settings reads the backup folders again each time it opens, so a drive

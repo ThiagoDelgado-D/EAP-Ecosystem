@@ -29,7 +29,7 @@ describe("announcedSha512", () => {
 
   it("matches a file the release names by its full address", () => {
     const appImage = {
-      url: "https://github.com/ThiagoDelgado-D/EAP-Ecosystem/releases/download/v1.0.1/Cauce-1.0.1.AppImage",
+      url: "https://github.com/ThiagoDelgado-D/cauce/releases/download/v1.0.1/Cauce-1.0.1.AppImage",
       sha512: sha512Of("appimage"),
     };
 

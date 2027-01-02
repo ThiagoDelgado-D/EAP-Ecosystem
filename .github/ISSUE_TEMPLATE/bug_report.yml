@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. If it could let someone read or change another person's data, please [report it privately](https://github.com/ThiagoDelgado-D/EAP-Ecosystem/security/advisories/new) instead.
+        Thanks for taking the time to report this. If it could let someone read or change another person's data, please [report it privately](https://github.com/ThiagoDelgado-D/cauce/security/advisories/new) instead.
   - type: textarea
     id: what-happened
     attributes:
