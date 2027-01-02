@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { inMemoryLocalStorage } from '@features/pomodoro/application/mocks/mock-local-storage';
-import { THEME_STORAGE_KEY, ThemeService, type ThemePreference } from './theme.service';
+import {
+  PREVIOUS_THEME_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  ThemeService,
+  type ThemePreference,
+} from './theme.service';
 
 const PAPER: ThemePreference = 'paper';
 const INK: ThemePreference = 'ink';
@@ -79,6 +84,18 @@ describe('ThemeService', () => {
 
     expect(service.preference()).toBe(PAPER);
     expect(appliedTheme()).toBe(PAPER);
+  });
+
+  test('should keep a choice saved before the rename, under the new key', () => {
+    storage.setItem(PREVIOUS_THEME_STORAGE_KEY, PAPER);
+    fakeColorScheme(true);
+
+    const { service, appliedTheme } = setup();
+
+    expect(service.preference()).toBe(PAPER);
+    expect(appliedTheme()).toBe(PAPER);
+    expect(storage.getItem(THEME_STORAGE_KEY)).toBe(PAPER);
+    expect(storage.getItem(PREVIOUS_THEME_STORAGE_KEY)).toBeNull();
   });
 
   test('should ignore system scheme changes once a theme was chosen', () => {

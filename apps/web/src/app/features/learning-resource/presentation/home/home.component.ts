@@ -47,10 +47,12 @@ import {
   RESOURCE_SORT_LABELS,
   DEFAULT_RESOURCE_SORT,
 } from '@features/learning-resource/domain/learning-resource.constants';
+import { readMovedItem } from '@shared/utils/moved-storage-item';
 
 export type TabMode = 'all' | 'saved' | 'recent';
 
-const LIST_PARAMS_STORAGE_KEY = 'eap:resource-list-params';
+const LIST_PARAMS_STORAGE_KEY = 'cauce:resource-list-params';
+const PREVIOUS_LIST_PARAMS_STORAGE_KEY = 'eap:resource-list-params';
 
 interface SavedLibraryState {
   page?: number;
@@ -253,7 +255,11 @@ export class HomeComponent implements OnInit {
   }
 
   private restoreSavedPage(): number {
-    const saved = sessionStorage.getItem(LIST_PARAMS_STORAGE_KEY);
+    const saved = readMovedItem(
+      sessionStorage,
+      LIST_PARAMS_STORAGE_KEY,
+      PREVIOUS_LIST_PARAMS_STORAGE_KEY,
+    );
     sessionStorage.removeItem(LIST_PARAMS_STORAGE_KEY);
     if (!saved) return 1;
     try {
